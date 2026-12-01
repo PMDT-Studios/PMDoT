@@ -23,7 +23,6 @@
 #include "editor/project_manager/project_dialog.h"
 #include "editor/project_manager/project_list.h"
 #include "editor/project_manager/project_templates_view.h"
-#include "editor/project_manager/quick_settings_dialog.h"
 #include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/project_manager/theme/pm_translations.h"
 #include "editor/project_manager/ui/git_clone_view.h"
@@ -140,13 +139,6 @@ void ProjectManager::_update_size_limits() {
 		DisplayServer::get_singleton()->window_set_size(default_size);
 		w->set_mode(Window::MODE_MAXIMIZED);
 		DisplayServer::get_singleton()->window_set_mode(DisplayServer::WINDOW_MODE_MAXIMIZED);
-	}
-
-	Rect2i screen_rect = DisplayServer::get_singleton()->screen_get_usable_rect(DisplayServer::get_singleton()->window_get_current_screen());
-	if (screen_rect.size != Vector2i()) {
-		Size2 half_screen_rect = (screen_rect.size * EDSCALE) / 2;
-		Size2 maximum_popup_size = MAX(half_screen_rect, minimum_size);
-		quick_settings_dialog->update_size_limits(maximum_popup_size);
 	}
 }
 
@@ -609,19 +601,6 @@ void ProjectManager::_dim_window() {
 	set_modulate(dim_color);
 }
 
-void ProjectManager::_show_quick_settings() {
-	quick_settings_dialog->popup_centered(Size2(640, 200) * EDSCALE);
-}
-
-void ProjectManager::_restart_confirmed() {
-	List<String> args = OS::get_singleton()->get_cmdline_args();
-	Error err = OS::get_singleton()->create_instance(args);
-	ERR_FAIL_COND(err);
-
-	_dim_window();
-	get_tree()->quit();
-}
-
 void ProjectManager::_version_button_pressed() {
 	DisplayServer::get_singleton()->clipboard_set(version_btn->get_text());
 }
@@ -666,7 +645,6 @@ bool ProjectManager::_is_any_modal_open() const {
 		multi_run_ask,
 		ask_update_settings,
 		ask_full_convert_dialog,
-		quick_settings_dialog,
 		about_dialog,
 		error_dialog,
 		scan_dir,
@@ -1773,10 +1751,6 @@ ProjectManager::ProjectManager() {
 
 	// Dialogs.
 	{
-		quick_settings_dialog = memnew(QuickSettingsDialog);
-		add_child(quick_settings_dialog);
-		quick_settings_dialog->connect("restart_required", callable_mp(this, &ProjectManager::_restart_confirmed));
-
 		scan_dir = memnew(EditorFileDialog);
 		scan_dir->set_previews_enabled(false);
 		scan_dir->set_access(EditorFileDialog::ACCESS_FILESYSTEM);

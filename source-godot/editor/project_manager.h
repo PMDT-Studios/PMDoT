@@ -25,7 +25,6 @@ class ProjectDetailSidebar;
 class ProjectDialog;
 class ProjectList;
 class ProjectTemplatesView;
-class QuickSettingsDialog;
 class RichTextLabel;
 class TagManagerDialog;
 class Tween;
@@ -89,15 +88,12 @@ class ProjectManager : public Control {
 	GitCloneView *git_clone_view = nullptr;
 	EditorAbout *about_dialog = nullptr;
 	AcceptDialog *error_dialog = nullptr;
-	QuickSettingsDialog *quick_settings_dialog = nullptr;
 	LinkButton *version_btn = nullptr;
 
 	void _show_about();
 	void _on_template_selected(int p_index);
 	void _show_error(const String &p_message, const Size2 &p_min_size = Size2());
 	void _dim_window();
-	void _show_quick_settings();
-	void _restart_confirmed();
 	void _version_button_pressed();
 
 	// Project list & filters.
