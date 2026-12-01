@@ -143,9 +143,7 @@ class ProjectManager : public Control {
 	ProjectDialog *project_dialog = nullptr;
 	TagManagerDialog *tag_manager_dialog = nullptr;
 
-	ConfirmationDialog *ask_full_convert_dialog = nullptr;
 	ConfirmationDialog *ask_update_settings = nullptr;
-	Button *full_convert_button = nullptr;
 
 	bool _is_any_modal_open() const;
 
@@ -181,9 +179,6 @@ class ProjectManager : public Control {
 	void _update_translations();
 	void _update_tab_indicator(bool p_animate = true);
 	void _detect_dev_tools();
-
-	void _full_convert_button_pressed();
-	void _perform_full_project_conversion();
 
 	virtual void shortcut_input(const Ref<InputEvent> &p_ev) override;
 	void _files_dropped(PackedStringArray p_files);

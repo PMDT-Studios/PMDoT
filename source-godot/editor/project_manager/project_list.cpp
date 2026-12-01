@@ -577,38 +577,6 @@ void ProjectList::_notification(int p_what) {
 
 // Initialization & loading.
 
-void ProjectList::_migrate_config() {
-	// Proposal #1637 moved the project list from editor settings to a separate config file
-	// If the new config file doesn't exist, populate it from EditorSettings
-	if (FileAccess::exists(_config_path)) {
-		return;
-	}
-
-	List<PropertyInfo> properties;
-	EditorSettings::get_singleton()->get_property_list(&properties);
-
-	for (const PropertyInfo &E : properties) {
-		// This is actually something like "projects/C:::Documents::Godot::Projects::MyGame"
-		String property_key = E.name;
-		if (!property_key.begins_with("projects/")) {
-			continue;
-		}
-
-		String path = EDITOR_GET(property_key);
-		print_line("Migrating legacy project '" + path + "'.");
-
-		String favoriteKey = "favorite_projects/" + property_key.get_slice("/", 1);
-		bool favorite = EditorSettings::get_singleton()->has_setting(favoriteKey);
-		add_project(path, favorite);
-		if (favorite) {
-			EditorSettings::get_singleton()->erase(favoriteKey);
-		}
-		EditorSettings::get_singleton()->erase(property_key);
-	}
-
-	save_config();
-}
-
 void ProjectList::save_config() {
 	_config.save(_config_path);
 }
@@ -655,13 +623,7 @@ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_fa
 	}
 
 	if (config_version < ProjectSettings::CONFIG_VERSION) {
-		// Previous versions may not have unsupported features.
-		if (config_version == 4) {
-			unsupported_features.push_back("3.x");
-			project_version = "3.x";
-		} else {
-			unsupported_features.push_back("Unknown version");
-		}
+		unsupported_features.push_back("Unknown version");
 	}
 
 	uint64_t last_edited = 0;
@@ -1031,15 +993,6 @@ void ProjectList::_scan_folder_recursive(const String &p_path, List<String> *r_p
 void ProjectList::add_project(const String &dir_path, bool favorite) {
 	if (!_config.has_section(dir_path)) {
 		_config.set_value(dir_path, "favorite", favorite);
-	}
-}
-
-void ProjectList::set_project_version(const String &p_project_path, int p_version) {
-	for (ProjectList::Item &E : _projects) {
-		if (E.path == p_project_path) {
-			E.version = p_version;
-			break;
-		}
 	}
 }
 
@@ -1518,5 +1471,4 @@ ProjectList::ProjectList() {
 	add_child(project_list_vbox);
 
 	_config_path = EditorPaths::get_singleton()->get_data_dir().path_join("projects.cfg");
-	_migrate_config();
 }

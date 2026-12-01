@@ -220,8 +220,6 @@ private:
 
 	// Initialization & loading.
 
-	void _migrate_config();
-
 	static Item load_project_data(const String &p_property_key, bool p_favorite);
 	void _update_icons_async();
 	void _load_project_icon(int p_index);
@@ -282,7 +280,6 @@ public:
 	// Project list items.
 
 	void add_project(const String &dir_path, bool favorite);
-	void set_project_version(const String &p_project_path, int version);
 	int refresh_project(const String &dir_path);
 	void ensure_project_visible(int p_index);
 
