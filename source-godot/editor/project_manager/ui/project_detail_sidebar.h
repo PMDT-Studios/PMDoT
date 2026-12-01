@@ -44,10 +44,8 @@ class ProjectDetailSidebar : public PanelContainer {
 	PMCenteredButton *rename_btn = nullptr;
 	PMCenteredButton *manage_tags_btn = nullptr;
 	PMCenteredButton *erase_btn = nullptr;
-	PMCenteredButton *erase_missing_btn = nullptr;
 
 	String last_project_path;
-	bool has_selection = false;
 	Ref<Tween> fade_tween;
 	bool updating_styles = false;
 
@@ -62,7 +60,7 @@ public:
 	void apply_styles();
 	void update_icons();
 	void update_translations();
-	void update_selection(const Vector<ProjectList::Item> &p_selected, bool p_any_missing);
+	void update_selection(const Vector<ProjectList::Item> &p_selected);
 
 	ProjectDetailSidebar();
 };

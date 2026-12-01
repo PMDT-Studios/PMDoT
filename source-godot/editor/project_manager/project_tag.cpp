@@ -43,7 +43,6 @@ ProjectTag::ProjectTag(const String &p_text, bool p_display_close) {
 	button->set_text(p_text.capitalize());
 	button->set_focus_mode(FOCUS_NONE);
 	button->set_icon_alignment(HORIZONTAL_ALIGNMENT_RIGHT);
-	button->set_theme_type_variation(SNAME("ProjectTag"));
 	button->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
 	button->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 	button->add_theme_color_override(SNAME("font_hover_color"), PMThemeTokens::primary_purple_light());

@@ -47,7 +47,6 @@ void ProjectDetailSidebar::_bind_methods() {
 	ADD_SIGNAL(MethodInfo("rename_requested"));
 	ADD_SIGNAL(MethodInfo("manage_tags_requested"));
 	ADD_SIGNAL(MethodInfo("erase_requested"));
-	ADD_SIGNAL(MethodInfo("erase_missing_requested"));
 	ADD_SIGNAL(MethodInfo("tag_clicked", PropertyInfo(Variant::STRING, "tag")));
 }
 
@@ -83,7 +82,6 @@ void ProjectDetailSidebar::apply_styles() {
 	PMThemeTokens::style_secondary_button(rename_btn);
 	PMThemeTokens::style_secondary_button(manage_tags_btn);
 	PMThemeTokens::style_danger_button(erase_btn);
-	PMThemeTokens::style_danger_button(erase_missing_btn);
 
 	updating_styles = false;
 }
@@ -98,7 +96,6 @@ void ProjectDetailSidebar::update_icons() {
 	rename_btn->set_icon(get_editor_theme_icon(SNAME("Rename")));
 	manage_tags_btn->set_icon(get_editor_theme_icon(SNAME("Script")));
 	erase_btn->set_icon(get_editor_theme_icon(SNAME("Remove")));
-	erase_missing_btn->set_icon(get_editor_theme_icon(SNAME("Clear")));
 }
 
 void ProjectDetailSidebar::update_translations() {
@@ -114,11 +111,9 @@ void ProjectDetailSidebar::update_translations() {
 	manage_tags_btn->set_tooltip_text(TTR("Manage Project Tags"));
 	erase_btn->set_text(TTR("Remove"));
 	erase_btn->set_tooltip_text(TTR("Remove Project") + " (Del)");
-	erase_missing_btn->set_text(TTR("Remove Missing"));
-	erase_missing_btn->set_tooltip_text(TTR("Remove Missing Projects"));
 }
 
-void ProjectDetailSidebar::update_selection(const Vector<ProjectList::Item> &p_selected, bool p_any_missing) {
+void ProjectDetailSidebar::update_selection(const Vector<ProjectList::Item> &p_selected) {
 	bool empty_selection = p_selected.is_empty();
 	bool is_missing = false;
 	for (int i = 0; i < p_selected.size(); i++) {
@@ -136,18 +131,14 @@ void ProjectDetailSidebar::update_selection(const Vector<ProjectList::Item> &p_s
 	rename_btn->set_disabled(empty_selection || is_missing || multi_selection);
 	manage_tags_btn->set_disabled(empty_selection || is_missing || multi_selection);
 	open_folder_btn->set_disabled(empty_selection || is_missing || multi_selection);
-	erase_missing_btn->set_disabled(!p_any_missing);
-	erase_missing_btn->set_visible(p_any_missing);
 
 	if (empty_selection) {
 		last_project_path = "";
-		has_selection = false;
 		hide();
 		return;
 	}
 
 	bool was_hidden = !is_visible();
-	has_selection = true;
 	show();
 
 	// Show only actions valid for the current selection.
@@ -394,16 +385,6 @@ ProjectDetailSidebar::ProjectDetailSidebar() {
 	erase_btn->connect(SceneStringName(pressed), callable_mp(this, &ProjectDetailSidebar::_emit_action).bind(SNAME("erase_requested")));
 	PMThemeTokens::attach_button_feedback(erase_btn);
 	root_vb->add_child(erase_btn);
-
-	Control *filler = memnew(Control);
-	filler->set_v_size_flags(Control::SIZE_EXPAND_FILL);
-	root_vb->add_child(filler);
-
-	erase_missing_btn = memnew(PMCenteredButton);
-	erase_missing_btn->connect(SceneStringName(pressed), callable_mp(this, &ProjectDetailSidebar::_emit_action).bind(SNAME("erase_missing_requested")));
-	PMThemeTokens::attach_button_feedback(erase_missing_btn);
-	erase_missing_btn->hide();
-	root_vb->add_child(erase_missing_btn);
 
 	update_translations();
 }

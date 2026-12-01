@@ -61,7 +61,7 @@ void ProjectManager::_notification(int p_what) {
 				main_window->connect("titlebar_changed", callable_mp(this, &ProjectManager::_titlebar_resized));
 			}
 
-			_update_theme(true);
+			_update_theme();
 		} break;
 
 		case NOTIFICATION_READY: {
@@ -92,37 +92,26 @@ void ProjectManager::_notification(int p_what) {
 		} break;
 
 		case EditorSettings::NOTIFICATION_EDITOR_SETTINGS_CHANGED: {
-			if (EditorThemeManager::is_generated_theme_outdated()) {
-				_update_theme();
-			}
 			_update_list_placeholder();
 		} break;
 	}
 }
 
 Ref<Texture2D> ProjectManager::_file_dialog_get_icon(const String &p_path) {
-	if (p_path.get_extension().to_lower() == "godot") {
-		return singleton->icon_type_cache["GodotMonochrome"];
+	if (!singleton || singleton->theme.is_null()) {
+		return Ref<Texture2D>();
 	}
-	return singleton->icon_type_cache["Object"];
+	if (p_path.get_extension().to_lower() == "godot") {
+		return singleton->theme->get_icon(SNAME("GodotMonochrome"), EditorStringName(EditorIcons));
+	}
+	return singleton->theme->get_icon(SNAME("Object"), EditorStringName(EditorIcons));
 }
 
 Ref<Texture2D> ProjectManager::_file_dialog_get_thumbnail(const String &p_path) {
-	if (p_path.get_extension().to_lower() == "godot") {
-		return singleton->icon_type_cache["GodotFile"];
+	if (singleton && singleton->theme.is_valid() && p_path.get_extension().to_lower() == "godot") {
+		return singleton->theme->get_icon(SNAME("GodotFile"), EditorStringName(EditorIcons));
 	}
 	return Ref<Texture2D>();
-}
-
-void ProjectManager::_build_icon_type_cache(Ref<Theme> p_theme) {
-	if (p_theme.is_null()) {
-		return;
-	}
-	List<StringName> tl;
-	p_theme->get_icon_list(EditorStringName(EditorIcons), &tl);
-	for (List<StringName>::Element *E = tl.front(); E; E = E->next()) {
-		icon_type_cache[E->get()] = p_theme->get_icon(E->get(), EditorStringName(EditorIcons));
-	}
 }
 
 void ProjectManager::_update_size_limits() {
@@ -140,11 +129,7 @@ void ProjectManager::_update_size_limits() {
 	}
 }
 
-void ProjectManager::_update_theme(bool p_skip_creation) {
-	if (!p_skip_creation) {
-		theme = EditorThemeManager::generate_theme(theme);
-		DisplayServer::set_early_window_clear_color_override(true, PMThemeTokens::bg_base());
-	}
+void ProjectManager::_update_theme() {
 	if (theme.is_valid()) {
 		const Color bg_base = PMThemeTokens::bg_base();
 		const Color bg_surface = PMThemeTokens::bg_surface();
@@ -334,7 +319,7 @@ void ProjectManager::_update_theme(bool p_skip_creation) {
 		clear_filters_btn->set_icon(get_editor_theme_icon(SNAME("Clear")));
 	}
 
-	int sep = get_theme_constant(SNAME("sidebar_button_icon_separation"), SNAME("ProjectManager"));
+	int sep = Math::round(6 * EDSCALE);
 	create_btn->add_theme_constant_override("h_separation", sep);
 	import_btn->add_theme_constant_override("h_separation", sep);
 	git_clone_btn->add_theme_constant_override("h_separation", sep);
@@ -774,13 +759,6 @@ void ProjectManager::_open_selected_projects_ask() {
 	_open_selected_projects();
 }
 
-void ProjectManager::_install_project(const String &p_zip_path, const String &p_title) {
-	project_dialog->set_mode(ProjectDialog::MODE_INSTALL);
-	project_dialog->set_zip_path(p_zip_path);
-	project_dialog->set_zip_title(p_title);
-	project_dialog->show_dialog();
-}
-
 void ProjectManager::_import_project() {
 	project_dialog->set_mode(ProjectDialog::MODE_IMPORT);
 	project_dialog->ask_for_path_and_show();
@@ -867,7 +845,7 @@ void ProjectManager::_update_project_buttons() {
 	Vector<ProjectList::Item> selected_projects = project_list->get_selected_projects();
 	bool any_missing = project_list->is_any_project_missing();
 	if (detail_sidebar) {
-		detail_sidebar->update_selection(selected_projects, any_missing);
+		detail_sidebar->update_selection(selected_projects);
 	}
 	if (remove_missing_bar_btn) {
 		remove_missing_bar_btn->set_visible(any_missing);
@@ -1207,11 +1185,6 @@ void ProjectManager::shortcut_input(const Ref<InputEvent> &p_ev) {
 }
 
 void ProjectManager::_files_dropped(PackedStringArray p_files) {
-	if (p_files.size() == 1 && p_files[0].ends_with(".zip")) {
-		const String &file = p_files[0];
-		_install_project(file, file.get_file().get_basename().capitalize());
-		return;
-	}
 	HashSet<String> folders_set;
 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 	for (int i = 0; i < p_files.size(); i++) {
@@ -1319,7 +1292,6 @@ ProjectManager::ProjectManager() {
 		DisplayServer::set_early_window_clear_color_override(true, PMThemeTokens::bg_base());
 
 		set_anchors_and_offsets_preset(Control::PRESET_FULL_RECT);
-		_build_icon_type_cache(theme);
 	}
 
 	background_panel = memnew(Panel);
@@ -1647,7 +1619,6 @@ ProjectManager::ProjectManager() {
 			detail_sidebar->connect("rename_requested", callable_mp(this, &ProjectManager::_rename_project));
 			detail_sidebar->connect("manage_tags_requested", callable_mp(this, &ProjectManager::_manage_project_tags));
 			detail_sidebar->connect("erase_requested", callable_mp(this, &ProjectManager::_erase_project));
-			detail_sidebar->connect("erase_missing_requested", callable_mp(this, &ProjectManager::_erase_missing_projects));
 			detail_sidebar->connect("tag_clicked", callable_mp(project_list, &ProjectList::add_search_tag));
 		}
 	}

@@ -38,13 +38,10 @@ class ProjectManager : public Control {
 	static Ref<Texture2D> _file_dialog_get_icon(const String &p_path);
 	static Ref<Texture2D> _file_dialog_get_thumbnail(const String &p_path);
 
-	HashMap<String, Ref<Texture2D>> icon_type_cache;
-	void _build_icon_type_cache(Ref<Theme> p_theme);
-
 	// Main layout.
 	Ref<Theme> theme;
 	void _update_size_limits();
-	void _update_theme(bool p_skip_creation = false);
+	void _update_theme();
 	void _titlebar_resized();
 
 	MarginContainer *root_container = nullptr;
@@ -152,7 +149,6 @@ class ProjectManager : public Control {
 	void _run_project_confirm();
 	void _open_selected_projects();
 	void _open_selected_projects_ask();
-	void _install_project(const String &p_zip_path, const String &p_title);
 	void _import_project();
 	void _new_project();
 	void _rename_project();

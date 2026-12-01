@@ -259,7 +259,6 @@ public:
 	static const char *SIGNAL_LIST_CHANGED;
 	static const char *SIGNAL_SELECTION_CHANGED;
 	static const char *SIGNAL_PROJECT_ASK_OPEN;
-	static const char *SIGNAL_PROJECT_ASK_RUN;
 
 	static bool project_feature_looks_like_version(const String &p_feature);
 

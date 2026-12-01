@@ -547,7 +547,6 @@ struct ProjectListComparator {
 const char *ProjectList::SIGNAL_LIST_CHANGED = "list_changed";
 const char *ProjectList::SIGNAL_SELECTION_CHANGED = "selection_changed";
 const char *ProjectList::SIGNAL_PROJECT_ASK_OPEN = "project_ask_open";
-const char *ProjectList::SIGNAL_PROJECT_ASK_RUN = "project_ask_run";
 
 // Helpers.
 
@@ -1457,7 +1456,6 @@ void ProjectList::_bind_methods() {
 	ADD_SIGNAL(MethodInfo(SIGNAL_LIST_CHANGED));
 	ADD_SIGNAL(MethodInfo(SIGNAL_SELECTION_CHANGED));
 	ADD_SIGNAL(MethodInfo(SIGNAL_PROJECT_ASK_OPEN));
-	ADD_SIGNAL(MethodInfo(SIGNAL_PROJECT_ASK_RUN));
 }
 
 ProjectList::ProjectList() {
