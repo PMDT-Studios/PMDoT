@@ -34,6 +34,7 @@
 #include "core/string/translation.h"
 #include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
+#include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/box_container.h"
 #include "scene/gui/button.h"
@@ -201,10 +202,26 @@ void QuickSettingsDialog::update_size_limits(const Size2 &p_max_popup_size) {
 void QuickSettingsDialog::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_THEME_CHANGED: {
-			settings_list_panel->add_theme_style_override(SceneStringName(panel), get_theme_stylebox(SNAME("Background"), EditorStringName(EditorStyles)));
+			settings_list_panel->add_theme_style_override(SceneStringName(panel),
+					PMThemeTokens::make_stylebox(PMThemeTokens::bg_base(), PMThemeTokens::border_hairline(), 1, 8, 14, 12));
 
-			restart_required_label->add_theme_color_override(SceneStringName(font_color), get_theme_color(SNAME("warning_color"), EditorStringName(Editor)));
-			custom_theme_label->add_theme_color_override(SceneStringName(font_color), get_theme_color(SNAME("font_placeholder_color"), EditorStringName(Editor)));
+			restart_required_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::warning_amber());
+			custom_theme_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_muted());
+			PMThemeTokens::style_dialog_buttons(this, PMThemeTokens::DIALOG_OK_PURPLE);
+		} break;
+
+		case NOTIFICATION_TRANSLATION_CHANGED: {
+			set_title(TTR("Quick Settings"));
+			set_ok_button_text(TTR("Close"));
+			if (custom_theme_label) {
+				custom_theme_label->set_text(TTR("Custom preset can be further configured in the editor."));
+			}
+			if (restart_required_label) {
+				restart_required_label->set_text(TTR("Settings changed! The project manager must be restarted for changes to take effect."));
+			}
+			if (restart_required_button) {
+				restart_required_button->set_text(TTR("Restart Now"));
+			}
 		} break;
 
 		case NOTIFICATION_VISIBILITY_CHANGED: {
