@@ -15,6 +15,7 @@
 #include "tests/test_macros.h"
 #include "tests/test_utils.h"
 #ifdef TOOLS_ENABLED
+#include "editor/project_manager/pm_project_presets.h"
 #include "editor/project_manager/theme/pm_translations.h"
 #endif
 
@@ -75,6 +76,32 @@ TEST_CASE("[PMDoT][ProjectManager] PMTranslations covers popup and empty-state k
 	CHECK(ts->tool_translate("Save Tags", "") == String::utf8("Save Tags"));
 
 	ts->set_locale(prev_locale);
+}
+
+TEST_CASE("[PMDoT][ProjectManager] PMTranslations locale registry normalizes and indexes locales") {
+	CHECK(PMTranslations::normalize_locale("en_US") == "en");
+	CHECK(PMTranslations::normalize_locale("es_AR") == "es");
+	CHECK(PMTranslations::normalize_locale("pt_BR") == "pt_BR");
+	CHECK(PMTranslations::normalize_locale("fr") == "pt_BR");
+	for (int i = 0; i < PMTranslations::get_supported_locales().size(); i++) {
+		CHECK(PMTranslations::get_locale_index(PMTranslations::get_locale_code(i)) == i);
+	}
+}
+
+TEST_CASE("[PMDoT][ProjectManager] PMProjectPresets catalog is consistent") {
+	using namespace PMProjectPresets;
+	CHECK(get_pixel_presets().size() == PIXEL_PRESET_MAX);
+	CHECK(get_arch_patterns().size() == ARCH_MAX);
+	CHECK(get_script_languages().size() == LANG_MAX);
+	CHECK(detect_pixel_preset_tag(320, 180) == "px320");
+	CHECK(detect_pixel_preset_tag(1, 1).is_empty());
+	CHECK(get_pixel_preset(PIXEL_PRESET_320).win_w == 1280);
+	for (const ProjectTemplateDef &tpl : get_project_templates()) {
+		CHECK(tpl.preset >= 0);
+		CHECK(tpl.preset < PIXEL_PRESET_MAX);
+		CHECK(tpl.arch < ARCH_MAX);
+		CHECK(tpl.lang < LANG_MAX);
+	}
 }
 #endif
 
