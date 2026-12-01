@@ -7,9 +7,9 @@
 #include "project_dialog.h"
 
 #include "core/config/project_settings.h"
+#include "core/io/config_file.h"
 #include "core/io/dir_access.h"
 #include "core/version.h"
-#include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_file_dialog.h"
 #include "editor/project_manager/pm_project_presets.h"
@@ -107,7 +107,7 @@ void ProjectDialog::_project_path_changed() {
 void ProjectDialog::_browse_project_path() {
 	String path = project_path->get_text();
 	if (path.is_empty()) {
-		path = EDITOR_GET("filesystem/directories/default_project_path");
+		path = PMProjectPresets::get_default_projects_dir();
 	}
 	fdialog_project->set_current_dir(path);
 

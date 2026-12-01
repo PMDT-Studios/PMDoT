@@ -43,7 +43,6 @@
 #include "scene/gui/panel_container.h"
 #include "scene/gui/rich_text_label.h"
 #include "scene/main/window.h"
-#include "scene/resources/style_box_line.h"
 #include "scene/theme/theme_db.h"
 #include "servers/display_server.h"
 #include "servers/navigation_server_3d.h"
@@ -580,7 +579,7 @@ void ProjectManager::_open_selected_projects_ask() {
 
 	Label *ask_update_label = ask_update_settings->get_label();
 	ask_update_label->set_horizontal_alignment(HORIZONTAL_ALIGNMENT_LEFT);
-	ask_update_settings->get_ok_button()->set_text("OK");
+	ask_update_settings->get_ok_button()->set_text(TTR("OK"));
 
 	if (config_version == 0 || config_version < ProjectSettings::CONFIG_VERSION) {
 		ask_update_settings->set_title(TTR("Convert Project"));
@@ -1504,7 +1503,7 @@ ProjectManager::ProjectManager() {
 		scan_dir->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
 		scan_dir->set_file_mode(EditorFileDialog::FILE_MODE_OPEN_DIR);
 		scan_dir->set_title(TTR("Select a Folder to Scan"));
-		scan_dir->set_current_dir(EDITOR_GET("filesystem/directories/default_project_path"));
+		scan_dir->set_current_dir(PMProjectPresets::get_default_projects_dir());
 		add_child(scan_dir);
 		scan_dir->connect("dir_selected", callable_mp(project_list, &ProjectList::find_projects));
 

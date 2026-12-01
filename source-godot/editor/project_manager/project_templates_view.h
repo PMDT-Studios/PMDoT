@@ -8,22 +8,23 @@
 #define PROJECT_TEMPLATES_VIEW_H
 
 #include "scene/gui/scroll_container.h"
+#include "scene/resources/style_box_flat.h"
 
 class Button;
 class GridContainer;
 class Label;
 class PanelContainer;
-class VBoxContainer;
 
 class ProjectTemplatesView : public ScrollContainer {
 	GDCLASS(ProjectTemplatesView, ScrollContainer);
 
 private:
-	VBoxContainer *root_vb = nullptr;
 	Label *header_title = nullptr;
 	Label *header_subtitle = nullptr;
 	GridContainer *cards_grid = nullptr;
 
+	Ref<StyleBoxFlat> card_sb_normal;
+	Ref<StyleBoxFlat> card_sb_hover;
 	Vector<PanelContainer *> card_panels;
 	Vector<Label *> card_titles;
 	Vector<Label *> card_descs;

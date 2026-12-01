@@ -29,7 +29,7 @@ void ProjectTemplatesView::_build_ui() {
 	margin->add_theme_constant_override("margin_bottom", Math::round(16 * EDSCALE));
 	add_child(margin);
 
-	root_vb = memnew(VBoxContainer);
+	VBoxContainer *root_vb = memnew(VBoxContainer);
 	root_vb->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	root_vb->add_theme_constant_override("separation", Math::round(16 * EDSCALE));
 	margin->add_child(root_vb);
@@ -51,7 +51,8 @@ void ProjectTemplatesView::_build_ui() {
 	cards_grid->add_theme_constant_override("v_separation", Math::round(14 * EDSCALE));
 	root_vb->add_child(cards_grid);
 
-	Ref<StyleBoxFlat> card_sb = PMThemeTokens::make_stylebox(PMThemeTokens::bg_surface(), PMThemeTokens::border_hairline(), 1, 10, 18, 16);
+	card_sb_normal = PMThemeTokens::make_stylebox(PMThemeTokens::bg_surface(), PMThemeTokens::border_hairline(), 1, 10, 18, 16);
+	card_sb_hover = PMThemeTokens::make_stylebox(PMThemeTokens::bg_hover(), PMThemeTokens::purple_border_hover(), 1, 10, 18, 16);
 	Ref<StyleBoxFlat> pill_sb = PMThemeTokens::make_stylebox(PMThemeTokens::bg_base(), PMThemeTokens::border_hairline(), 1, 6, 8, 2);
 
 	for (int i = 0; i < templates.size(); i++) {
@@ -60,7 +61,7 @@ void ProjectTemplatesView::_build_ui() {
 
 		PanelContainer *card = memnew(PanelContainer);
 		card->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-		card->add_theme_style_override(SceneStringName(panel), card_sb);
+		card->add_theme_style_override(SceneStringName(panel), card_sb_normal);
 		card->connect(SceneStringName(mouse_entered), callable_mp(this, &ProjectTemplatesView::_on_card_hover).bind(i, true));
 		card->connect(SceneStringName(mouse_exited), callable_mp(this, &ProjectTemplatesView::_on_card_hover).bind(i, false));
 		cards_grid->add_child(card);
@@ -161,15 +162,8 @@ void ProjectTemplatesView::_on_card_hover(int p_index, bool p_hover) {
 	if (p_index < 0 || p_index >= card_panels.size()) {
 		return;
 	}
-	if (p_hover) {
-		card_panels[p_index]->add_theme_style_override(SceneStringName(panel),
-				PMThemeTokens::make_stylebox(PMThemeTokens::bg_hover(), PMThemeTokens::purple_border_hover(), 1, 10, 18, 16));
-		card_titles[p_index]->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::primary_purple_light());
-	} else {
-		card_panels[p_index]->add_theme_style_override(SceneStringName(panel),
-				PMThemeTokens::make_stylebox(PMThemeTokens::bg_surface(), PMThemeTokens::border_hairline(), 1, 10, 18, 16));
-		card_titles[p_index]->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
-	}
+	card_panels[p_index]->add_theme_style_override(SceneStringName(panel), p_hover ? card_sb_hover : card_sb_normal);
+	card_titles[p_index]->add_theme_color_override(SceneStringName(font_color), p_hover ? PMThemeTokens::primary_purple_light() : PMThemeTokens::text_primary());
 }
 
 void ProjectTemplatesView::_on_use_template_pressed(int p_index) {

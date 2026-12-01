@@ -425,16 +425,18 @@ ProjectListItemControl::ProjectListItemControl() {
 		project_title->set_clip_text(true);
 		title_hb->add_child(project_title);
 
+		Ref<StyleBoxFlat> badge_sb = _make_badge_style(PMThemeTokens::bg_hover(), PMThemeTokens::border_hairline());
+
 		language_badge = memnew(Label);
 		language_badge->set_name("LanguageBadge");
 		language_badge->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
-		language_badge->add_theme_style_override(CoreStringName(normal), _make_badge_style(PMThemeTokens::bg_hover(), PMThemeTokens::border_hairline()));
+		language_badge->add_theme_style_override(CoreStringName(normal), badge_sb);
 		title_hb->add_child(language_badge);
 
 		type_badge = memnew(Label);
 		type_badge->set_name("TypeBadge");
 		type_badge->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
-		type_badge->add_theme_style_override(CoreStringName(normal), _make_badge_style(PMThemeTokens::bg_hover(), PMThemeTokens::border_hairline()));
+		type_badge->add_theme_style_override(CoreStringName(normal), badge_sb);
 		title_hb->add_child(type_badge);
 
 		tag_container = memnew(HBoxContainer);

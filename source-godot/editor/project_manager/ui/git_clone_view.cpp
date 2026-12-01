@@ -4,9 +4,7 @@
 
 #include "git_clone_view.h"
 
-#include "core/io/dir_access.h"
 #include "core/os/os.h"
-#include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_file_dialog.h"
 #include "editor/project_manager/pm_project_presets.h"
@@ -16,8 +14,6 @@
 #include "scene/gui/button.h"
 #include "scene/gui/label.h"
 #include "scene/gui/line_edit.h"
-#include "scene/gui/margin_container.h"
-#include "scene/gui/panel_container.h"
 #include "scene/gui/separator.h"
 
 static String _repo_name_from_url(const String &p_url) {
@@ -36,10 +32,7 @@ void GitCloneView::_on_url_changed(const String &p_url) {
 	}
 	const String repo_name = _repo_name_from_url(p_url);
 	if (!repo_name.is_empty()) {
-		String default_dir = EDITOR_GET("filesystem/directories/default_project_path");
-		if (!default_dir.is_empty()) {
-			dest_edit->set_text(default_dir.path_join(repo_name));
-		}
+		dest_edit->set_text(PMProjectPresets::get_default_projects_dir().path_join(repo_name));
 	}
 }
 

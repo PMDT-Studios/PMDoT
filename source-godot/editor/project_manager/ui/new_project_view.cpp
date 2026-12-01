@@ -8,7 +8,6 @@
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
 #include "core/os/os.h"
-#include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/editor_vcs_interface.h"
 #include "editor/gui/editor_file_dialog.h"
@@ -21,9 +20,7 @@
 #include "scene/gui/check_button.h"
 #include "scene/gui/label.h"
 #include "scene/gui/line_edit.h"
-#include "scene/gui/margin_container.h"
 #include "scene/gui/option_button.h"
-#include "scene/gui/panel_container.h"
 #include "scene/gui/separator.h"
 
 template <typename T>
@@ -86,7 +83,7 @@ void NewProjectView::_validate_path() {
 void NewProjectView::_browse_path() {
 	String path = project_path->get_text();
 	if (path.is_empty()) {
-		path = EDITOR_GET("filesystem/directories/default_project_path");
+		path = PMProjectPresets::get_default_projects_dir();
 	}
 	fdialog->set_current_dir(create_dir->is_pressed() ? path.get_base_dir() : path);
 	fdialog->set_title(TTR("Select a Folder"));
