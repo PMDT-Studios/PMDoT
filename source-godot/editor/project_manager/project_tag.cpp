@@ -52,7 +52,7 @@ ProjectTag::ProjectTag(const String &p_text, bool p_display_close) {
 
 	Ref<StyleBoxFlat> sb_normal;
 	sb_normal.instantiate();
-	sb_normal->set_bg_color(Color::hex(0x141720FF));
+	sb_normal->set_bg_color(PMThemeTokens::bg_tag());
 	sb_normal->set_border_width_all(1);
 	sb_normal->set_border_color(PMThemeTokens::border_hairline());
 	sb_normal->set_corner_radius(CORNER_TOP_RIGHT, 6 * EDSCALE);
