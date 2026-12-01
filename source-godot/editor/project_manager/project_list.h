@@ -37,9 +37,12 @@
 
 class Button;
 class Label;
+class PanelContainer;
 class ProjectList;
+class StyleBoxFlat;
 class TextureButton;
 class TextureRect;
+class Tween;
 
 class ProjectListItemControl : public HBoxContainer {
 	GDCLASS(ProjectListItemControl, HBoxContainer)
@@ -53,16 +56,32 @@ class ProjectListItemControl : public HBoxContainer {
 	Label *project_path = nullptr;
 	Label *last_edited_info = nullptr;
 	Label *project_version = nullptr;
+	Label *language_badge = nullptr;
+	Label *type_badge = nullptr;
+	Label *git_badge = nullptr;
+	Label *status_badge = nullptr;
 	TextureRect *project_unsupported_features = nullptr;
 	HBoxContainer *tag_container = nullptr;
 
+	Ref<StyleBoxFlat> card_draw_style;
+	Ref<Tween> hover_tween;
+	Ref<Tween> select_tween;
+	float hover_t = 0.0f;
+	float select_t = 0.0f;
+
 	bool project_is_missing = false;
+	bool project_is_grayed = false;
 	bool icon_needs_reload = true;
 	bool is_selected = false;
 	bool is_hovering = false;
 
 	void _favorite_button_pressed();
 	void _explore_button_pressed();
+	void _set_hover_t(float p_t);
+	void _set_select_t(float p_t);
+	void _update_status_text();
+	void _update_title_color();
+	void _tween_state(Ref<Tween> &r_tween, void (ProjectListItemControl::*p_setter)(float), float p_from, float p_to, double p_duration);
 
 protected:
 	void _notification(int p_what);
@@ -76,6 +95,7 @@ public:
 	void set_last_edited_info(const String &p_info);
 	void set_project_version(const String &p_version);
 	void set_unsupported_features(PackedStringArray p_features);
+	void set_pmdot_metadata(const String &p_language, const String &p_type, const String &p_preset, const String &p_git_branch, bool p_missing, bool p_grayed);
 
 	bool should_load_project_icon() const;
 	void set_selected(bool p_selected);
@@ -98,6 +118,17 @@ public:
 		NAME,
 		PATH,
 		TAGS,
+		LANGUAGE,
+	};
+
+	enum QuickFilter {
+		FILTER_ALL,
+		FILTER_2D_PIXEL,
+		FILTER_3D,
+		FILTER_CSHARP,
+		FILTER_CPP,
+		FILTER_FAVORITES,
+		FILTER_GIT,
 	};
 
 	// Can often be passed by copy.
@@ -116,6 +147,18 @@ public:
 		bool grayed = false;
 		bool missing = false;
 		int version = 0;
+
+		// PMDoT metadata.
+		String project_type;
+		String pixel_preset;
+		String language;
+		String git_branch;
+		String renderer;
+		bool has_git = false;
+		bool is_pixel_art = false;
+		bool is_3d = false;
+		bool has_csharp = false;
+		bool has_cpp = false;
 
 		ProjectListItemControl *control = nullptr;
 
@@ -171,14 +214,13 @@ private:
 
 	String _search_term;
 	FilterOption _order_option = FilterOption::EDIT_DATE;
+	QuickFilter _quick_filter = QuickFilter::FILTER_ALL;
 	HashSet<String> _selected_project_paths;
 	String _last_clicked; // Project key
 
 	VBoxContainer *project_list_vbox = nullptr;
 
 	// Initialization & loading.
-
-	void _migrate_config();
 
 	static Item load_project_data(const String &p_property_key, bool p_favorite);
 	void _update_icons_async();
@@ -195,6 +237,7 @@ private:
 	void _remove_project(int p_index, bool p_update_settings);
 
 	void _list_item_input(const Ref<InputEvent> &p_ev, Node *p_hb);
+	void _on_background_input(const Ref<InputEvent> &p_ev);
 	void _on_favorite_pressed(Node *p_hb);
 	void _on_explore_pressed(const String &p_path);
 
@@ -238,7 +281,6 @@ public:
 	// Project list items.
 
 	void add_project(const String &dir_path, bool favorite);
-	void set_project_version(const String &p_project_path, int version);
 	int refresh_project(const String &dir_path);
 	void ensure_project_visible(int p_index);
 
@@ -261,6 +303,9 @@ public:
 	void set_search_term(String p_search_term);
 	void add_search_tag(const String &p_tag);
 	void set_order_option(int p_option);
+	void set_quick_filter(QuickFilter p_filter);
+	QuickFilter get_quick_filter() const { return _quick_filter; }
+	int get_visible_project_count() const;
 
 	// Global menu integration.
 
