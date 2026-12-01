@@ -80,6 +80,8 @@ class ProjectListItemControl : public HBoxContainer {
 	void _set_hover_t(float p_t);
 	void _set_select_t(float p_t);
 	void _update_status_text();
+	void _update_title_color();
+	void _tween_state(Ref<Tween> &r_tween, void (ProjectListItemControl::*p_setter)(float), float p_from, float p_to, double p_duration);
 
 protected:
 	void _notification(int p_what);

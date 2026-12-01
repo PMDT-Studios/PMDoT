@@ -21,6 +21,7 @@
 #include "editor/gui/editor_title_bar.h"
 #include "editor/project_manager/dialogs/tag_manager_dialog.h"
 #include "editor/project_manager/project_dialog.h"
+#include "editor/project_manager/pm_project_presets.h"
 #include "editor/project_manager/project_list.h"
 #include "editor/project_manager/project_templates_view.h"
 #include "editor/project_manager/theme/pm_theme_tokens.h"
@@ -50,6 +51,26 @@
 #include "servers/physics_server_3d.h"
 
 ProjectManager *ProjectManager::singleton = nullptr;
+
+namespace {
+struct QuickFilterPillDef {
+	const char *label;
+	ProjectList::QuickFilter id;
+};
+
+// Single source for the quick filter pills (used when building and when re-translating).
+const QuickFilterPillDef QUICK_FILTER_PILLS[] = {
+	{ "All", ProjectList::FILTER_ALL },
+	{ "2D Pixel Art", ProjectList::FILTER_2D_PIXEL },
+	{ "3D", ProjectList::FILTER_3D },
+	{ "C#", ProjectList::FILTER_CSHARP },
+	{ "C++", ProjectList::FILTER_CPP },
+	{ "Favorites", ProjectList::FILTER_FAVORITES },
+	{ "Git", ProjectList::FILTER_GIT },
+};
+
+constexpr int QUICK_FILTER_PILL_COUNT = sizeof(QUICK_FILTER_PILLS) / sizeof(QUICK_FILTER_PILLS[0]);
+} // namespace
 
 void ProjectManager::_notification(int p_what) {
 	switch (p_what) {
@@ -131,140 +152,7 @@ void ProjectManager::_update_size_limits() {
 
 void ProjectManager::_update_theme() {
 	if (theme.is_valid()) {
-		const Color bg_base = PMThemeTokens::bg_base();
-		const Color bg_surface = PMThemeTokens::bg_surface();
-		const Color bg_hover = PMThemeTokens::bg_hover();
-		const Color border = PMThemeTokens::border_hairline();
-		const Color purple = PMThemeTokens::primary_purple();
-		const Color purple_light = PMThemeTokens::primary_purple_light();
-		const Color purple_icon = PMThemeTokens::primary_purple_icon();
-		const Color text_pri = PMThemeTokens::text_primary();
-		const Color text_sec = PMThemeTokens::text_secondary();
-		const Color text_mut = PMThemeTokens::text_muted();
-
-		theme->set_default_font_size(Math::round(15 * EDSCALE));
-		theme->set_color("accent_color", EditorStringName(Editor), purple);
-		theme->set_color("selection_color", EditorStringName(Editor), Color::hex(0x8B5CF645));
-		theme->set_color("font_hover_color", EditorStringName(Editor), purple_light);
-		theme->set_color("font_pressed_color", EditorStringName(Editor), purple);
-		theme->set_color("icon_pressed_color", EditorStringName(Editor), purple);
-		theme->set_color("icon_focus_color", EditorStringName(Editor), purple_light);
-		theme->set_color("icon_hover_color", EditorStringName(Editor), purple_icon);
-
-		Ref<StyleBoxFlat> sb_normal = PMThemeTokens::make_stylebox(bg_surface, border, 1, 8, 14, 8);
-		Ref<StyleBoxFlat> sb_hover = PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_hover(), PMThemeTokens::purple_border_hover(), 1, 8, 14, 8);
-		Ref<StyleBoxFlat> sb_pressed = PMThemeTokens::make_stylebox(Color::hex(0x1B1630FF), purple, 1, 8, 14, 8);
-		Ref<StyleBoxFlat> sb_focus = PMThemeTokens::make_stylebox(Color(0, 0, 0, 0), purple, 1, 8, 0, 0);
-		Ref<StyleBoxFlat> sb_disabled = PMThemeTokens::make_stylebox(bg_base, border, 1, 8, 14, 8);
-
-		// Override Button, OptionButton, CheckBox, CheckButton (removes all Godot blue & enables colored hover).
-		const char *btn_types[] = { "Button", "OptionButton", "CheckBox", "CheckButton", "MenuButton" };
-		for (const char *bt : btn_types) {
-			theme->set_stylebox("normal", bt, sb_normal);
-			theme->set_stylebox("hover", bt, sb_hover);
-			theme->set_stylebox("pressed", bt, sb_pressed);
-			theme->set_stylebox("hover_pressed", bt, sb_pressed);
-			theme->set_stylebox("focus", bt, sb_focus);
-			theme->set_stylebox("disabled", bt, sb_disabled);
-			theme->set_color("font_color", bt, text_pri);
-			theme->set_color("font_hover_color", bt, purple_light);
-			theme->set_color("font_pressed_color", bt, purple_light);
-			theme->set_color("font_hover_pressed_color", bt, purple_light);
-			theme->set_color("font_focus_color", bt, text_pri);
-			theme->set_color("font_disabled_color", bt, text_mut);
-			theme->set_color("icon_normal_color", bt, text_sec);
-			theme->set_color("icon_hover_color", bt, purple_icon);
-			theme->set_color("icon_pressed_color", bt, purple);
-			theme->set_color("icon_hover_pressed_color", bt, purple);
-		}
-
-		// LineEdit & TextEdit.
-		theme->set_stylebox("normal", "LineEdit", PMThemeTokens::make_stylebox(bg_base, border, 1, 8, 12, 7));
-		theme->set_stylebox("focus", "LineEdit", PMThemeTokens::make_stylebox(bg_base, purple, 1, 8, 12, 7));
-		theme->set_color("font_color", "LineEdit", text_pri);
-		theme->set_color("font_placeholder_color", "LineEdit", text_mut);
-		theme->set_color("selection_color", "LineEdit", Color::hex(0x8B5CF655));
-		theme->set_color("caret_color", "LineEdit", purple);
-
-		// PopupMenu (OptionButton dropdowns & context menus).
-		Ref<StyleBoxFlat> popup_bg = PMThemeTokens::make_stylebox(bg_surface, PMThemeTokens::border_hover(), 1, 8, 8, 8);
-		Ref<StyleBoxFlat> popup_hover = PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_hover(), purple, 1, 6, 10, 6);
-		theme->set_stylebox("panel", "PopupMenu", popup_bg);
-		theme->set_stylebox("hover", "PopupMenu", popup_hover);
-		theme->set_color("font_color", "PopupMenu", text_pri);
-		theme->set_color("font_hover_color", "PopupMenu", purple_light);
-		theme->set_color("font_accelerator_color", "PopupMenu", text_sec);
-
-		// Separators.
-		Ref<StyleBoxLine> hsep;
-		hsep.instantiate();
-		hsep->set_color(border);
-		hsep->set_thickness(1);
-		theme->set_stylebox("separator", "HSeparator", hsep);
-
-		Ref<StyleBoxLine> vsep;
-		vsep.instantiate();
-		vsep->set_color(border);
-		vsep->set_thickness(1);
-		vsep->set_vertical(true);
-		theme->set_stylebox("separator", "VSeparator", vsep);
-
-		// ScrollBars.
-		Ref<StyleBoxFlat> scroll_bg = PMThemeTokens::make_stylebox(bg_base, bg_base, 0, 4, 2, 2);
-		Ref<StyleBoxFlat> grabber_normal = PMThemeTokens::make_stylebox(PMThemeTokens::border_hover(), PMThemeTokens::border_hover(), 0, 4, 3, 3);
-		Ref<StyleBoxFlat> grabber_hover = PMThemeTokens::make_stylebox(purple, purple, 0, 4, 3, 3);
-		const char *sb_types[] = { "VScrollBar", "HScrollBar" };
-		for (const char *sbt : sb_types) {
-			theme->set_stylebox("scroll", sbt, scroll_bg);
-			theme->set_stylebox("scroll_focus", sbt, scroll_bg);
-			theme->set_stylebox("grabber", sbt, grabber_normal);
-			theme->set_stylebox("grabber_highlight", sbt, grabber_hover);
-			theme->set_stylebox("grabber_pressed", sbt, grabber_hover);
-		}
-
-		// TabContainer & TabBar (e.g. EditorAbout).
-		Ref<StyleBoxFlat> tab_panel = PMThemeTokens::make_stylebox(bg_base, border, 1, 8, 12, 12);
-		Ref<StyleBoxFlat> tab_unselected = PMThemeTokens::make_stylebox(bg_surface, border, 1, 6, 12, 6);
-		Ref<StyleBoxFlat> tab_hovered = PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_hover(), PMThemeTokens::purple_border_hover(), 1, 6, 12, 6);
-		Ref<StyleBoxFlat> tab_selected = PMThemeTokens::make_stylebox(Color::hex(0x1B1630FF), purple, 1, 6, 12, 6);
-		theme->set_stylebox("panel", "TabContainer", tab_panel);
-		const char *tab_types[] = { "TabContainer", "TabBar" };
-		for (const char *tt : tab_types) {
-			theme->set_stylebox("tab_unselected", tt, tab_unselected);
-			theme->set_stylebox("tab_hovered", tt, tab_hovered);
-			theme->set_stylebox("tab_selected", tt, tab_selected);
-			theme->set_color("font_unselected_color", tt, text_sec);
-			theme->set_color("font_hovered_color", tt, purple_light);
-			theme->set_color("font_selected_color", tt, text_pri);
-		}
-
-		// Tooltips.
-		theme->set_stylebox("panel", "TooltipPanel", PMThemeTokens::make_stylebox(bg_surface, PMThemeTokens::border_hover(), 1, 6, 10, 6));
-		theme->set_color("font_color", "TooltipLabel", text_pri);
-
-		// Tree & ItemList (EditorFileDialog).
-		Ref<StyleBoxFlat> tree_sel = PMThemeTokens::make_stylebox(Color::hex(0x1B1630FF), purple, 1, 6, 6, 4);
-		theme->set_stylebox("panel", "Tree", PMThemeTokens::make_stylebox(bg_base, border, 1, 8, 8, 8));
-		theme->set_stylebox("selected", "Tree", tree_sel);
-		theme->set_stylebox("selected_focus", "Tree", tree_sel);
-		theme->set_stylebox("hover", "Tree", PMThemeTokens::make_stylebox(bg_hover, border, 0, 6, 6, 4));
-		theme->set_color("font_color", "Tree", text_pri);
-		theme->set_color("font_selected_color", "Tree", purple_light);
-
-		theme->set_stylebox("panel", "ItemList", PMThemeTokens::make_stylebox(bg_base, border, 1, 8, 8, 8));
-		theme->set_stylebox("selected", "ItemList", tree_sel);
-		theme->set_stylebox("selected_focus", "ItemList", tree_sel);
-		theme->set_stylebox("hovered", "ItemList", PMThemeTokens::make_stylebox(bg_hover, border, 0, 6, 6, 4));
-		theme->set_color("font_color", "ItemList", text_pri);
-		theme->set_color("font_selected_color", "ItemList", purple_light);
-
-		// AcceptDialog & ConfirmationDialog.
-		Ref<StyleBoxFlat> dlg_bg = PMThemeTokens::make_stylebox(bg_surface, PMThemeTokens::border_hover(), 1, 10, 22, 20);
-		theme->set_stylebox("panel", "AcceptDialog", dlg_bg);
-		theme->set_stylebox("panel", "ConfirmationDialog", dlg_bg);
-		theme->set_constant("buttons_min_height", "AcceptDialog", Math::round(40 * EDSCALE));
-		theme->set_constant("buttons_min_width", "AcceptDialog", Math::round(115 * EDSCALE));
-		theme->set_stylebox("Focus", EditorStringName(EditorStyles), sb_focus);
+		PMThemeTokens::apply_to_theme(theme);
 	}
 
 	List<Ref<Theme>> editor_themes;
@@ -349,22 +237,7 @@ void ProjectManager::_apply_pmdot_styles() {
 	MainViewTab tabs[] = { MAIN_VIEW_PROJECTS, MAIN_VIEW_TEMPLATES, MAIN_VIEW_NEW_PROJECT, MAIN_VIEW_GIT_CLONE };
 	for (MainViewTab tab_id : tabs) {
 		if (main_view_toggle_map.has(tab_id)) {
-			Button *tb = main_view_toggle_map[tab_id];
-			tb->set_custom_minimum_size(Size2(0, 36 * EDSCALE));
-			tb->add_theme_constant_override("h_separation", Math::round(6 * EDSCALE));
-			tb->add_theme_font_size_override(SceneStringName(font_size), Math::round(15 * EDSCALE));
-			tb->add_theme_style_override(CoreStringName(normal), PMThemeTokens::make_stylebox(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 6, 14, 5));
-			tb->add_theme_style_override(SNAME("hover"), PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_hover(), Color(0, 0, 0, 0), 0, 6, 14, 5));
-			tb->add_theme_style_override(SceneStringName(pressed), PMThemeTokens::make_stylebox(Color::hex(0x1B1630FF), Color(0, 0, 0, 0), 0, 6, 14, 5));
-			tb->add_theme_style_override(SNAME("hover_pressed"), PMThemeTokens::make_stylebox(Color::hex(0x221C3BFF), Color(0, 0, 0, 0), 0, 6, 14, 5));
-			tb->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
-			tb->add_theme_color_override(SNAME("font_hover_color"), PMThemeTokens::primary_purple_light());
-			tb->add_theme_color_override(SNAME("font_pressed_color"), PMThemeTokens::text_primary());
-			tb->add_theme_color_override(SNAME("font_hover_pressed_color"), PMThemeTokens::primary_purple_light());
-			tb->add_theme_color_override(SNAME("icon_normal_color"), PMThemeTokens::text_secondary());
-			tb->add_theme_color_override(SNAME("icon_hover_color"), PMThemeTokens::primary_purple_icon());
-			tb->add_theme_color_override(SNAME("icon_pressed_color"), PMThemeTokens::primary_purple());
-			tb->add_theme_color_override(SNAME("icon_hover_pressed_color"), PMThemeTokens::primary_purple_light());
+			PMThemeTokens::style_tab_button(main_view_toggle_map[tab_id]);
 		}
 	}
 
@@ -372,14 +245,7 @@ void ProjectManager::_apply_pmdot_styles() {
 		tab_indicator->set_color(PMThemeTokens::primary_purple());
 	}
 
-	if (language_switcher) {
-		language_switcher->set_custom_minimum_size(Size2(0, 38 * EDSCALE));
-		language_switcher->add_theme_style_override(CoreStringName(normal), PMThemeTokens::make_stylebox(bg_surface, border, 1, 8, 12, 6));
-		language_switcher->add_theme_style_override(SNAME("hover"), PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_hover(), PMThemeTokens::purple_border_hover(), 1, 8, 12, 6));
-		language_switcher->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
-		language_switcher->add_theme_color_override(SNAME("font_hover_color"), PMThemeTokens::primary_purple_light());
-		language_switcher->add_theme_font_size_override(SceneStringName(font_size), Math::round(14 * EDSCALE));
-	}
+	PMThemeTokens::style_option_button(language_switcher, 0, 38, 14);
 
 	PMThemeTokens::style_accent_green_button(create_btn);
 	PMThemeTokens::style_secondary_button(import_btn);
@@ -398,34 +264,15 @@ void ProjectManager::_apply_pmdot_styles() {
 		remove_missing_bar_btn->add_theme_font_size_override(SceneStringName(font_size), Math::round(13 * EDSCALE));
 	}
 
-	search_box->set_custom_minimum_size(Size2(0, 42 * EDSCALE));
-	search_box->add_theme_style_override(CoreStringName(normal), PMThemeTokens::make_stylebox(bg_surface, border, 1, 8, 14, 8));
-	search_box->add_theme_style_override(SNAME("focus"), PMThemeTokens::make_stylebox(bg_surface, PMThemeTokens::primary_purple(), 1, 8, 14, 8));
-	search_box->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
-	search_box->add_theme_color_override(SNAME("font_placeholder_color"), PMThemeTokens::text_muted());
-	search_box->add_theme_font_size_override(SceneStringName(font_size), Math::round(14.5 * EDSCALE));
+	PMThemeTokens::style_input_field(search_box, 14.5f, 42, true);
+	PMThemeTokens::style_option_button(filter_option, 170, 42, 14.5f);
 
-	filter_option->set_custom_minimum_size(Size2(170 * EDSCALE, 42 * EDSCALE));
-	filter_option->add_theme_style_override(CoreStringName(normal), PMThemeTokens::make_stylebox(bg_surface, border, 1, 8, 12, 8));
-	filter_option->add_theme_style_override(SNAME("hover"), PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_hover(), PMThemeTokens::purple_border_hover(), 1, 8, 12, 8));
-	filter_option->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
-	filter_option->add_theme_color_override(SNAME("font_hover_color"), PMThemeTokens::primary_purple_light());
-	filter_option->add_theme_font_size_override(SceneStringName(font_size), Math::round(14.5 * EDSCALE));
-
-	Ref<StyleBoxFlat> sb_pill = PMThemeTokens::make_stylebox(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 1, 14, 14, 6);
+	const Color clear = PMThemeTokens::transparent();
+	Ref<StyleBoxFlat> sb_pill = PMThemeTokens::make_stylebox(clear, clear, 1, 14, 14, 6);
 	Ref<StyleBoxFlat> sb_pill_hover = PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_hover(), PMThemeTokens::purple_border_hover(), 1, 14, 14, 6);
-	Ref<StyleBoxFlat> sb_pill_pressed = PMThemeTokens::make_stylebox(Color::hex(0x1B1630FF), PMThemeTokens::primary_purple(), 1, 14, 14, 6);
+	Ref<StyleBoxFlat> sb_pill_pressed = PMThemeTokens::make_stylebox(PMThemeTokens::purple_bg_pressed(), PMThemeTokens::primary_purple(), 1, 14, 14, 6);
 	for (Button *pb : quick_filter_buttons) {
-		pb->set_custom_minimum_size(Size2(0, 34 * EDSCALE));
-		pb->add_theme_style_override(CoreStringName(normal), sb_pill);
-		pb->add_theme_style_override(SNAME("hover"), sb_pill_hover);
-		pb->add_theme_style_override(SceneStringName(pressed), sb_pill_pressed);
-		pb->add_theme_style_override(SNAME("hover_pressed"), sb_pill_pressed);
-		pb->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
-		pb->add_theme_color_override(SNAME("font_pressed_color"), PMThemeTokens::text_primary());
-		pb->add_theme_color_override(SNAME("font_hover_color"), PMThemeTokens::primary_purple_light());
-		pb->add_theme_color_override(SNAME("font_hover_pressed_color"), PMThemeTokens::primary_purple_light());
-		pb->add_theme_font_size_override(SceneStringName(font_size), Math::round(14 * EDSCALE));
+		PMThemeTokens::style_filter_pill(pb, sb_pill, sb_pill_hover, sb_pill_pressed);
 	}
 
 	if (footer_status_label) {
@@ -560,12 +407,12 @@ void ProjectManager::_on_template_selected(int p_index) {
 	if (!templates_view || !new_project_view) {
 		return;
 	}
-	const Vector<ProjectTemplatesView::TemplateDef> &tpls = templates_view->get_templates();
+	const Vector<PMProjectPresets::ProjectTemplateDef> &tpls = PMProjectPresets::get_project_templates();
 	ERR_FAIL_INDEX(p_index, tpls.size());
-	const ProjectTemplatesView::TemplateDef &tpl = tpls[p_index];
+	const PMProjectPresets::ProjectTemplateDef &tpl = tpls[p_index];
 
 	new_project_view->reset_form();
-	new_project_view->apply_template(tpl.preset_idx, tpl.arch_idx, tpl.lang_idx, tpl.forward_plus, tpl.default_tags);
+	new_project_view->apply_template(tpl);
 	_select_main_view(MAIN_VIEW_NEW_PROJECT);
 }
 
@@ -928,12 +775,7 @@ void ProjectManager::add_new_tag(const String &p_tag) {
 }
 
 void ProjectManager::_on_language_selected(int p_idx) {
-	String locale = "pt_BR";
-	if (p_idx == 1) {
-		locale = "en";
-	} else if (p_idx == 2) {
-		locale = "es";
-	}
+	const String locale = PMTranslations::get_locale_code(p_idx);
 	PMTranslations::apply_locale(locale);
 	if (EditorSettings::get_singleton()) {
 		EditorSettings::get_singleton()->set("interface/editor/editor_language", locale);
@@ -990,9 +832,8 @@ void ProjectManager::_update_translations() {
 		filter_option->set_item_text(4, TTR("Language"));
 	}
 
-	static const char *pill_keys[] = { "All", "2D Pixel Art", "3D", "C#", "C++", "Favorites", "Git" };
-	for (int i = 0; i < quick_filter_buttons.size() && i < 7; i++) {
-		quick_filter_buttons[i]->set_text(TTR(pill_keys[i]));
+	for (int i = 0; i < quick_filter_buttons.size() && i < QUICK_FILTER_PILL_COUNT; i++) {
+		quick_filter_buttons[i]->set_text(TTR(QUICK_FILTER_PILLS[i].label));
 	}
 
 	if (detail_sidebar) {
@@ -1273,11 +1114,7 @@ ProjectManager::ProjectManager() {
 	OS::get_singleton()->set_low_processor_usage_mode(true);
 
 	{
-		String saved_locale = EDITOR_GET("interface/editor/editor_language");
-		if (saved_locale != "en" && saved_locale != "es" && saved_locale != "pt_BR") {
-			saved_locale = "pt_BR";
-		}
-		PMTranslations::apply_locale(saved_locale);
+		PMTranslations::apply_locale(EDITOR_GET("interface/editor/editor_language"));
 	}
 	DisplayServer::get_singleton()->window_set_title(String("PMDoT Engine - ") + TTR("Projects"));
 	SceneTree::get_singleton()->get_root()->connect("files_dropped", callable_mp(this, &ProjectManager::_files_dropped));
@@ -1381,11 +1218,11 @@ ProjectManager::ProjectManager() {
 
 		language_switcher = memnew(OptionButton);
 		language_switcher->set_focus_mode(FOCUS_NONE);
-		language_switcher->add_item(String::utf8("🌐 PT-BR"), 0);
-		language_switcher->add_item(String::utf8("🌐 English (US)"), 1);
-		language_switcher->add_item(String::utf8("🌐 Español"), 2);
-		String cur_loc = TranslationServer::get_singleton()->get_locale();
-		language_switcher->select(cur_loc.begins_with("en") ? 1 : (cur_loc.begins_with("es") ? 2 : 0));
+		const Vector<PMTranslations::LocaleInfo> &locales = PMTranslations::get_supported_locales();
+		for (int i = 0; i < locales.size(); i++) {
+			language_switcher->add_item(String::utf8(locales[i].display_name), i);
+		}
+		language_switcher->select(PMTranslations::get_locale_index(TranslationServer::get_singleton()->get_locale()));
 		language_switcher->connect(SceneStringName(item_selected), callable_mp(this, &ProjectManager::_on_language_selected));
 		right_hbox->add_child(language_switcher);
 
@@ -1484,29 +1321,16 @@ ProjectManager::ProjectManager() {
 			local_projects_vb->add_child(filter_bar);
 
 			quick_filter_group.instantiate();
-			struct FilterPillDef {
-				const char *label;
-				ProjectList::QuickFilter id;
-			};
-			static const FilterPillDef pills[] = {
-				{ "All", ProjectList::FILTER_ALL },
-				{ "2D Pixel Art", ProjectList::FILTER_2D_PIXEL },
-				{ "3D", ProjectList::FILTER_3D },
-				{ "C#", ProjectList::FILTER_CSHARP },
-				{ "C++", ProjectList::FILTER_CPP },
-				{ "Favorites", ProjectList::FILTER_FAVORITES },
-				{ "Git", ProjectList::FILTER_GIT },
-			};
-			for (int i = 0; i < 7; i++) {
+			for (int i = 0; i < QUICK_FILTER_PILL_COUNT; i++) {
 				Button *pill = memnew(Button);
-				pill->set_text(TTR(pills[i].label));
+				pill->set_text(TTR(QUICK_FILTER_PILLS[i].label));
 				pill->set_toggle_mode(true);
 				pill->set_button_group(quick_filter_group);
 				pill->set_focus_mode(FOCUS_NONE);
 				if (i == 0) {
 					pill->set_pressed(true);
 				}
-				pill->connect(SceneStringName(pressed), callable_mp(this, &ProjectManager::_on_quick_filter_pressed).bind((int)pills[i].id));
+				pill->connect(SceneStringName(pressed), callable_mp(this, &ProjectManager::_on_quick_filter_pressed).bind((int)QUICK_FILTER_PILLS[i].id));
 				filter_bar->add_child(pill);
 				quick_filter_buttons.push_back(pill);
 			}

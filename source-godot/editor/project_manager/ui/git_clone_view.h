@@ -32,6 +32,7 @@ class GitCloneView : public ScrollContainer {
 
 	EditorFileDialog *dest_file_dialog = nullptr;
 
+	void _set_status(const String &p_text, Color p_color);
 	void _on_url_changed(const String &p_url);
 	void _on_browse_pressed();
 	void _on_dest_selected(const String &p_path);

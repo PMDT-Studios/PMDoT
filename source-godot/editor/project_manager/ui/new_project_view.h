@@ -7,6 +7,7 @@
 #ifndef NEW_PROJECT_VIEW_H
 #define NEW_PROJECT_VIEW_H
 
+#include "editor/project_manager/pm_project_presets.h"
 #include "scene/gui/scroll_container.h"
 
 class Button;
@@ -59,6 +60,7 @@ class NewProjectView : public ScrollContainer {
 	void _update_target_auto_dir();
 	void _create_dir_toggled(bool p_pressed);
 	void _validate_path();
+	void _set_status(const String &p_text, bool p_error);
 	void _browse_path();
 	void _path_selected(const String &p_path);
 	void _renderer_selected();
@@ -72,7 +74,7 @@ protected:
 
 public:
 	void reset_form();
-	void apply_template(int p_preset_idx, int p_arch_idx, int p_lang_idx, bool p_forward_plus, const String &p_tags);
+	void apply_template(const PMProjectPresets::ProjectTemplateDef &p_template);
 	void update_translations();
 	void apply_styles();
 

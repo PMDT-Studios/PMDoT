@@ -26,6 +26,9 @@
 #include "scene/gui/panel_container.h"
 #include "scene/gui/separator.h"
 
+template <typename T>
+static void _retranslate_option_items(OptionButton *p_option, const Vector<T> &p_defs);
+
 void NewProjectView::_update_target_auto_dir() {
 	String new_auto_dir = OS::get_singleton()->get_safe_dir_name(project_name->get_text().strip_edges());
 	if (new_auto_dir.is_empty()) {
@@ -54,30 +57,27 @@ void NewProjectView::_create_dir_toggled(bool p_pressed) {
 	_validate_path();
 }
 
+void NewProjectView::_set_status(const String &p_text, bool p_error) {
+	msg_label->set_text(p_text);
+	msg_label->add_theme_color_override(SceneStringName(font_color), p_error ? PMThemeTokens::danger_red() : PMThemeTokens::accent_green());
+}
+
 void NewProjectView::_validate_path() {
-	bool ok = true;
+	bool ok = false;
 	if (project_name->get_text().strip_edges().is_empty()) {
-		msg_label->set_text(TTR("It would be a good idea to name your project."));
-		msg_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
-		ok = false;
+		_set_status(TTR("It would be a good idea to name your project."), true);
 	} else {
 		String path = project_path->get_text().simplify_path();
 		Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 		if (path.is_empty() || path.is_relative_path()) {
-			msg_label->set_text(TTR("The path specified is invalid."));
-			msg_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
-			ok = false;
+			_set_status(TTR("The path specified is invalid."), true);
 		} else if (create_dir->is_pressed() && !d->dir_exists(path.get_base_dir())) {
-			msg_label->set_text(TTR("The parent directory of the path specified doesn't exist."));
-			msg_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
-			ok = false;
+			_set_status(TTR("The parent directory of the path specified doesn't exist."), true);
 		} else if (!create_dir->is_pressed() && !d->dir_exists(path)) {
-			msg_label->set_text(TTR("The path specified doesn't exist."));
-			msg_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
-			ok = false;
+			_set_status(TTR("The path specified doesn't exist."), true);
 		} else {
-			msg_label->set_text(String::utf8("● ") + TTR("Ready"));
-			msg_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::accent_green());
+			_set_status(String::utf8("● ") + TTR("Ready"), false);
+			ok = true;
 		}
 	}
 	create_btn->set_disabled(!ok);
@@ -115,25 +115,10 @@ void NewProjectView::_renderer_selected() {
 }
 
 void NewProjectView::_pixel_preset_selected(int p_idx) {
-	switch (p_idx) {
-		case 1:
-			pixel_preset_preview->set_text(String::utf8("Viewport: 128×72 • Window: 1280×720 (10x) • Nearest-Neighbor"));
-			break;
-		case 2:
-			pixel_preset_preview->set_text(String::utf8("Viewport: 256×144 • Window: 1280×720 (5x) • Nearest-Neighbor"));
-			break;
-		case 3:
-			pixel_preset_preview->set_text(String::utf8("Viewport: 320×180 • Window: 1280×720 (4x) • Nearest-Neighbor"));
-			break;
-		case 4:
-			pixel_preset_preview->set_text(String::utf8("Viewport: 480×270 • Window: 1440×810 (3x) • Nearest-Neighbor"));
-			break;
-		case 5:
-			pixel_preset_preview->set_text(String::utf8("Viewport: 640×360 • Window: 1920×1080 (3x) • Nearest-Neighbor"));
-			break;
-		default:
-			pixel_preset_preview->set_text(TTR("Default resolution 1152x648 (No Pixel Art preset)"));
-			break;
+	if (p_idx <= PMProjectPresets::PIXEL_PRESET_NONE) {
+		pixel_preset_preview->set_text(TTR("Default resolution 1152x648 (No Pixel Art preset)"));
+	} else {
+		pixel_preset_preview->set_text(PMProjectPresets::format_pixel_preset_preview(PMProjectPresets::get_pixel_preset(p_idx)));
 	}
 }
 
@@ -142,8 +127,7 @@ void NewProjectView::_create_pressed() {
 	if (create_dir->is_pressed()) {
 		Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 		if (!d->dir_exists(path) && d->make_dir_recursive(path) != OK) {
-			msg_label->set_text(TTR("Couldn't create project directory, check permissions."));
-			msg_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
+			_set_status(TTR("Couldn't create project directory, check permissions."), true);
 			return;
 		}
 	}
@@ -165,41 +149,24 @@ void NewProjectView::_create_pressed() {
 	initial_settings["application/config/icon"] = "res://icon.svg";
 
 	PackedStringArray auto_tags;
-	int preset_idx = pixel_preset_option->get_selected();
-	if (preset_idx > 0 && preset_idx < 6) {
-		struct PresetCfg {
-			int vp_w, vp_h, win_w, win_h;
-			const char *tag;
-		};
-		static const PresetCfg presets[] = {
-			{ 0, 0, 0, 0, "" },
-			{ 128, 72, 1280, 720, "px128" },
-			{ 256, 144, 1280, 720, "px256" },
-			{ 320, 180, 1280, 720, "px320" },
-			{ 480, 270, 1440, 810, "px480" },
-			{ 640, 360, 1920, 1080, "px640" },
-		};
-		const PresetCfg &pc = presets[preset_idx];
-		initial_settings["display/window/size/viewport_width"] = pc.vp_w;
-		initial_settings["display/window/size/viewport_height"] = pc.vp_h;
-		initial_settings["display/window/size/window_width_override"] = pc.win_w;
-		initial_settings["display/window/size/window_height_override"] = pc.win_h;
+	const PMProjectPresets::PixelPresetDef &preset = PMProjectPresets::get_pixel_preset(pixel_preset_option->get_selected());
+	if (preset.id != PMProjectPresets::PIXEL_PRESET_NONE) {
+		initial_settings["display/window/size/viewport_width"] = preset.vp_w;
+		initial_settings["display/window/size/viewport_height"] = preset.vp_h;
+		initial_settings["display/window/size/window_width_override"] = preset.win_w;
+		initial_settings["display/window/size/window_height_override"] = preset.win_h;
 		initial_settings["display/window/stretch/mode"] = "viewport";
 		initial_settings["rendering/textures/canvas_textures/default_texture_filter"] = 0;
 		auto_tags.push_back("pixel-art");
-		auto_tags.push_back(pc.tag);
+		auto_tags.push_back(preset.tag);
 	}
 
-	int lang_idx = language_option->get_selected();
-	if (lang_idx == 0) {
+	const PMProjectPresets::ScriptLangDef &lang = PMProjectPresets::get_script_language(language_option->get_selected());
+	if (lang.uses_dotnet) {
 		initial_settings["dotnet/project/assembly_name"] = project_name->get_text().strip_edges().replace(" ", "");
-		auto_tags.push_back("csharp");
-	} else if (lang_idx == 1) {
-		auto_tags.push_back("cpp");
-	} else if (lang_idx == 2) {
-		initial_settings["dotnet/project/assembly_name"] = project_name->get_text().strip_edges().replace(" ", "");
-		auto_tags.push_back("csharp");
-		auto_tags.push_back("cpp");
+	}
+	for (const String &lang_tag : lang.tags) {
+		auto_tags.push_back(lang_tag);
 	}
 
 	if (!initial_tags_edit->get_text().strip_edges().is_empty()) {
@@ -218,32 +185,13 @@ void NewProjectView::_create_pressed() {
 
 	Error err = ProjectSettings::get_singleton()->save_custom(path.path_join("project.godot"), initial_settings, Vector<String>(), false);
 	if (err != OK) {
-		msg_label->set_text(TTR("Couldn't create project.godot in project path."));
-		msg_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
+		_set_status(TTR("Couldn't create project.godot in project path."), true);
 		return;
 	}
 
-	Vector<String> arch_folders;
-	switch (arch_pattern_option->get_selected()) {
-		case 1:
-			arch_folders = { "assets/sprites/characters", "assets/sprites/environment", "assets/sprites/ui", "assets/audio/sfx", "assets/audio/music", "assets/fonts", "assets/shaders", "models", "views/scenes", "views/ui", "controllers", "autoload" };
-			break;
-		case 2:
-			arch_folders = { "features/player/scenes", "features/player/scripts", "features/player/sprites", "features/ui/scenes", "features/ui/scripts", "features/world/scenes", "features/world/tilesets", "shared/assets/audio", "shared/scripts", "autoload" };
-			break;
-		case 3:
-			arch_folders = { "presentation/scenes", "presentation/ui", "presentation/sprites", "domain/entities", "domain/systems", "data/save", "data/config", "assets/audio", "autoload" };
-			break;
-		case 4:
-			arch_folders = { "entities", "components/physics", "components/rendering", "components/input", "systems", "resources/sprites", "resources/audio", "scenes/levels", "scenes/ui", "autoload" };
-			break;
-		default:
-			arch_folders = { "assets/sprites", "assets/audio", "scenes", "scripts" };
-			break;
-	}
 	{
 		Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-		for (const String &folder : arch_folders) {
+		for (const String &folder : PMProjectPresets::get_arch_pattern(arch_pattern_option->get_selected()).folders) {
 			da->make_dir_recursive(path.path_join(folder));
 		}
 	}
@@ -263,12 +211,7 @@ void NewProjectView::_cancel_pressed() {
 
 void NewProjectView::reset_form() {
 	project_name->set_text(TTR("New Game Project"));
-	String fav_dir = EDITOR_GET("filesystem/directories/default_project_path");
-	if (fav_dir.is_empty()) {
-		Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-		fav_dir = d->get_current_dir();
-	}
-	project_path->set_text(fav_dir);
+	project_path->set_text(PMProjectPresets::get_default_projects_dir());
 	auto_dir = "";
 	last_custom_dir = "";
 	_update_target_auto_dir();
@@ -280,20 +223,14 @@ void NewProjectView::reset_form() {
 	callable_mp(project_name, &LineEdit::select_all).call_deferred();
 }
 
-void NewProjectView::apply_template(int p_preset_idx, int p_arch_idx, int p_lang_idx, bool p_forward_plus, const String &p_tags) {
-	if (p_preset_idx >= 0 && p_preset_idx < pixel_preset_option->get_item_count()) {
-		pixel_preset_option->select(p_preset_idx);
-		_pixel_preset_selected(p_preset_idx);
-	}
-	if (p_arch_idx >= 0 && p_arch_idx < arch_pattern_option->get_item_count()) {
-		arch_pattern_option->select(p_arch_idx);
-	}
-	if (p_lang_idx >= 0 && p_lang_idx < language_option->get_item_count()) {
-		language_option->select(p_lang_idx);
-	}
-	initial_tags_edit->set_text(p_tags);
+void NewProjectView::apply_template(const PMProjectPresets::ProjectTemplateDef &p_template) {
+	pixel_preset_option->select(p_template.preset);
+	_pixel_preset_selected(p_template.preset);
+	arch_pattern_option->select(p_template.arch);
+	language_option->select(p_template.lang);
+	initial_tags_edit->set_text(p_template.default_tags);
 	if (renderer_group.is_valid()) {
-		String target_method = p_forward_plus ? "forward_plus" : "gl_compatibility";
+		const String target_method = p_template.forward_plus ? "forward_plus" : "gl_compatibility";
 		List<BaseButton *> btns;
 		renderer_group->get_buttons(&btns);
 		for (BaseButton *b : btns) {
@@ -336,15 +273,9 @@ void NewProjectView::update_translations() {
 	if (renderer_label) {
 		renderer_label->set_text(TTR("Renderer:"));
 	}
-	if (pixel_preset_option && pixel_preset_option->get_item_count() > 0) {
-		pixel_preset_option->set_item_text(0, TTR("None (Standard 2D/3D)"));
-	}
-	if (arch_pattern_option && arch_pattern_option->get_item_count() > 0) {
-		arch_pattern_option->set_item_text(0, TTR("Minimal (Quick Prototype)"));
-	}
-	if (language_option && language_option->get_item_count() > 3) {
-		language_option->set_item_text(3, TTR("PMDoT (No Initial Script)"));
-	}
+	_retranslate_option_items(pixel_preset_option, PMProjectPresets::get_pixel_presets());
+	_retranslate_option_items(arch_pattern_option, PMProjectPresets::get_arch_patterns());
+	_retranslate_option_items(language_option, PMProjectPresets::get_script_languages());
 	if (vcs_option && vcs_option->get_item_count() > 0) {
 		vcs_option->set_item_text(0, TTR("None"));
 	}
@@ -386,48 +317,36 @@ void NewProjectView::_bind_methods() {
 	ADD_SIGNAL(MethodInfo("canceled"));
 }
 
+template <typename T>
+static void _populate_option_items(OptionButton *p_option, const Vector<T> &p_defs) {
+	for (const T &def : p_defs) {
+		p_option->add_item(def.translatable_label ? String(TTR(String(def.label))) : String::utf8(def.label));
+	}
+}
+
+template <typename T>
+static void _retranslate_option_items(OptionButton *p_option, const Vector<T> &p_defs) {
+	if (!p_option) {
+		return;
+	}
+	for (int i = 0; i < p_defs.size() && i < p_option->get_item_count(); i++) {
+		if (p_defs[i].translatable_label) {
+			p_option->set_item_text(i, TTR(String(p_defs[i].label)));
+		}
+	}
+}
+
 NewProjectView::NewProjectView() {
 	set_horizontal_scroll_mode(SCROLL_MODE_DISABLED);
 
-	MarginContainer *center_margin = memnew(MarginContainer);
-	center_margin->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_margin->add_theme_constant_override("margin_left", Math::round(24 * EDSCALE));
-	center_margin->add_theme_constant_override("margin_right", Math::round(24 * EDSCALE));
-	center_margin->add_theme_constant_override("margin_top", Math::round(16 * EDSCALE));
-	center_margin->add_theme_constant_override("margin_bottom", Math::round(24 * EDSCALE));
-	add_child(center_margin);
-
-	HBoxContainer *center_hb = memnew(HBoxContainer);
-	center_hb->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_margin->add_child(center_hb);
-
-	Control *left_sp = memnew(Control);
-	left_sp->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_hb->add_child(left_sp);
-
-	PanelContainer *card = memnew(PanelContainer);
-	card->set_custom_minimum_size(Size2(760 * EDSCALE, 0));
-	card->add_theme_style_override(SceneStringName(panel), PMThemeTokens::make_stylebox(PMThemeTokens::bg_surface(), PMThemeTokens::border_hairline(), 1, 12, 28, 24));
-	center_hb->add_child(card);
-
-	Control *right_sp = memnew(Control);
-	right_sp->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_hb->add_child(right_sp);
-
-	VBoxContainer *vb = memnew(VBoxContainer);
-	vb->add_theme_constant_override("separation", Math::round(12 * EDSCALE));
-	card->add_child(vb);
+	VBoxContainer *vb = PMThemeTokens::create_centered_card(this, 760);
 
 	header_title = memnew(Label);
-	header_title->add_theme_font_size_override(SceneStringName(font_size), Math::round(22 * EDSCALE));
-	header_title->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
 	vb->add_child(header_title);
 
 	header_subtitle = memnew(Label);
-	header_subtitle->set_autowrap_mode(TextServer::AUTOWRAP_WORD);
-	header_subtitle->add_theme_font_size_override(SceneStringName(font_size), Math::round(14.5 * EDSCALE));
-	header_subtitle->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 	vb->add_child(header_subtitle);
+	PMThemeTokens::style_header_labels(header_title, header_subtitle);
 
 	vb->add_child(memnew(HSeparator));
 
@@ -435,8 +354,7 @@ NewProjectView::NewProjectView() {
 	name_label = memnew(Label);
 	vb->add_child(name_label);
 	project_name = memnew(LineEdit);
-	project_name->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	project_name->add_theme_font_size_override(SceneStringName(font_size), Math::round(15 * EDSCALE));
+	PMThemeTokens::style_input_field(project_name, 15);
 	project_name->connect(SceneStringName(text_changed), callable_mp(this, &NewProjectView::_update_target_auto_dir).unbind(1));
 	project_name->connect(SceneStringName(text_changed), callable_mp(this, &NewProjectView::_validate_path).unbind(1));
 	vb->add_child(project_name);
@@ -458,8 +376,7 @@ NewProjectView::NewProjectView() {
 	vb->add_child(path_hb);
 	project_path = memnew(LineEdit);
 	project_path->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	project_path->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	project_path->add_theme_font_size_override(SceneStringName(font_size), Math::round(14 * EDSCALE));
+	PMThemeTokens::style_input_field(project_path, 14);
 	project_path->connect(SceneStringName(text_changed), callable_mp(this, &NewProjectView::_validate_path).unbind(1));
 	path_hb->add_child(project_path);
 
@@ -487,13 +404,8 @@ NewProjectView::NewProjectView() {
 	};
 
 	pixel_preset_option = memnew(OptionButton);
-	pixel_preset_option->add_item(TTR("None (Standard 2D/3D)"));
-	pixel_preset_option->add_item(String::utf8("px128 — Ultra Retro (128×72 • 10x)"));
-	pixel_preset_option->add_item(String::utf8("px256 — Retro Low (256×144 • 5x)"));
-	pixel_preset_option->add_item(String::utf8("px320 — Retro Standard (320×180 • 4x)"));
-	pixel_preset_option->add_item(String::utf8("px480 — Retro HD (480×270 • 3x)"));
-	pixel_preset_option->add_item(String::utf8("px640 — Modern Pixel Art (640×360 • 3x)"));
-	pixel_preset_option->select(3);
+	_populate_option_items(pixel_preset_option, PMProjectPresets::get_pixel_presets());
+	pixel_preset_option->select(PMProjectPresets::PIXEL_PRESET_320);
 	pixel_preset_option->connect(SceneStringName(item_selected), callable_mp(this, &NewProjectView::_pixel_preset_selected));
 	add_row(&preset_label, pixel_preset_option);
 
@@ -503,20 +415,13 @@ NewProjectView::NewProjectView() {
 	vb->add_child(pixel_preset_preview);
 
 	arch_pattern_option = memnew(OptionButton);
-	arch_pattern_option->add_item(TTR("Minimal (Quick Prototype)"));
-	arch_pattern_option->add_item("MVC (Model-View-Controller)");
-	arch_pattern_option->add_item("Feature-Based");
-	arch_pattern_option->add_item("Layered (Presentation / Domain / Data)");
-	arch_pattern_option->add_item("ECS (Entity-Component-System)");
-	arch_pattern_option->select(1);
+	_populate_option_items(arch_pattern_option, PMProjectPresets::get_arch_patterns());
+	arch_pattern_option->select(PMProjectPresets::ARCH_MVC);
 	add_row(&arch_label, arch_pattern_option);
 
 	language_option = memnew(OptionButton);
-	language_option->add_item("C# (.NET)");
-	language_option->add_item("C++ (GDExtension)");
-	language_option->add_item("C# + C++");
-	language_option->add_item(TTR("PMDoT (No Initial Script)"));
-	language_option->select(0);
+	_populate_option_items(language_option, PMProjectPresets::get_script_languages());
+	language_option->select(PMProjectPresets::LANG_CSHARP);
 	add_row(&lang_label, language_option);
 
 	initial_tags_edit = memnew(LineEdit);

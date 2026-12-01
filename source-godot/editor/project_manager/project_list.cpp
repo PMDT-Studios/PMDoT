@@ -40,6 +40,7 @@
 #include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/project_manager.h"
+#include "editor/project_manager/pm_project_presets.h"
 #include "editor/project_manager/project_tag.h"
 #include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/themes/editor_scale.h"
@@ -65,12 +66,12 @@ void ProjectListItemControl::_notification(int p_what) {
 			project_title->begin_bulk_theme_override();
 			project_title->add_theme_font_override(SceneStringName(font), get_theme_font(SNAME("bold"), EditorStringName(EditorFonts)));
 			project_title->add_theme_font_size_override(SceneStringName(font_size), Math::round(18 * EDSCALE));
-			project_title->add_theme_color_override(SceneStringName(font_color), Color::hex(0xF9FAFBFF));
+			project_title->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
 			project_title->end_bulk_theme_override();
 
 			Ref<Font> mono_font = get_theme_font(SNAME("source"), EditorStringName(EditorFonts));
 			project_path->add_theme_font_override(SceneStringName(font), mono_font);
-			project_path->add_theme_color_override(SceneStringName(font_color), Color::hex(0xA8B0C0FF));
+			project_path->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 			project_path->add_theme_font_size_override(SceneStringName(font_size), Math::round(14 * EDSCALE));
 
 			git_badge->add_theme_font_override(SceneStringName(font), mono_font);
@@ -101,13 +102,7 @@ void ProjectListItemControl::_notification(int p_what) {
 		case NOTIFICATION_MOUSE_ENTER: {
 			is_hovering = true;
 			if (is_inside_tree()) {
-				if (hover_tween.is_valid()) {
-					hover_tween->kill();
-				}
-				hover_tween = create_tween();
-				hover_tween->set_trans(Tween::TRANS_CUBIC);
-				hover_tween->set_ease(Tween::EASE_OUT);
-				hover_tween->tween_method(callable_mp(this, &ProjectListItemControl::_set_hover_t), hover_t, 1.0f, 0.16);
+				_tween_state(hover_tween, &ProjectListItemControl::_set_hover_t, hover_t, 1.0f, 0.16);
 			} else {
 				hover_t = 1.0f;
 				queue_redraw();
@@ -117,13 +112,7 @@ void ProjectListItemControl::_notification(int p_what) {
 		case NOTIFICATION_MOUSE_EXIT: {
 			is_hovering = false;
 			if (is_inside_tree()) {
-				if (hover_tween.is_valid()) {
-					hover_tween->kill();
-				}
-				hover_tween = create_tween();
-				hover_tween->set_trans(Tween::TRANS_CUBIC);
-				hover_tween->set_ease(Tween::EASE_OUT);
-				hover_tween->tween_method(callable_mp(this, &ProjectListItemControl::_set_hover_t), hover_t, 0.0f, 0.16);
+				_tween_state(hover_tween, &ProjectListItemControl::_set_hover_t, hover_t, 0.0f, 0.16);
 			} else {
 				hover_t = 0.0f;
 				queue_redraw();
@@ -157,8 +146,7 @@ void ProjectListItemControl::_notification(int p_what) {
 	}
 }
 
-void ProjectListItemControl::_set_hover_t(float p_t) {
-	hover_t = p_t;
+void ProjectListItemControl::_update_title_color() {
 	if (project_title) {
 		Color title_col = PMThemeTokens::text_primary().lerp(PMThemeTokens::primary_purple_light(), MAX(hover_t, select_t * 0.5f));
 		project_title->add_theme_color_override(SceneStringName(font_color), title_col);
@@ -166,13 +154,24 @@ void ProjectListItemControl::_set_hover_t(float p_t) {
 	queue_redraw();
 }
 
+void ProjectListItemControl::_set_hover_t(float p_t) {
+	hover_t = p_t;
+	_update_title_color();
+}
+
 void ProjectListItemControl::_set_select_t(float p_t) {
 	select_t = p_t;
-	if (project_title) {
-		Color title_col = PMThemeTokens::text_primary().lerp(PMThemeTokens::primary_purple_light(), MAX(hover_t, select_t * 0.5f));
-		project_title->add_theme_color_override(SceneStringName(font_color), title_col);
+	_update_title_color();
+}
+
+void ProjectListItemControl::_tween_state(Ref<Tween> &r_tween, void (ProjectListItemControl::*p_setter)(float), float p_from, float p_to, double p_duration) {
+	if (r_tween.is_valid()) {
+		r_tween->kill();
 	}
-	queue_redraw();
+	r_tween = create_tween();
+	r_tween->set_trans(Tween::TRANS_CUBIC);
+	r_tween->set_ease(Tween::EASE_OUT);
+	r_tween->tween_method(callable_mp(this, p_setter), p_from, p_to, p_duration);
 }
 
 void ProjectListItemControl::_favorite_button_pressed() {
@@ -189,13 +188,13 @@ void ProjectListItemControl::_update_status_text() {
 	}
 	if (project_is_missing) {
 		status_badge->set_text(String::utf8("● ") + TTR("Missing"));
-		status_badge->add_theme_color_override(SceneStringName(font_color), Color::hex(0x9CA3AFFF));
+		status_badge->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 	} else if (project_is_grayed) {
 		status_badge->set_text(String::utf8("● ") + TTR("Incompatible"));
-		status_badge->add_theme_color_override(SceneStringName(font_color), Color::hex(0x9CA3AFFF));
+		status_badge->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 	} else {
 		status_badge->set_text(String::utf8("● ") + TTR("Ready"));
-		status_badge->add_theme_color_override(SceneStringName(font_color), Color::hex(0x10B981FF));
+		status_badge->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::accent_green());
 	}
 }
 
@@ -273,7 +272,7 @@ void ProjectListItemControl::set_pmdot_metadata(const String &p_language, const 
 
 	if (!p_language.is_empty()) {
 		language_badge->set_text(" " + p_language + " ");
-		language_badge->add_theme_color_override(SceneStringName(font_color), Color::hex(0x9CA3AFFF));
+		language_badge->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 		language_badge->show();
 	} else {
 		language_badge->hide();
@@ -285,7 +284,7 @@ void ProjectListItemControl::set_pmdot_metadata(const String &p_language, const 
 	}
 	if (!type_str.is_empty()) {
 		type_badge->set_text(" " + type_str + " ");
-		type_badge->add_theme_color_override(SceneStringName(font_color), p_type == "3D" ? Color::hex(0x8B5CF6FF) : Color::hex(0xF9FAFBFF));
+		type_badge->add_theme_color_override(SceneStringName(font_color), p_type == "3D" ? PMThemeTokens::primary_purple() : PMThemeTokens::text_primary());
 		type_badge->show();
 	} else {
 		type_badge->hide();
@@ -311,13 +310,7 @@ void ProjectListItemControl::set_selected(bool p_selected) {
 	}
 	is_selected = p_selected;
 	if (is_inside_tree()) {
-		if (select_tween.is_valid()) {
-			select_tween->kill();
-		}
-		select_tween = create_tween();
-		select_tween->set_trans(Tween::TRANS_CUBIC);
-		select_tween->set_ease(Tween::EASE_OUT);
-		select_tween->tween_method(callable_mp(this, &ProjectListItemControl::_set_select_t), select_t, p_selected ? 1.0f : 0.0f, 0.18);
+		_tween_state(select_tween, &ProjectListItemControl::_set_select_t, select_t, p_selected ? 1.0f : 0.0f, 0.18);
 	} else {
 		select_t = p_selected ? 1.0f : 0.0f;
 		queue_redraw();
@@ -325,7 +318,7 @@ void ProjectListItemControl::set_selected(bool p_selected) {
 }
 
 void ProjectListItemControl::set_is_favorite(bool p_favorite) {
-	favorite_button->set_modulate(p_favorite ? Color::hex(0x8B5CF6FF) : Color(0.61f, 0.64f, 0.69f, 0.35f));
+	favorite_button->set_modulate(p_favorite ? PMThemeTokens::primary_purple() : PMThemeTokens::favorite_inactive());
 }
 
 void ProjectListItemControl::set_is_missing(bool p_missing) {
@@ -382,9 +375,9 @@ ProjectListItemControl::ProjectListItemControl() {
 	add_theme_constant_override("separation", Math::round(12 * EDSCALE));
 
 	card_draw_style.instantiate();
-	card_draw_style->set_bg_color(Color::hex(0x101218FF));
+	card_draw_style->set_bg_color(PMThemeTokens::bg_surface());
 	card_draw_style->set_border_width_all(1);
-	card_draw_style->set_border_color(Color::hex(0x1F2330FF));
+	card_draw_style->set_border_color(PMThemeTokens::border_hairline());
 	card_draw_style->set_corner_radius_all(10 * EDSCALE);
 
 	Control *left_pad = memnew(Control);
@@ -435,13 +428,13 @@ ProjectListItemControl::ProjectListItemControl() {
 		language_badge = memnew(Label);
 		language_badge->set_name("LanguageBadge");
 		language_badge->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
-		language_badge->add_theme_style_override(CoreStringName(normal), _make_badge_style(Color::hex(0x171A23FF), Color::hex(0x1F2330FF)));
+		language_badge->add_theme_style_override(CoreStringName(normal), _make_badge_style(PMThemeTokens::bg_hover(), PMThemeTokens::border_hairline()));
 		title_hb->add_child(language_badge);
 
 		type_badge = memnew(Label);
 		type_badge->set_name("TypeBadge");
 		type_badge->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
-		type_badge->add_theme_style_override(CoreStringName(normal), _make_badge_style(Color::hex(0x171A23FF), Color::hex(0x1F2330FF)));
+		type_badge->add_theme_style_override(CoreStringName(normal), _make_badge_style(PMThemeTokens::bg_hover(), PMThemeTokens::border_hairline()));
 		title_hb->add_child(type_badge);
 
 		tag_container = memnew(HBoxContainer);
@@ -464,7 +457,7 @@ ProjectListItemControl::ProjectListItemControl() {
 		git_badge = memnew(Label);
 		git_badge->set_name("GitBadge");
 		git_badge->add_theme_font_size_override(SceneStringName(font_size), Math::round(13.5 * EDSCALE));
-		git_badge->add_theme_color_override(SceneStringName(font_color), Color::hex(0xA8B0C0FF));
+		git_badge->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 		git_badge->hide();
 		path_hb->add_child(git_badge);
 
@@ -485,7 +478,7 @@ ProjectListItemControl::ProjectListItemControl() {
 		project_version->set_name("ProjectVersion");
 		project_version->set_mouse_filter(Control::MOUSE_FILTER_PASS);
 		project_version->add_theme_font_size_override(SceneStringName(font_size), Math::round(13 * EDSCALE));
-		project_version->add_theme_color_override(SceneStringName(font_color), Color::hex(0xA8B0C0FF));
+		project_version->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 		path_hb->add_child(project_version);
 
 		last_edited_info = memnew(Label);
@@ -493,7 +486,7 @@ ProjectListItemControl::ProjectListItemControl() {
 		last_edited_info->set_mouse_filter(Control::MOUSE_FILTER_PASS);
 		last_edited_info->set_tooltip_text(TTR("Last edited timestamp"));
 		last_edited_info->add_theme_font_size_override(SceneStringName(font_size), Math::round(13 * EDSCALE));
-		last_edited_info->add_theme_color_override(SceneStringName(font_color), Color::hex(0x8E95A5FF));
+		last_edited_info->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_muted());
 		path_hb->add_child(last_edited_info);
 	}
 
@@ -668,17 +661,7 @@ ProjectList::Item ProjectList::load_project_data(const String &p_path, bool p_fa
 		int tex_filter = (int)cf->get_value("rendering", "textures/canvas_textures/default_texture_filter", 1);
 		String stretch_mode = cf->get_value("display", "window/stretch/mode", "");
 
-		if (vp_w == 128 && vp_h == 72) {
-			item.pixel_preset = "px128";
-		} else if (vp_w == 256 && vp_h == 144) {
-			item.pixel_preset = "px256";
-		} else if (vp_w == 320 && vp_h == 180) {
-			item.pixel_preset = "px320";
-		} else if (vp_w == 480 && vp_h == 270) {
-			item.pixel_preset = "px480";
-		} else if (vp_w == 640 && vp_h == 360) {
-			item.pixel_preset = "px640";
-		}
+		item.pixel_preset = PMProjectPresets::detect_pixel_preset_tag(vp_w, vp_h);
 
 		if (!item.pixel_preset.is_empty() || tex_filter == 0 || stretch_mode == "viewport" || tags.has("pixel-art") || tags.has("2d")) {
 			item.is_pixel_art = true;

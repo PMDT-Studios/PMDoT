@@ -9,6 +9,7 @@
 #include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_file_dialog.h"
+#include "editor/project_manager/pm_project_presets.h"
 #include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/box_container.h"
@@ -19,16 +20,21 @@
 #include "scene/gui/panel_container.h"
 #include "scene/gui/separator.h"
 
+static String _repo_name_from_url(const String &p_url) {
+	String repo_name = p_url.strip_edges().rstrip("/").get_file().trim_suffix(".git");
+	return OS::get_singleton()->get_safe_dir_name(repo_name);
+}
+
+void GitCloneView::_set_status(const String &p_text, Color p_color) {
+	status_label->set_text(p_text);
+	status_label->add_theme_color_override(SceneStringName(font_color), p_color);
+}
+
 void GitCloneView::_on_url_changed(const String &p_url) {
-	String url = p_url.strip_edges();
-	if (url.is_empty()) {
+	if (p_url.strip_edges().is_empty()) {
 		return;
 	}
-	String repo_name = url.rstrip("/").get_file();
-	if (repo_name.ends_with(".git")) {
-		repo_name = repo_name.trim_suffix(".git");
-	}
-	repo_name = OS::get_singleton()->get_safe_dir_name(repo_name);
+	const String repo_name = _repo_name_from_url(p_url);
 	if (!repo_name.is_empty()) {
 		String default_dir = EDITOR_GET("filesystem/directories/default_project_path");
 		if (!default_dir.is_empty()) {
@@ -44,8 +50,7 @@ void GitCloneView::_on_browse_pressed() {
 }
 
 void GitCloneView::_on_dest_selected(const String &p_path) {
-	String repo_name = url_edit->get_text().strip_edges().rstrip("/").get_file().trim_suffix(".git");
-	repo_name = OS::get_singleton()->get_safe_dir_name(repo_name);
+	const String repo_name = _repo_name_from_url(url_edit->get_text());
 	if (!repo_name.is_empty()) {
 		dest_edit->set_text(p_path.path_join(repo_name));
 	} else {
@@ -59,13 +64,11 @@ void GitCloneView::_on_clone_pressed() {
 	String dest = dest_edit->get_text().strip_edges().simplify_path();
 
 	if (url.is_empty()) {
-		status_label->set_text(TTR("Error: Please enter a Git repository URL."));
-		status_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
+		_set_status(TTR("Error: Please enter a Git repository URL."), PMThemeTokens::danger_red());
 		return;
 	}
 	if (dest.is_empty()) {
-		status_label->set_text(TTR("Error: Please choose a destination folder."));
-		status_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
+		_set_status(TTR("Error: Please choose a destination folder."), PMThemeTokens::danger_red());
 		return;
 	}
 
@@ -82,8 +85,7 @@ void GitCloneView::_on_clone_pressed() {
 	int exit_code = -1;
 	Error err = OS::get_singleton()->execute("git", args, &output, &exit_code, true);
 	if (err != OK || exit_code != 0) {
-		status_label->set_text(vformat(TTR("Failed to clone (code %d): %s"), exit_code, output.strip_edges().left(220)));
-		status_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::danger_red());
+		_set_status(vformat(TTR("Failed to clone (code %d): %s"), exit_code, output.strip_edges().left(220)), PMThemeTokens::danger_red());
 		return;
 	}
 
@@ -97,14 +99,8 @@ void GitCloneView::_on_cancel_pressed() {
 void GitCloneView::reset_form() {
 	url_edit->clear();
 	branch_edit->clear();
-	String default_dir = EDITOR_GET("filesystem/directories/default_project_path");
-	if (default_dir.is_empty()) {
-		Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-		default_dir = d->get_current_dir();
-	}
-	dest_edit->set_text(default_dir);
-	status_label->set_text(TTR("Enter a Git repository URL (.git) to clone and import automatically."));
-	status_label->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
+	dest_edit->set_text(PMProjectPresets::get_default_projects_dir());
+	_set_status(TTR("Enter a Git repository URL (.git) to clone and import automatically."), PMThemeTokens::text_secondary());
 	callable_mp((Control *)url_edit, &Control::grab_focus).call_deferred();
 }
 
@@ -152,53 +148,21 @@ void GitCloneView::_bind_methods() {
 GitCloneView::GitCloneView() {
 	set_horizontal_scroll_mode(SCROLL_MODE_DISABLED);
 
-	MarginContainer *center_margin = memnew(MarginContainer);
-	center_margin->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_margin->add_theme_constant_override("margin_left", Math::round(24 * EDSCALE));
-	center_margin->add_theme_constant_override("margin_right", Math::round(24 * EDSCALE));
-	center_margin->add_theme_constant_override("margin_top", Math::round(24 * EDSCALE));
-	center_margin->add_theme_constant_override("margin_bottom", Math::round(24 * EDSCALE));
-	add_child(center_margin);
-
-	HBoxContainer *center_hb = memnew(HBoxContainer);
-	center_hb->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_margin->add_child(center_hb);
-
-	Control *left_sp = memnew(Control);
-	left_sp->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_hb->add_child(left_sp);
-
-	PanelContainer *card = memnew(PanelContainer);
-	card->set_custom_minimum_size(Size2(680 * EDSCALE, 0));
-	card->add_theme_style_override(SceneStringName(panel), PMThemeTokens::make_stylebox(PMThemeTokens::bg_surface(), PMThemeTokens::border_hairline(), 1, 12, 28, 24));
-	center_hb->add_child(card);
-
-	Control *right_sp = memnew(Control);
-	right_sp->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	center_hb->add_child(right_sp);
-
-	VBoxContainer *vb = memnew(VBoxContainer);
-	vb->add_theme_constant_override("separation", Math::round(12 * EDSCALE));
-	card->add_child(vb);
+	VBoxContainer *vb = PMThemeTokens::create_centered_card(this, 680, 24, 24);
 
 	header_title = memnew(Label);
-	header_title->add_theme_font_size_override(SceneStringName(font_size), Math::round(22 * EDSCALE));
-	header_title->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
 	vb->add_child(header_title);
 
 	header_subtitle = memnew(Label);
-	header_subtitle->set_autowrap_mode(TextServer::AUTOWRAP_WORD);
-	header_subtitle->add_theme_font_size_override(SceneStringName(font_size), Math::round(14.5 * EDSCALE));
-	header_subtitle->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
 	vb->add_child(header_subtitle);
+	PMThemeTokens::style_header_labels(header_title, header_subtitle);
 
 	vb->add_child(memnew(HSeparator));
 
 	url_label = memnew(Label);
 	vb->add_child(url_label);
 	url_edit = memnew(LineEdit);
-	url_edit->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	url_edit->add_theme_font_size_override(SceneStringName(font_size), Math::round(15 * EDSCALE));
+	PMThemeTokens::style_input_field(url_edit, 15);
 	url_edit->set_placeholder("https://github.com/user/my-game.git");
 	url_edit->connect(SceneStringName(text_changed), callable_mp(this, &GitCloneView::_on_url_changed));
 	vb->add_child(url_edit);
@@ -206,8 +170,7 @@ GitCloneView::GitCloneView() {
 	branch_label = memnew(Label);
 	vb->add_child(branch_label);
 	branch_edit = memnew(LineEdit);
-	branch_edit->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	branch_edit->add_theme_font_size_override(SceneStringName(font_size), Math::round(15 * EDSCALE));
+	PMThemeTokens::style_input_field(branch_edit, 15);
 	branch_edit->set_placeholder("main");
 	vb->add_child(branch_edit);
 
@@ -219,8 +182,7 @@ GitCloneView::GitCloneView() {
 
 	dest_edit = memnew(LineEdit);
 	dest_edit->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	dest_edit->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	dest_edit->add_theme_font_size_override(SceneStringName(font_size), Math::round(14 * EDSCALE));
+	PMThemeTokens::style_input_field(dest_edit, 14);
 	dest_hb->add_child(dest_edit);
 
 	browse_btn = memnew(PMCenteredButton);

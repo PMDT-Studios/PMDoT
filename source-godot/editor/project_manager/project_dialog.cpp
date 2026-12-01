@@ -12,6 +12,7 @@
 #include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_file_dialog.h"
+#include "editor/project_manager/pm_project_presets.h"
 #include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/label.h"
@@ -251,15 +252,9 @@ void ProjectDialog::show_dialog(bool p_reset_name) {
 		}
 		project_path->set_editable(true);
 
-		String fav_dir = EDITOR_GET("filesystem/directories/default_project_path");
-		if (!fav_dir.is_empty()) {
-			project_path->set_text(fav_dir);
-			fdialog_project->set_current_dir(fav_dir);
-		} else {
-			Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
-			project_path->set_text(d->get_current_dir());
-			fdialog_project->set_current_dir(d->get_current_dir());
-		}
+		const String default_dir = PMProjectPresets::get_default_projects_dir();
+		project_path->set_text(default_dir);
+		fdialog_project->set_current_dir(default_dir);
 
 		project_status_rect->show();
 		project_browse->show();
@@ -314,8 +309,7 @@ ProjectDialog::ProjectDialog() {
 
 	project_name = memnew(LineEdit);
 	project_name->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	project_name->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	project_name->add_theme_font_size_override(SceneStringName(font_size), Math::round(14.5 * EDSCALE));
+	PMThemeTokens::style_input_field(project_name, 14.5f);
 	name_container->add_child(project_name);
 
 	project_path_container = memnew(VBoxContainer);
@@ -331,8 +325,7 @@ ProjectDialog::ProjectDialog() {
 
 	project_path = memnew(LineEdit);
 	project_path->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-	project_path->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	project_path->add_theme_font_size_override(SceneStringName(font_size), Math::round(14 * EDSCALE));
+	PMThemeTokens::style_input_field(project_path, 14);
 	project_path->set_structured_text_bidi_override(TextServer::STRUCTURED_TEXT_FILE);
 	pphb->add_child(project_path);
 

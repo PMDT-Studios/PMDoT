@@ -7,6 +7,7 @@
 #include "project_templates_view.h"
 
 #include "editor/editor_string_names.h"
+#include "editor/project_manager/pm_project_presets.h"
 #include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/themes/editor_scale.h"
 #include "scene/gui/box_container.h"
@@ -17,65 +18,9 @@
 #include "scene/gui/panel_container.h"
 #include "scene/resources/style_box_flat.h"
 
-void ProjectTemplatesView::_populate_templates() {
-	templates.clear();
-
-	templates.push_back({ "px320_mvc",
-			"Pixel Art Retro (320x180)",
-			"Ideal for 16-bit platformers and action games. Integer 4x scaling with Nearest-Neighbor and MVC folders.",
-			String::utf8("320×180 • 4x"),
-			"C#",
-			"MVC",
-			3, 1, 0, false,
-			"pixel-art, px320, 2d, mvc" });
-
-	templates.push_back({ "px480_feature",
-			"Pixel HD Action (480x270)",
-			"Crisp modern pixel art with extra vertical room. Organized by independent game features.",
-			String::utf8("480×270 • 3x"),
-			"C#",
-			"Feature-Based",
-			4, 2, 0, false,
-			"pixel-art, px480, action, 2d" });
-
-	templates.push_back({ "px256_ecs",
-			"Top-Down RPG (256x144)",
-			"Classic handheld pixel density with Entity-Component-System folder layout for RPGs and roguelikes.",
-			String::utf8("256×144 • 5x"),
-			"C#",
-			"ECS",
-			2, 4, 0, false,
-			"pixel-art, px256, rpg, ecs" });
-
-	templates.push_back({ "px128_minimal",
-			"Ultra Retro Jam (128x72)",
-			"Minimalist 8-bit canvas for rapid prototypes and game jams. Zero boilerplate.",
-			String::utf8("128×72 • 10x"),
-			"PMDoT",
-			"Minimal",
-			1, 0, 3, false,
-			"pixel-art, px128, jam, 2d" });
-
-	templates.push_back({ "px640_layered",
-			"Modern Pixel Art (640x360)",
-			"High-detail 1080p-aligned 3x pixel art with Layered architecture and C# + C++ support.",
-			String::utf8("640×360 • 3x"),
-			"C# + C++",
-			"Layered",
-			5, 3, 2, false,
-			"pixel-art, px640, layered" });
-
-	templates.push_back({ "3d_forward_core",
-			"3D Desktop Core (Forward+)",
-			"Desktop 3D starter using Forward+ renderer, C# scripting and clean MVC project structure.",
-			"1152x648",
-			"C#",
-			"Forward+",
-			0, 1, 0, true,
-			"3d, forward-plus" });
-}
-
 void ProjectTemplatesView::_build_ui() {
+	const Vector<PMProjectPresets::ProjectTemplateDef> &templates = PMProjectPresets::get_project_templates();
+
 	MarginContainer *margin = memnew(MarginContainer);
 	margin->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	margin->add_theme_constant_override("margin_left", Math::round(12 * EDSCALE));
@@ -94,15 +39,10 @@ void ProjectTemplatesView::_build_ui() {
 	root_vb->add_child(hdr_vb);
 
 	header_title = memnew(Label);
-	header_title->add_theme_font_size_override(SceneStringName(font_size), Math::round(22 * EDSCALE));
-	header_title->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_primary());
 	hdr_vb->add_child(header_title);
-
 	header_subtitle = memnew(Label);
-	header_subtitle->add_theme_font_size_override(SceneStringName(font_size), Math::round(14.5 * EDSCALE));
-	header_subtitle->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
-	header_subtitle->set_autowrap_mode(TextServer::AUTOWRAP_WORD);
 	hdr_vb->add_child(header_subtitle);
+	PMThemeTokens::style_header_labels(header_title, header_subtitle);
 
 	cards_grid = memnew(GridContainer);
 	cards_grid->set_columns(3);
@@ -115,7 +55,8 @@ void ProjectTemplatesView::_build_ui() {
 	Ref<StyleBoxFlat> pill_sb = PMThemeTokens::make_stylebox(PMThemeTokens::bg_base(), PMThemeTokens::border_hairline(), 1, 6, 8, 2);
 
 	for (int i = 0; i < templates.size(); i++) {
-		const TemplateDef &tpl = templates[i];
+		const PMProjectPresets::ProjectTemplateDef &tpl = templates[i];
+		const PMProjectPresets::PixelPresetDef &preset = PMProjectPresets::get_pixel_preset(tpl.preset);
 
 		PanelContainer *card = memnew(PanelContainer);
 		card->set_h_size_flags(Control::SIZE_EXPAND_FILL);
@@ -145,10 +86,8 @@ void ProjectTemplatesView::_build_ui() {
 		card_titles.push_back(title_lbl);
 
 		Label *res_lbl = memnew(Label);
-		res_lbl->set_text(tpl.resolution_badge);
-		res_lbl->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
-		res_lbl->add_theme_color_override(SceneStringName(font_color), tpl.forward_plus ? PMThemeTokens::primary_purple_light() : PMThemeTokens::accent_green());
-		res_lbl->add_theme_style_override(CoreStringName(normal), pill_sb);
+		res_lbl->set_text(PMProjectPresets::format_pixel_preset_badge(preset));
+		PMThemeTokens::style_badge_label(res_lbl, pill_sb, tpl.forward_plus ? PMThemeTokens::primary_purple_light() : PMThemeTokens::accent_green());
 		top_hb->add_child(res_lbl);
 
 		// Description
@@ -167,19 +106,13 @@ void ProjectTemplatesView::_build_ui() {
 		bot_hb->add_theme_constant_override("separation", Math::round(6 * EDSCALE));
 		card_vb->add_child(bot_hb);
 
-		Label *lang_lbl = memnew(Label);
-		lang_lbl->set_text(tpl.language_badge);
-		lang_lbl->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
-		lang_lbl->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
-		lang_lbl->add_theme_style_override(CoreStringName(normal), pill_sb);
-		bot_hb->add_child(lang_lbl);
-
-		Label *arch_lbl = memnew(Label);
-		arch_lbl->set_text(tpl.arch_badge);
-		arch_lbl->add_theme_font_size_override(SceneStringName(font_size), Math::round(12.5 * EDSCALE));
-		arch_lbl->add_theme_color_override(SceneStringName(font_color), PMThemeTokens::text_secondary());
-		arch_lbl->add_theme_style_override(CoreStringName(normal), pill_sb);
-		bot_hb->add_child(arch_lbl);
+		const String badge_texts[] = { PMProjectPresets::get_script_language(tpl.lang).short_badge, PMProjectPresets::get_arch_pattern(tpl.arch).short_badge };
+		for (const String &badge_text : badge_texts) {
+			Label *badge_lbl = memnew(Label);
+			badge_lbl->set_text(badge_text);
+			PMThemeTokens::style_badge_label(badge_lbl, pill_sb, PMThemeTokens::text_secondary());
+			bot_hb->add_child(badge_lbl);
+		}
 
 		Control *sp = memnew(Control);
 		sp->set_h_size_flags(Control::SIZE_EXPAND_FILL);
@@ -240,7 +173,7 @@ void ProjectTemplatesView::_on_card_hover(int p_index, bool p_hover) {
 }
 
 void ProjectTemplatesView::_on_use_template_pressed(int p_index) {
-	ERR_FAIL_INDEX(p_index, templates.size());
+	ERR_FAIL_INDEX(p_index, PMProjectPresets::get_project_templates().size());
 	emit_signal(SNAME("template_selected"), p_index);
 }
 
@@ -251,11 +184,12 @@ void ProjectTemplatesView::update_translations() {
 	if (header_subtitle) {
 		header_subtitle->set_text(TTR("Start with a curated Pixel Art preset, folder architecture and language configuration."));
 	}
+	const Vector<PMProjectPresets::ProjectTemplateDef> &templates = PMProjectPresets::get_project_templates();
 	for (int i = 0; i < templates.size() && i < card_titles.size(); i++) {
-		String t = TTR(templates[i].title_key);
+		String t = TTR(String(templates[i].title_key));
 		card_titles[i]->set_text(t);
 		card_titles[i]->set_tooltip_text(t);
-		card_descs[i]->set_text(TTR(templates[i].desc_key));
+		card_descs[i]->set_text(TTR(String(templates[i].desc_key)));
 		card_buttons[i]->set_text(TTR("Use Template"));
 	}
 }
@@ -276,6 +210,5 @@ void ProjectTemplatesView::_bind_methods() {
 
 ProjectTemplatesView::ProjectTemplatesView() {
 	set_horizontal_scroll_mode(SCROLL_MODE_DISABLED);
-	_populate_templates();
 	_build_ui();
 }

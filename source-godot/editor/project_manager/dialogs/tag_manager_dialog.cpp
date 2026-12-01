@@ -292,8 +292,7 @@ TagManagerDialog::TagManagerDialog() {
 	create_vb->add_child(create_tag_info);
 
 	new_tag_name = memnew(LineEdit);
-	new_tag_name->set_custom_minimum_size(Size2(0, 40 * EDSCALE));
-	new_tag_name->add_theme_font_size_override(SceneStringName(font_size), Math::round(14.5 * EDSCALE));
+	PMThemeTokens::style_input_field(new_tag_name, 14.5f);
 	create_vb->add_child(new_tag_name);
 	new_tag_name->connect(SceneStringName(text_changed), callable_mp(this, &TagManagerDialog::_set_new_tag_name));
 	new_tag_name->connect("text_submitted", callable_mp(this, &TagManagerDialog::_create_new_tag).unbind(1));

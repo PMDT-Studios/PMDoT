@@ -18,34 +18,17 @@ class VBoxContainer;
 class ProjectTemplatesView : public ScrollContainer {
 	GDCLASS(ProjectTemplatesView, ScrollContainer);
 
-public:
-	struct TemplateDef {
-		String id;
-		String title_key;
-		String desc_key;
-		String resolution_badge;
-		String language_badge;
-		String arch_badge;
-		int preset_idx = 0;
-		int arch_idx = 0;
-		int lang_idx = 0;
-		bool forward_plus = false;
-		String default_tags;
-	};
-
 private:
 	VBoxContainer *root_vb = nullptr;
 	Label *header_title = nullptr;
 	Label *header_subtitle = nullptr;
 	GridContainer *cards_grid = nullptr;
 
-	Vector<TemplateDef> templates;
 	Vector<PanelContainer *> card_panels;
 	Vector<Label *> card_titles;
 	Vector<Label *> card_descs;
 	Vector<Button *> card_buttons;
 
-	void _populate_templates();
 	void _build_ui();
 	void _apply_styles();
 	void _update_grid_columns();
@@ -58,7 +41,6 @@ protected:
 
 public:
 	void update_translations();
-	const Vector<TemplateDef> &get_templates() const { return templates; }
 
 	ProjectTemplatesView();
 };
