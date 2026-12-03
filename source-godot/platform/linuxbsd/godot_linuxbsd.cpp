@@ -37,6 +37,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include <cef_app.h>
+#include "cef_lifecycle_manager.h"
+
 #if defined(SANITIZERS_ENABLED)
 #include <sys/resource.h>
 #endif
@@ -67,6 +70,15 @@ int main(int argc, char *argv[]) {
 	// We must override main when testing is enabled
 	TEST_MAIN_OVERRIDE
 
+
+	// CEF: process initialization
+	int cef_exit_code = 0;
+	CEFLifeCycleManager::InitResult status = CEFLifeCycleManager::initialize_cef(argc, argv);
+
+	if(status != CEFLifeCycleManager::InitResult::SUCCESS){
+		return cef_exit_code;
+	}
+
 	char *cwd = (char *)malloc(PATH_MAX);
 	ERR_FAIL_NULL_V(cwd, ERR_OUT_OF_MEMORY);
 	char *ret = getcwd(cwd, PATH_MAX);
@@ -94,6 +106,8 @@ int main(int argc, char *argv[]) {
 		}
 	}
 	free(cwd);
+	
+	CEFLifeCycleManager::shutdown_cef();
 
 	return os.get_exit_code();
 }

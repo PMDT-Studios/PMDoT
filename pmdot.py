@@ -23,6 +23,10 @@ import shutil
 import json
 import hashlib
 import time
+import tarfile
+import urllib.request
+import urllib.parse
+import tempfile
 
 # Force UTF-8 stdout if possible on Windows
 if hasattr(sys.stdout, "reconfigure"):
@@ -34,6 +38,14 @@ if hasattr(sys.stdout, "reconfigure"):
 VERSION_PMDOT = "1.1.0-custom"
 VERSION_GODOT = "4.3-stable"
 VERSION_ASEPRITE_MODULE = "1.0.0"
+CEF_VERSION = "158.0.3+g8c29be2+chromium-158.0.8127.18"
+CEF_PLATAFORM = "linux64_minimal"
+
+CEF_ARCHIVE_NAME = (
+    f"cef_binary_{CEF_VERSION}_{CEF_PLATFORM}.tar.bz2"
+)
+
+CEF_DOWNLOAD_BASE = "https://cef-builds.spotifycdn.com"
 
 ROOT_DIR = os.path.abspath(os.path.dirname(__file__))
 CACHE_DIR = os.path.join(ROOT_DIR, ".pmdot_cache")
@@ -44,6 +56,11 @@ BUILD_CHANGELOG_FILE = os.path.join(CACHE_DIR, "build_changelog.json")
 LAST_CHANGELOG_MD = os.path.join(CACHE_DIR, "last_build_changelog.md")
 GODOT_DIR = os.path.join(ROOT_DIR, "source-godot")
 MODULE_DIR = os.path.join(GODOT_DIR, "modules", "pmdot_aseprite")
+VSCODE_MODULE_DIR = os.path.join(GODOT_DIR, "modules", "pmdot_vscode")
+CEF_DIR = os.path.join(VSCODE_MODULE_DIR, "thirdparty", "cef")
+CEF_INCLUDE_DIR = os.path.join(CEF_DIR, "include")
+CEF_RELEASE_DIR = os.path.join(CEF_DIR, "Release")
+CEF_WRAPPER_DIR = os.path.join(CEF_DIR, "libcef_dll")
 
 
 # =============================================================================
@@ -127,6 +144,96 @@ def run_command(cmd, cwd=None, check=True):
         print_error(f"Failed executing {' '.join(cmd)}: {e}")
         return False
 
+def verify_sha1(filepath, expected_hash):
+    sha1 = hashlib.sha1()
+
+    with open(filepath, "rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            sha1.update(chunk)
+
+    return sha1.hexdigest() == expected_hash
+
+
+def ensure_cef():
+    cef_header = os.path.join(CEF_INCLUDE_DIR, "cef_app.h")
+
+    if os.path.isfile(cef_header):
+        print_success("CEF already installed.")
+        return True
+
+    print_info("CEF not found. Downloading CEF Minimal...")
+
+    os.makedirs(os.path.dirname(CEF_DIR), exist_ok=True)
+
+    archive_url_name = urllib.parse.quote(
+        CEF_ARCHIVE_NAME, safe=""
+    )
+
+    archive_url = f"{CEF_DOWNLOAD_BASE}/{archive_url_name}"
+    checksum_url = f"{archive_url}.sha1"
+
+    try:
+        with tempfile.TemporaryDirectory() as temp_dir:
+
+            archive_path = os.path.join(
+                temp_dir, CEF_ARCHIVE_NAME
+            )
+
+            checksum_path = archive_path + ".sha1"
+
+            print_info("Downloading CEF checksum...")
+            urllib.request.urlretrieve(
+                checksum_url, checksum_path
+            )
+
+            with open(checksum_path, "r", encoding="utf-8") as file:
+                expected_hash = file.read().split()[0]
+
+            print_info("Downloading CEF archive...")
+            urllib.request.urlretrieve(
+                archive_url, archive_path
+            )
+
+            print_info("Verifying CEF archive...")
+
+            if not verify_sha1(archive_path, expected_hash):
+                print_error("CEF checksum verification failed.")
+                return False
+
+            print_success("CEF checksum verified.")
+
+            print_info("Extracting CEF...")
+
+            subprocess.run(
+                ["tar", "-xjf", archive_path],
+                cwd=temp_dir,
+                check=True
+            )
+
+            extracted_dir = os.path.join(
+                temp_dir,
+                os.path.splitext(
+                    os.path.splitext(CEF_ARCHIVE_NAME)[0]
+                )[0]
+            )
+
+            if not os.path.isfile(
+                os.path.join(extracted_dir, "include", "cef_app.h")
+            ):
+                print_error("Invalid CEF archive structure.")
+                return False
+
+            if os.path.exists(CEF_DIR):
+                shutil.rmtree(CEF_DIR)
+
+            shutil.move(extracted_dir, CEF_DIR)
+
+        print_success("CEF installed successfully.")
+        return True
+
+    except Exception as error:
+        print_error(f"CEF installation failed: {error}")
+        return False
 
 # =============================================================================
 # Feature 1: --project create
@@ -912,6 +1019,10 @@ def cmd_build(extra_args=None):
     start_time = time.time()
     print_info("Scanning source segments and generating build changelog...")
 
+    if not ensure_cef():
+        print_error("Cannot build without CEF.")
+        sys.exit(1)
+    
     changelog, current_manifest, current_hashes = detect_build_changelog(force=force_build, only=only_segments)
     scan_time = time.time() - start_time
 
@@ -1039,6 +1150,10 @@ def cmd_install():
 
     ensure_cache()
 
+    if not ensure_cef():
+        print_error("Cannot continue without CEF.")
+        sys.exit(1)
+    
     if shutil.which("git"):
         print_success("Git is installed")
     else:
