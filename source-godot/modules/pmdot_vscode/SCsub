@@ -21,7 +21,8 @@ if env.editor_build:
         "editor/vcs/vscode_git_tracker.cpp",
         "editor/devex/vscode_devex_hub.cpp",
         "editor/platform/webview_windows.cpp",
-        "editor/platform/webview_posix.cpp",
+        "editor/platform/webview_linux.cpp",
+        "editor/platform/cef_suporter/cef_client.cpp",
     ]
 
 if env["platform"] == "windows":
