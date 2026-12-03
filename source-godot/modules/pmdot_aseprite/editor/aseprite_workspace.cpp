@@ -539,15 +539,15 @@ void EditorAsepriteWorkspace::_apply_tool_at(int p_x, int p_y) {
 	int size = (int)brush_size_spin->get_value();
 
 	if (current_tool == TOOL_PENCIL) {
-		AsepriteTools::draw_brush_at(canvas_image, p_x, p_y, current_color, size);
+		PmdspriteTools::draw_brush_at(canvas_image, p_x, p_y, current_color, size);
 	} else if (current_tool == TOOL_ERASER) {
-		AsepriteTools::draw_brush_at(canvas_image, p_x, p_y, Color(0, 0, 0, 0), size);
+		PmdspriteTools::draw_brush_at(canvas_image, p_x, p_y, Color(0, 0, 0, 0), size);
 	} else if (current_tool == TOOL_PICKER) {
 		current_color = canvas_image->get_pixel(p_x, p_y);
 		color_picker_btn->set_pick_color(current_color);
 	} else if (current_tool == TOOL_FILL) {
 		Color target = canvas_image->get_pixel(p_x, p_y);
-		AsepriteTools::flood_fill(canvas_image, p_x, p_y, target, current_color);
+		PmdspriteTools::flood_fill(canvas_image, p_x, p_y, target, current_color);
 	}
 }
 
