@@ -513,7 +513,7 @@ void EditorAsepriteWorkspace::unhandled_key_input(const Ref<InputEvent> &p_event
 }
 
 void EditorAsepriteWorkspace::_on_canvas_pixel_pressed(const Vector2i &p_pos) {
-	if (animation.is_playing()) return; // era: if (is_animation == true) return;
+	if (animation.is_playing()) return;
 	_save_undo_state();
 	_apply_tool_at(p_pos.x, p_pos.y);
 	canvas->update_canvas_texture();
@@ -782,7 +782,7 @@ void EditorAsepriteWorkspace::_on_export_pressed() {
 	if (!canvas_image.is_valid()) return;
 
 	String dir = export_dir_input ? export_dir_input->get_text() : "res://assets/sprites/";
-	Error err = AsepriteExporter::export_pages(pages, current_page_index, dir, sprite_name_input->get_text());
+	Error err = PmdspriteExporter::export_pages(pages, current_page_index, dir, sprite_name_input->get_text());
 
 	if (err == OK) {
 		if (status_label) status_label->set_text(vformat(" Exported (%d pages) to %s ", pages.size()));
