@@ -19,7 +19,7 @@ private:
     //But we dont use that, so when we close godot
     //We need to close the browsers that are still open to not crash
     //This we do with while in main();
-    static int active_browser = 0;
+    int active_browser = 0;
 
 public:
     CefRefPtr<CefRenderHandler> GetRenderHandler() override { return this; }
@@ -47,6 +47,8 @@ public:
 
     void set_view_rect(const CefRect &rect);
 
+    int get_active_browser();
+    
     IMPLEMENT_REFCOUNTING(MyCefClient);
 };
 

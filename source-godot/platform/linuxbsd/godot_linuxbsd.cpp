@@ -38,7 +38,7 @@
 #include <unistd.h>
 
 #include <cef_app.h>
-#include <webview_linux.h>
+#include "cef_lifecycle_manager.h"
 
 #if defined(SANITIZERS_ENABLED)
 #include <sys/resource.h>
@@ -72,31 +72,12 @@ int main(int argc, char *argv[]) {
 
 
 	// CEF: process initialization
-    CefMainArgs main_args(argc, argv);
-    CefRefPtr<CefApp> cef_app;
+	int cef_exit_code = 0;
+	CEFLifeCycleManager::InitResult status = CEFLifeCycleManager::initialize_cef(argc, argv);
 
-    int exit_code = CefExecuteProcess(
-        main_args,
-        cef_app,
-        nullptr
-    );
-
-    if (exit_code >= 0) {
-        return exit_code;
-    }
-
-    // CEF: browser process initialization
-    CefSettings cef_settings;
-    cef_settings.multi_threaded_message_loop = false;
-
-    if (!CefInitialize(
-            main_args,
-            cef_settings,
-            cef_app,
-            nullptr
-    )) {
-        return EXIT_FAILURE;
-    }
+	if(status != CEFLifeCycleManager::InitResult::SUCCESS){
+		return cef_exit_code;
+	}
 
 	char *cwd = (char *)malloc(PATH_MAX);
 	ERR_FAIL_NULL_V(cwd, ERR_OUT_OF_MEMORY);
@@ -126,12 +107,7 @@ int main(int argc, char *argv[]) {
 	}
 	free(cwd);
 	
-	while(MyCefClient::active_browser >= 0){
-		CefDoMessageLoopWork();
-		usleep(10000); // 10ms to not stop CPU in closure
-	}
-
-	CefShutdown();
+	CEFLifeCycleManager::shutdown_cef();
 
 	return os.get_exit_code();
 }

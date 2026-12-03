@@ -7,8 +7,10 @@ import methods
 
 Import("env")
 
-env.platform_sources = []
+env.Append(CPPPATH=["#modules/pmdot_vscode/editor"])
 
+env.platform_sources = []
+env.add_source_files(env.platform_sources, "cef_life_cycle_manager.cpp")
 
 # Generate export icons
 def export_icon_builder(target, source, env):

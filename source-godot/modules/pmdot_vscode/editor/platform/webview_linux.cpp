@@ -135,4 +135,8 @@ void MyCefClient::OnAfterCreated(CefRefPtr<CefBrowser> browser){
     browser_ = browser;
 }
 
+int MyCefClient::get_active_browser(){
+	return active_browser;
+}
+
 #endif // LINUXBSD_ENABLED
