@@ -12,12 +12,12 @@
 #include "scene/gui/spin_box.h"
 #include "scene/resources/image_texture.h"
 
-#include "workspace_undo_state.h"
-#include "pmdsprite_history.h"
-#include "pmdsprite_animation.h"
-#include "pmdsprite_tools.h"
-#include "pmdsprite_exporter.h"
-#include "pmdsprite_canvas.h"
+#include "history/workspace_undo_state.h"
+#include "history/pmdsprite_history.h"
+#include "animation/pmdsprite_animation.h"
+#include "tools/pmdsprite_tools.h"
+#include "tools/pmdsprite_exporter.h"
+#include "canvas/pmdsprite_canvas.h"
 
 #ifdef TOOLS_ENABLED
 #include "editor/gui/editor_file_dialog.h"
