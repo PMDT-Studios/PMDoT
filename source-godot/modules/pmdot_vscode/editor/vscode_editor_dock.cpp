@@ -73,26 +73,47 @@ void VSCodeEditorDock::_ensure_backend_initialized() {
 		return;
 	}
 
-	Window *win = get_window();
-	if (!win) {
-		return;
-	}
-
-	int64_t native_handle = DisplayServer::get_singleton()->window_get_native_handle(
-			DisplayServer::WINDOW_HANDLE,
-			win->get_window_id());
-
-	if (native_handle == 0) {
-		return;
-	}
-
 	backend = WebViewBackend::create();
+	backend = WebViewBackend::create();
+
+	if (!backend) {
+	    return;
+	}
+
 	Rect2 rect = webview_container->get_global_rect();
-	Rect2i bounds(rect.position.x, rect.position.y, MAX(1, int(rect.size.x)), MAX(1, int(rect.size.y)));
+	Rect2i bounds(
+	        rect.position.x,
+	        rect.position.y,
+	        MAX(1, int(rect.size.x)),
+	        MAX(1, int(rect.size.y)));
+
+	int64_t native_handle = 0;
+
+	#ifdef WINDOWS_ENABLED
+
+	Window *win = get_window();
+	if (win) {
+	    native_handle = DisplayServer::get_singleton()->window_get_native_handle(
+	            DisplayServer::WINDOW_HANDLE,
+	            win->get_window_id());
+	}
+
+	#endif
+
+	#ifdef LINUXBSD_ENABLED
+
+	if (Control *view = backend->get_view_node()) {
+	    webview_container->add_child(view);
+	    view->set_anchors_and_offsets_preset(Control::PRESET_FULL_RECT);
+	}
+
+	#endif
+
 	if (!backend->initialize(native_handle, bounds)) {
-		memdelete(backend);
-		backend = nullptr;
-		return;
+	    backend->shutdown();
+	    memdelete(backend);
+	    backend = nullptr;
+	    return;
 	}
 
 	backend->set_visible(is_visible_in_tree());
@@ -104,6 +125,7 @@ void VSCodeEditorDock::_ensure_backend_initialized() {
 	perf_profiler.attach(backend);
 	git_tracker.attach(backend);
 	devex_hub.attach(backend);
+
 	bridge.set_custom_handler([this](const String &p_method, const Dictionary &p_params) {
 		if (p_method == "dap_toggle_breakpoint") {
 			dap_client.toggle_breakpoint(p_params.get("path", ""), int(p_params.get("line", 1)));
@@ -139,16 +161,19 @@ void VSCodeEditorDock::_ensure_backend_initialized() {
 			devex_hub.clear_logs();
 		}
 	});
+
 	bridge.set_ready_callback([this]() {
 		lsp_manager.apply_editor_settings();
 		git_tracker.refresh_status();
 	});
+
 	bridge.set_dirty_callback([this](const String &p_path, bool p_dirty) {
 		if (status_label) {
 			String marker = p_dirty ? " *" : "";
 			status_label->set_text("PMDoT VS Code IDE | " + p_path + marker);
 		}
 	});
+	
 	prewarmed = true;
 }
 
