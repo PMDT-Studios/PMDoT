@@ -5,6 +5,8 @@
 #include "core/math/rect2i.h"
 #include <functional>
 
+class Control;
+
 class WebViewBackend {
 public:
 	using MessageCallback = std::function<void(const String &)>;
@@ -22,6 +24,7 @@ public:
 	virtual bool is_ready() const = 0;
 
 	static WebViewBackend *create();
+	virtual Control *get_view_node() { return nullptr; }
 };
 
 #endif // PMDOT_WEBVIEW_BACKEND_H

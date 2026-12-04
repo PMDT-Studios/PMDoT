@@ -5,23 +5,18 @@
 
 #include "webview_backend.h"
 
+#include "scene/gui/texture_rect.h"
+#include "scene/resources/image_texture.h"
+
 class PMDOTCefClient;
+class WebViewNode;
 
-class WebViewLinux : public WebViewBackend, public TextureRect {
-    GDCLASS(WebViewLinux, TextureRect);
-
+class WebViewLinux : public WebViewBackend{
 private:
     PMDOTCefClient *client = nullptr;
-
-    Ref<ImageTexture> texture;
+	WebViewNode *webview_node = nullptr;
     bool ready = false;
 	MessageCallback message_callback;
-
-    void _update_texture();
-
-protected:
-    void _notification(int p_what);
-    void _gui_input(const Ref<InputEvent> &p_event) override;
 
 public:
     WebViewLinux(); 
@@ -37,7 +32,20 @@ public:
 	virtual void set_message_callback(MessageCallback p_callback) override;
 	virtual bool is_ready() const override { return ready; }
 
-    Node *WebViewLinux::get_view_node();
+	void do_process();
+
+	bool take_frame(std::vector<uint8_t> &frame, int &w, int &h);
+
+	void set_focus(bool p_focus);
+
+	void set_view_client_rect(int w, int h);
+
+	void send_mouse_move(int x, int y, bool mouse_leave, int modifiers);
+	void send_mouse_click(int x, int y, int button, bool mouse_up, int click_count, int mods);
+	void send_mouse_wheel(int x, int y, int delta_x, int delta_y, int mods);
+	void send_key(int type, int key_code, int physical_key_code, unsigned int character, int mods);
+
+	Control *get_view_node() override;
 };
 
 #endif //LINUXBSD_ENABLED
