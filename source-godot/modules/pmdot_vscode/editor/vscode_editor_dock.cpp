@@ -43,78 +43,99 @@ void VSCodeEditorDock::_ensure_backend_initialized() {
 		return;
 	}
 
-	Window *win = get_window();
-	if (!win) {
-		return;
-	}
-
-	int64_t native_handle = DisplayServer::get_singleton()->window_get_native_handle(
-			DisplayServer::WINDOW_HANDLE,
-			win->get_window_id());
-
-	if (native_handle == 0) {
-		return;
-	}
-
 	backend = WebViewBackend::create();
-	Rect2 rect = webview_container->get_global_rect();
-	Rect2i bounds(rect.position.x, rect.position.y, MAX(1, rect.size.x), MAX(1, rect.size.y));
-	if (backend->initialize(native_handle, bounds)) {
-		backend->set_visible(is_visible_in_tree());
-		bridge.attach(backend);
-		lsp_manager.attach(backend);
-		dap_client.attach(backend);
-		test_runner.attach(backend);
-		diagnostic_hub.attach(backend);
-		perf_profiler.attach(backend);
-		git_tracker.attach(backend);
-		devex_hub.attach(backend);
-		bridge.set_custom_handler([this](const String &p_method, const Dictionary &p_params) {
-			if (p_method == "dap_toggle_breakpoint") {
-				dap_client.toggle_breakpoint(p_params.get("path", ""), int(p_params.get("line", 1)));
-			} else if (p_method == "dap_command") {
-				String cmd = p_params.get("command", "");
-				if (cmd == "continue") dap_client.continue_execution();
-				else if (cmd == "step_over") dap_client.step_over();
-				else if (cmd == "step_into") dap_client.step_into();
-				else if (cmd == "step_out") dap_client.step_out();
-			} else if (p_method == "test_discover_req") {
-				test_runner.discover_tests();
-			} else if (p_method == "test_run_req") {
-				test_runner.run_tests(p_params.get("filter", "all"));
-			} else if (p_method == "git_status_req") {
-				git_tracker.refresh_status();
-			} else if (p_method == "git_graph_req") {
-				git_tracker.refresh_graph();
-			} else if (p_method == "git_stage_req") {
-				git_tracker.stage_file(p_params.get("path", ""));
-			} else if (p_method == "git_unstage_req") {
-				git_tracker.unstage_file(p_params.get("path", ""));
-			} else if (p_method == "git_commit_req") {
-				git_tracker.commit_changes(p_params.get("message", ""));
-			} else if (p_method == "git_diff_req") {
-				git_tracker.open_file_diff(p_params.get("path", ""));
-			} else if (p_method == "open_url_req") {
-				devex_hub.open_external_url(p_params.get("url", ""));
-			} else if (p_method == "scene_graph_req") {
-				devex_hub.scan_scene_bindings();
-			} else if (p_method == "todos_req") {
-				devex_hub.scan_todos();
-			} else if (p_method == "logs_clear_req") {
-				devex_hub.clear_logs();
-			}
-		});
-		bridge.set_ready_callback([this]() {
-			git_tracker.refresh_status();
-		});
-		bridge.set_dirty_callback([this](const String &p_path, bool p_dirty) {
-			if (status_label) {
-				String marker = p_dirty ? " *" : "";
-				status_label->set_text("PMDoT VS Code IDE | " + p_path + marker);
-			}
-		});
-		prewarmed = true;
+	if (!backend) {
+		return;
 	}
+
+	Rect2 rect = webview_container->get_global_rect();
+	Rect2i bounds(
+			rect.position.x,
+			rect.position.y,
+			MAX(1, rect.size.x),
+			MAX(1, rect.size.y));
+
+	if (Control *view = backend->get_view_node()) {
+		webview_container->add_child(view);
+		view->set_anchors_and_offsets_preset(Control::PRESET_FULL_RECT);
+	}
+
+	int64_t native_handle = 0;
+#ifdef WINDOWS_ENABLED
+	Window *win = get_window();
+	if (win) {
+		native_handle = DisplayServer::get_singleton()->window_get_native_handle(
+				DisplayServer::WINDOW_HANDLE,
+				win->get_window_id());
+	}
+#endif
+
+	if (!backend->initialize(native_handle, bounds)) {
+		backend->shutdown();
+		memdelete(backend);
+		backend = nullptr;
+		return;
+	}
+
+	backend->set_visible(is_visible_in_tree());
+
+	bridge.attach(backend);
+	lsp_manager.attach(backend);
+	dap_client.attach(backend);
+	test_runner.attach(backend);
+	diagnostic_hub.attach(backend);
+	perf_profiler.attach(backend);
+	git_tracker.attach(backend);
+	devex_hub.attach(backend);
+
+	bridge.set_custom_handler([this](const String &p_method, const Dictionary &p_params) {
+		if (p_method == "dap_toggle_breakpoint") {
+			dap_client.toggle_breakpoint(p_params.get("path", ""), int(p_params.get("line", 1)));
+		} else if (p_method == "dap_command") {
+			String cmd = p_params.get("command", "");
+			if (cmd == "continue") dap_client.continue_execution();
+			else if (cmd == "step_over") dap_client.step_over();
+			else if (cmd == "step_into") dap_client.step_into();
+			else if (cmd == "step_out") dap_client.step_out();
+		} else if (p_method == "test_discover_req") {
+			test_runner.discover_tests();
+		} else if (p_method == "test_run_req") {
+			test_runner.run_tests(p_params.get("filter", "all"));
+		} else if (p_method == "git_status_req") {
+			git_tracker.refresh_status();
+		} else if (p_method == "git_graph_req") {
+			git_tracker.refresh_graph();
+		} else if (p_method == "git_stage_req") {
+			git_tracker.stage_file(p_params.get("path", ""));
+		} else if (p_method == "git_unstage_req") {
+			git_tracker.unstage_file(p_params.get("path", ""));
+		} else if (p_method == "git_commit_req") {
+			git_tracker.commit_changes(p_params.get("message", ""));
+		} else if (p_method == "git_diff_req") {
+			git_tracker.open_file_diff(p_params.get("path", ""));
+		} else if (p_method == "open_url_req") {
+			devex_hub.open_external_url(p_params.get("url", ""));
+		} else if (p_method == "scene_graph_req") {
+			devex_hub.scan_scene_bindings();
+		} else if (p_method == "todos_req") {
+			devex_hub.scan_todos();
+		} else if (p_method == "logs_clear_req") {
+			devex_hub.clear_logs();
+		}
+	});
+
+	bridge.set_ready_callback([this]() {
+		git_tracker.refresh_status();
+	});
+
+	bridge.set_dirty_callback([this](const String &p_path, bool p_dirty) {
+		if (status_label) {
+			String marker = p_dirty ? " *" : "";
+			status_label->set_text("PMDoT VS Code IDE | " + p_path + marker);
+		}
+	});
+
+	prewarmed = true;
 }
 
 void VSCodeEditorDock::_sync_bounds() {

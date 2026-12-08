@@ -1,6 +1,7 @@
 # SCsub for pmdot_vscode module in PMDoT Engine
 
 Import("env")
+import os
 
 env_vscode = env.Clone()
 env_vscode.Prepend(CPPPATH=["#modules/pmdot_vscode/editor"])
@@ -20,14 +21,49 @@ if env.editor_build:
         "editor/profiler/vscode_codelens_profiler.cpp",
         "editor/vcs/vscode_git_tracker.cpp",
         "editor/devex/vscode_devex_hub.cpp",
-        "editor/platform/webview_windows.cpp",
-        "editor/platform/webview_posix.cpp",
     ]
 
-if env["platform"] == "windows":
-    env_vscode.Prepend(CPPPATH=["#modules/pmdot_vscode/thirdparty/webview2/include"])
-    if env.msvc:
-        webview2_lib = env.File("#modules/pmdot_vscode/thirdparty/webview2/x64/WebView2LoaderStatic.lib").abspath
-        env.Append(LINKFLAGS=[webview2_lib, "version.lib"])
+    if env["platform"] == "windows":
+        sources += [
+            "editor/platform/webview_windows.cpp",
+        ]
+        env_vscode.Prepend(CPPPATH=["#modules/pmdot_vscode/thirdparty/webview2/include"])
+        if env.msvc:
+            webview2_lib = env.File("#modules/pmdot_vscode/thirdparty/webview2/x64/WebView2LoaderStatic.lib").abspath
+            env.Append(LINKFLAGS=[webview2_lib, "version.lib"])
+
+
+    elif env["platform"] == "linuxbsd":
+        sources += [
+            "editor/platform/webview_linux.cpp",
+            "editor/platform/webview_node.cpp",
+            "editor/platform/cef_suporter/cef_client.cpp",
+        ]
+
+        cef_root = env.Dir("#modules/pmdot_vscode/thirdparty/cef").abspath
+        cef_wrapper_lib = cef_root + "/build/libcef_dll_wrapper/libcef_dll_wrapper.a"
+
+        if not os.path.isfile(cef_wrapper_lib):
+            print("ERROR: libcef_dll_wrapper.a not found at: " + cef_wrapper_lib)
+            print("Run 'python pmdot.py build' (it builds the CEF wrapper automatically).")
+            Exit(1)
+
+        env_vscode.Prepend(CPPPATH=[
+            cef_root,
+            cef_root + "/include",
+        ])
+
+        env.Append(LIBPATH=[
+            cef_root + "/build/libcef_dll_wrapper",
+            cef_root + "/Release",
+        ])
+
+        env.Append(LIBS=["cef_dll_wrapper", "cef"])
+
+        env.Append(LINKFLAGS=[
+            "-Wl,-rpath,$$ORIGIN",
+            "-Wl,-rpath," + cef_root + "/Release",
+        ])
+
 
 env_vscode.add_source_files(env.modules_sources, sources)
