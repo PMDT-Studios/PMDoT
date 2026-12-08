@@ -1,6 +1,7 @@
 # SCsub for pmdot_vscode module in PMDoT Engine
 
 Import("env")
+import os
 
 env_vscode = env.Clone()
 env_vscode.Prepend(CPPPATH=["#modules/pmdot_vscode/editor"])
