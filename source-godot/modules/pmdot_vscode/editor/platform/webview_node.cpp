@@ -5,6 +5,7 @@
 #include "webview_linux.h"
 
 #include "core/input/input_event.h"
+#include "core/os/keyboard.h"
 
 #include <cstring>
 #include <vector>
@@ -160,17 +161,17 @@ void WebViewNode::gui_input(const Ref<InputEvent> &p_event) {
         Vector2 pos = button->get_position();
         MouseButton idx = button->get_button_index();
 
-        if (idx == MOUSE_BUTTON_WHEEL_UP ||
-                idx == MOUSE_BUTTON_WHEEL_DOWN ||
-                idx == MOUSE_BUTTON_WHEEL_LEFT ||
-                idx == MOUSE_BUTTON_WHEEL_RIGHT) {
+        if (idx == MouseButton::WHEEL_UP ||
+                idx == MouseButton::WHEEL_DOWN ||
+                idx == MouseButton::WHEEL_LEFT ||
+                idx == MouseButton::WHEEL_RIGHT ) {
 
             if (button->is_pressed()) {
-                int dx = idx == MOUSE_BUTTON_WHEEL_RIGHT ? 120 :
-                        (idx == MOUSE_BUTTON_WHEEL_LEFT ? -120 : 0);
+                int dx = idx == MouseButton::WHEEL_RIGHT ? 120 :
+                        (idx == MouseButton::WHEEL_LEFT ? -120 : 0);
 
-                int dy = idx == MOUSE_BUTTON_WHEEL_UP ? 120 :
-                        (idx == MOUSE_BUTTON_WHEEL_DOWN ? -120 : 0);
+                int dy = idx == MouseButton::WHEEL_UP ? 120 :
+                        (idx == MouseButton::WHEEL_DOWN ? -120 : 0);
 
                 webview_linux->send_mouse_wheel(
                         pos.x, pos.y, dx, dy, mods);
@@ -183,15 +184,15 @@ void WebViewNode::gui_input(const Ref<InputEvent> &p_event) {
         int btn;
 
         switch (idx) {
-            case MOUSE_BUTTON_LEFT:
+            case MouseButton::LEFT:
                 btn = WEBVIEW_MOUSE_LEFT;
                 break;
 
-            case MOUSE_BUTTON_MIDDLE:
+            case MouseButton::MIDDLE:
                 btn = WEBVIEW_MOUSE_MIDDLE;
                 break;
 
-            case MOUSE_BUTTON_RIGHT:
+            case MouseButton::RIGHT:
                 btn = WEBVIEW_MOUSE_RIGHT;
                 break;
 

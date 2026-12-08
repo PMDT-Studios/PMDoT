@@ -11,7 +11,7 @@ class WebViewNode : public TextureRect{
     GDCLASS(WebViewNode, TextureRect);
 
 private:
-    //codes that have in cef doc
+    //codes that have in cef doc verify this
     enum WebViewModifier {
         MOD_SHIFT = 1 << 1,
         MOD_CTRL = 1 << 2,
@@ -26,6 +26,12 @@ private:
         WEBVIEW_KEY_RAW_DOWN = 0,
         WEBVIEW_KEY_UP = 2,
         WEBVIEW_KEY_CHAR = 3
+    };
+
+    enum WebViewMouseButton {
+        WEBVIEW_MOUSE_LEFT = 0,
+        WEBVIEW_MOUSE_MIDDLE = 1,
+        WEBVIEW_MOUSE_RIGHT = 2
     };
 
     WebViewLinux *webview_linux = nullptr;

@@ -39,6 +39,8 @@ if hasattr(sys.stdout, "reconfigure"):
 VERSION_PMDOT = "1.1.0-custom"
 VERSION_GODOT = "4.3-stable"
 VERSION_ASEPRITE_MODULE = "1.0.0"
+
+# CEF INFORMATIONS
 CEF_VERSION = "158.0.3+g8c29be2+chromium-158.0.8127.18"
 CEF_PLATFORM = "linux64_minimal"
 CEF_ARCHIVE_NAME = (f"cef_binary_{CEF_VERSION}_{CEF_PLATFORM}.tar.bz2")
@@ -54,10 +56,15 @@ LAST_CHANGELOG_MD = os.path.join(CACHE_DIR, "last_build_changelog.md")
 GODOT_DIR = os.path.join(ROOT_DIR, "source-godot")
 MODULE_DIR = os.path.join(GODOT_DIR, "modules", "pmdot_aseprite")
 VSCODE_MODULE_DIR = os.path.join(GODOT_DIR, "modules", "pmdot_vscode")
+
+# CEF
 CEF_DIR = os.path.join(VSCODE_MODULE_DIR, "thirdparty", "cef")
 CEF_INCLUDE_DIR = os.path.join(CEF_DIR, "include")
 CEF_RELEASE_DIR = os.path.join(CEF_DIR, "Release")
 CEF_WRAPPER_DIR = os.path.join(CEF_DIR, "libcef_dll")
+CEF_BUILD_DIR = os.path.join(CEF_DIR, "build")
+CEF_WRAPPER_LIB = os.path.join(CEF_BUILD_DIR, "libcef_dll_wrapper", "libcef_dll_wrapper.a")
+CEF_RESOURCES_DIR = os.path.join(CEF_DIR, "Resources")
 
 
 # =============================================================================
@@ -231,6 +238,75 @@ def ensure_cef():
     except Exception as error:
         print_error(f"CEF installation failed: {error}")
         return False
+
+# Compile libcef_dll_wrapper.a (Linux only) if it doesnt already exist.
+def ensure_cef_wrapper():
+    if get_os_platform() != "linux":
+        return True
+
+    if os.path.isfile(CEF_WRAPPER_LIB):
+        print_success("libcef_dll_wrapper.a already built.")
+        return True
+
+    if not shutil.which("cmake"):
+        print_error("CMake not found. Install with: sudo apt-get install -y cmake")
+        return False
+
+    print_info("Building libcef_dll_wrapper.a (one-time)...")
+    os.makedirs(CEF_BUILD_DIR, exist_ok=True)
+
+    generator = ["-G", "Ninja"] if shutil.which("ninja") else ["-G", "Unix Makefiles"]
+
+    configure = [
+        "cmake", *generator,
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "-DPROJECT_ARCH=x86_64",
+        "..",
+    ]
+    build = [
+        "cmake", "--build", ".",
+        "--target", "libcef_dll_wrapper",
+        "-j", str(os.cpu_count() or 4),
+    ]
+
+    if not run_command(configure, cwd=CEF_BUILD_DIR, check=False):
+        print_error("CMake configure failed for CEF wrapper.")
+        return False
+    if not run_command(build, cwd=CEF_BUILD_DIR, check=False):
+        print_error("CEF wrapper build failed.")
+        return False
+
+    if not os.path.isfile(CEF_WRAPPER_LIB):
+        print_error(f"Wrapper not found after build: {CEF_WRAPPER_LIB}")
+        return False
+
+    print_success("libcef_dll_wrapper.a built successfully.")
+    return True
+
+# Copies libcef.so, *.pak, icudtl.dat, locales/, etc., alongside the binary
+def copy_cef_runtime():
+    if get_os_platform() != "linux":
+        return
+    bin_dir = os.path.join(GODOT_DIR, "bin")
+    if not os.path.isdir(bin_dir):
+        return
+
+    for src_dir in (CEF_RELEASE_DIR, CEF_RESOURCES_DIR):
+        if not os.path.isdir(src_dir):
+            continue
+        for name in os.listdir(src_dir):
+            src = os.path.join(src_dir, name)
+            dst = os.path.join(bin_dir, name)
+            try:
+                if os.path.isdir(src):
+                    shutil.copytree(src, dst, dirs_exist_ok=True)
+                else:
+                    shutil.copy2(src, dst)
+            except OSError as e:
+                print_warning(f"Could not copy {name}: {e}")
+    print_success("CEF runtime files copied to bin/")
+
     
 # =============================================================================
 # Feature 1: --project create
@@ -1021,6 +1097,10 @@ def cmd_build(extra_args=None):
         sys.exit(1)
     
 
+    if not ensure_cef_wrapper():
+        print_error("Cannot build without CEF wrapper.")
+        sys.exit(1)
+
     changelog, current_manifest, current_hashes = detect_build_changelog(force=force_build, only=only_segments)
     scan_time = time.time() - start_time
 
@@ -1121,6 +1201,7 @@ def cmd_build(extra_args=None):
     build_time = time.time() - build_start
 
     if build_success:
+        copy_cef_runtime()
         # Update cache, manifest and save changelog reports
         save_build_manifest(current_manifest)
         cache = load_build_cache()
@@ -1150,6 +1231,10 @@ def cmd_install():
 
     if not ensure_cef():
         print_error("Cannot continue without CEF.")
+        sys.exit(1)
+
+    if not ensure_cef_wrapper():
+        print_error("Cannot build without CEF wrapper.")
         sys.exit(1)
 
     if shutil.which("git"):

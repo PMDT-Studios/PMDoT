@@ -8,8 +8,18 @@
 #include <cstring>
 #include <vector>
 
+//ADD THIS BECAUSE THIS ERR NAME IS USED BY GODOT AND CEF
+//SO THIS CAUSES CONFLICT
+//THIS IS RENAMED AND AFTER THE INCLUS THE RENAME IS TAKE OF.
+//SEE MORE IN https://gcc.gnu.org/onlinedocs/gcc/Push_002fPop-Macro-Pragmas.html?utm_source
+//corrige esse ingles ai matheus <3 amo voce -
+#define ERR_FILE_NOT_FOUND CEF_ERR_FILE_NOT_FOUND
+#define ERR_OUT_OF_MEMORY CEF_ERR_OUT_OF_MEMORY
+
 #include "cef_suporter/cef_client.h"
 
+#undef ERR_FILE_NOT_FOUND
+#undef ERR_OUT_OF_MEMORY
 
 static String _resolve_monaco_directory() {
 	String exe_dir = OS::get_singleton()->get_executable_path().get_base_dir();
