@@ -2,23 +2,21 @@
 #define ASEPRITE_WORKSPACE_H
 
 #include "scene/gui/box_container.h"
-#include "scene/gui/button.h"
-#include "scene/gui/center_container.h"
-#include "scene/gui/color_picker.h"
-#include "scene/gui/file_dialog.h"
-#include "scene/gui/grid_container.h"
-#include "scene/gui/label.h"
-#include "scene/gui/line_edit.h"
-#include "scene/gui/option_button.h"
-#include "scene/gui/panel_container.h"
-#include "scene/gui/scroll_container.h"
-#include "scene/gui/spin_box.h"
-#include "scene/gui/texture_rect.h"
-#include "scene/resources/image_texture.h"
 
-#ifdef TOOLS_ENABLED
-#include "editor/gui/editor_file_dialog.h"
-#endif
+class Button;
+class CenterContainer;
+class ColorPickerButton;
+class EditorFileDialog;
+class GridContainer;
+class Image;
+class ImageTexture;
+class Label;
+class LineEdit;
+class OptionButton;
+class PanelContainer;
+class SpinBox;
+class Texture2D;
+class TextureRect;
 
 class EditorAsepriteWorkspace : public VBoxContainer {
 	GDCLASS(EditorAsepriteWorkspace, VBoxContainer);

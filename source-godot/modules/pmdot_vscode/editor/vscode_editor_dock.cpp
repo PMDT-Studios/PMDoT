@@ -5,6 +5,7 @@
 #include "core/io/dir_access.h"
 #include "core/object/script_language.h"
 #include "editor/editor_node.h"
+#include "scene/gui/label.h"
 #include "scene/main/window.h"
 #include "servers/display_server.h"
 

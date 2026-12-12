@@ -14,8 +14,9 @@
 #include "vcs/vscode_git_tracker.h"
 #include "vscode_bridge.h"
 #include "scene/gui/box_container.h"
-#include "scene/gui/control.h"
-#include "scene/gui/label.h"
+
+class Control;
+class Label;
 
 class VSCodeEditorDock : public VBoxContainer {
 	GDCLASS(VSCodeEditorDock, VBoxContainer);
