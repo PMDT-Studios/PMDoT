@@ -41,6 +41,8 @@ CACHE_FILE = os.path.join(CACHE_DIR, "cache.json")
 BUILD_SEGMENTS_FILE = os.path.join(CACHE_DIR, "build_segments.json")
 BUILD_MANIFEST_FILE = os.path.join(CACHE_DIR, "build_file_manifest.json")
 BUILD_CHANGELOG_FILE = os.path.join(CACHE_DIR, "build_changelog.json")
+BUILD_STATE_FILE = os.path.join(CACHE_DIR, "pmdot_build_state.json")
+SCCACHE_DIR_DEFAULT = os.path.join(CACHE_DIR, "sccache")
 LAST_CHANGELOG_MD = os.path.join(CACHE_DIR, "last_build_changelog.md")
 GODOT_DIR = os.path.join(ROOT_DIR, "source-godot")
 MODULE_DIR = os.path.join(GODOT_DIR, "modules", "pmdot_aseprite")
@@ -119,9 +121,9 @@ def ensure_cache():
     return os_info
 
 
-def run_command(cmd, cwd=None, check=True):
+def run_command(cmd, cwd=None, check=True, env=None):
     try:
-        res = subprocess.run(cmd, cwd=cwd, check=check)
+        res = subprocess.run(cmd, cwd=cwd, check=check, env=env)
         return res.returncode == 0
     except Exception as e:
         print_error(f"Failed executing {' '.join(cmd)}: {e}")
@@ -788,8 +790,9 @@ def detect_build_changelog(force=False, only=None):
         deleted = sorted([p for p in prev_files if p not in curr_files])
 
         changed_count = len(added) + len(modified) + len(deleted)
-        has_newer_source = any(info.get("mtime", 0) > bin_mtime for info in curr_files.values()) if bin_exists else True
-        is_changed = force or changed_count > 0 or (not prev_files and files_info) or not bin_exists or has_newer_source
+        # SPEC-BUILD-001 RF-01: Rely on deterministic content hashes, never raw mtime alone,
+        # so touching files or switching Git branches without byte changes never invalidates artifacts.
+        is_changed = force or changed_count > 0 or (not prev_files and bool(files_info)) or not bin_exists
 
         if is_changed:
             changelog_data["changed_segments"].append(seg_key)
@@ -863,15 +866,56 @@ def save_changelog_files(changelog_data):
         f.write("\n".join(lines))
 
 
-def detect_changed_segments(force=False, only=None):
-    """Compatibility wrapper around detect_build_changelog."""
-    changelog_data, _, current_hashes = detect_build_changelog(force=force, only=only)
-    return changelog_data["changed_segments"], current_hashes
+def configure_build_env(platform_target):
+    """
+    Configure sccache & compiler-cache environment variables (SPEC-BUILD-001 RF-01 / 3.2).
+    Returns (env_dict, extra_scons_args, sccache_active).
+    """
+    env = os.environ.copy()
+    extra_scons = []
+    sccache_bin = shutil.which("sccache")
+    if not sccache_bin:
+        return env, extra_scons, False
+
+    sccache_dir = env.get("SCCACHE_DIR", SCCACHE_DIR_DEFAULT)
+    os.makedirs(sccache_dir, exist_ok=True)
+    env["SCCACHE_DIR"] = sccache_dir
+    env.setdefault("SCCACHE_CACHE_SIZE", "30G")
+    env.setdefault("SCCACHE_DIRECT", "true")
+
+    if platform_target in ("linuxbsd", "macos"):
+        if shutil.which("clang") and shutil.which("clang++"):
+            extra_scons.extend(["CC=sccache clang", "CXX=sccache clang++"])
+        elif shutil.which("gcc") and shutil.which("g++"):
+            extra_scons.extend(["CC=sccache gcc", "CXX=sccache g++"])
+    elif platform_target == "windows":
+        if shutil.which("clang-cl") and shutil.which("lld-link"):
+            extra_scons.extend(["CC=sccache clang-cl", "CXX=sccache clang-cl"])
+
+    return env, extra_scons, True
+
+
+def save_build_state(current_hashes, duration_s, sccache_active, scu_enabled, platform_target):
+    """Persist Layer 1 hashes and build telemetry to .pmdot_cache/pmdot_build_state.json."""
+    ensure_cache()
+    state = {
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "platform": platform_target,
+        "duration_seconds": round(duration_s, 2),
+        "sccache_active": sccache_active,
+        "scu_build": scu_enabled,
+        "layer1_hashes": {
+            "godot_core": current_hashes.get("godot_core", ""),
+            "godot_thirdparty": current_hashes.get("godot_thirdparty", ""),
+        },
+    }
+    with open(BUILD_STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
 
 
 def cmd_build(extra_args=None):
-    """Build PMDoT Engine with granular per-segment changelog tracking and incremental builds."""
-    print_header("PMDoT Incremental Build System")
+    """Build PMDoT Engine with deterministic content hashing, sccache, and incremental builds (SPEC-BUILD-001)."""
+    print_header("PMDoT Incremental & Deterministic Build System (SPEC-BUILD-001)")
 
     if extra_args is None:
         extra_args = []
@@ -884,15 +928,13 @@ def cmd_build(extra_args=None):
     # Parse build flags
     force_build = "--force" in extra_args
     separate_build = "--separate" in extra_args
+    scu_enabled = ("--scu" in extra_args) or ("--ci" in extra_args)
     only_segments = None
 
     clean_args = []
     i = 0
     while i < len(extra_args):
-        if extra_args[i] == "--force":
-            i += 1
-            continue
-        elif extra_args[i] == "--separate":
+        if extra_args[i] in ("--force", "--separate", "--scu", "--ci"):
             i += 1
             continue
         elif extra_args[i] == "--only" or extra_args[i] == "--part":
@@ -910,7 +952,7 @@ def cmd_build(extra_args=None):
 
     # Detect changes and generate per-segment changelog
     start_time = time.time()
-    print_info("Scanning source segments and generating build changelog...")
+    print_info("Scanning source segments (content-based SHA-256 diffing)...")
 
     changelog, current_manifest, current_hashes = detect_build_changelog(force=force_build, only=only_segments)
     scan_time = time.time() - start_time
@@ -942,7 +984,6 @@ def cmd_build(extra_args=None):
 
         print(f"  {key:<20} {status_display:<21} {count_display} {seg['description']}")
 
-        # Display changed files detail if segment changed
         if status_str == "CHANGED":
             for f in info.get("added", []):
                 print(f"    {Colors.GREEN}[+] Added:{Colors.END}    {f}")
@@ -954,7 +995,7 @@ def cmd_build(extra_args=None):
     print(f"\n  {Colors.DIM}Scan completed in {scan_time:.2f}s ({total_changed_files} source files changed across segments){Colors.END}")
 
     if not changed and not force_build:
-        print(f"\n{Colors.GREEN}{Colors.BOLD}Build is up to date. All segments preserved from previous build.{Colors.END}")
+        print(f"\n{Colors.GREEN}{Colors.BOLD}Build is up to date (0 files changed). All artifacts preserved.{Colors.END}")
         print(f"  Changelog: {Colors.DIM}{LAST_CHANGELOG_MD}{Colors.END}")
         print(f"  Use {Colors.CYAN}pmdot build --force{Colors.END} to force a full rebuild.")
         return
@@ -966,17 +1007,26 @@ def cmd_build(extra_args=None):
     if force_build:
         print(f"  {Colors.MAGENTA}--force{Colors.END} flag: full rebuild requested")
 
-    # Base SCons command
+    build_env, sccache_scons_args, sccache_active = configure_build_env(platform_target)
+    if sccache_active:
+        print_success(f"sccache detected (SCCACHE_DIR={build_env['SCCACHE_DIR']}, direct=true)")
+    else:
+        print_info("sccache not found on PATH; using SCons MD5-timestamp + persistent SConsign cache.")
+
+    jobs = os.cpu_count() or 8
+
+    # Base SCons command — pruned modules & dev profile live in source-godot/custom.py
     base_scons = [
         "scons",
         f"platform={platform_target}",
         "target=editor",
-        "disable_exceptions=no",
-        "custom_modules=modules/pmdot_aseprite,modules/pmdot_vscode",
-        "module_gdscript_enabled=no",
-        "module_jsonrpc_enabled=no",
-        "-j8",
+        f"-j{jobs}",
     ]
+    if scu_enabled:
+        base_scons.append("scu_build=yes")
+        print_info("SCU unity build enabled (--scu / --ci mode).")
+    base_scons.extend(sccache_scons_args)
+
     if "--vsproj" in clean_args and platform_target == "windows":
         clean_args.remove("--vsproj")
         base_scons.extend(["vsproj=yes", "vsproj_gen_only=no"])
@@ -985,7 +1035,8 @@ def cmd_build(extra_args=None):
     build_start = time.time()
     build_success = True
 
-    # If --separate is requested or only specific segments are targeted:
+    layer1_dirty = force_build or ("godot_core" in changed) or ("godot_thirdparty" in changed) or (get_target_binary_path() is None)
+
     if separate_build and changed:
         print_header("Building Changed Segments Separately")
         for seg_key in changed:
@@ -994,34 +1045,38 @@ def cmd_build(extra_args=None):
                 print(f"\n{Colors.BOLD}>>> Building separate segment: {seg_key} ({scons_target}) <<<{Colors.END}")
                 seg_cmd = list(base_scons) + [scons_target]
                 print(f"  {Colors.DIM}$ {' '.join(seg_cmd)}{Colors.END}\n")
-                if not run_command(seg_cmd, cwd=GODOT_DIR, check=False):
+                if not run_command(seg_cmd, cwd=GODOT_DIR, check=False, env=build_env):
                     build_success = False
                     break
 
         if build_success:
             print(f"\n{Colors.BOLD}>>> Linking final PMDoT Engine binary <<<{Colors.END}")
             print(f"  {Colors.DIM}$ {' '.join(base_scons)}{Colors.END}\n")
-            build_success = run_command(base_scons, cwd=GODOT_DIR, check=False)
+            build_success = run_command(base_scons, cwd=GODOT_DIR, check=False, env=build_env)
     else:
-        # Default incremental build: SCons uses its dependency database to compile
-        # ONLY the modified objects from the changed segments and link the binary
+        # Incremental build: SCons uses MD5-timestamp + persistent SConsign + custom.py module pruning
+        if not layer1_dirty:
+            print_info("Layer 1 (core/ + thirdparty/) unchanged — preserving cached static libraries.")
         print_header("Running Incremental SCons Build")
         print(f"  {Colors.DIM}$ {' '.join(base_scons)}{Colors.END}\n")
-        build_success = run_command(base_scons, cwd=GODOT_DIR, check=False)
+        build_success = run_command(base_scons, cwd=GODOT_DIR, check=False, env=build_env)
 
     build_time = time.time() - build_start
 
+    if sccache_active:
+        subprocess.run(["sccache", "--show-stats"], env=build_env, check=False)
+
     if build_success:
-        # Update cache, manifest and save changelog reports
         save_build_manifest(current_manifest)
         cache = load_build_cache()
         cache.update(current_hashes)
         save_build_cache(cache)
         save_changelog_files(changelog)
+        save_build_state(current_hashes, build_time, sccache_active, scu_enabled, platform_target)
 
         print_success(f"PMDoT Engine build finished successfully in {build_time:.1f}s!")
         print_info(f"Build changelog saved to: {LAST_CHANGELOG_MD}")
-        print_info(f"Structured changelog JSON: {BUILD_CHANGELOG_FILE}")
+        print_info(f"Build state saved to: {BUILD_STATE_FILE}")
     else:
         print_error(f"Build failed after {build_time:.1f}s. Manifest and segment cache NOT updated.")
         print(f"  Fix the errors above, then run {Colors.CYAN}pmdot build{Colors.END} again.")
