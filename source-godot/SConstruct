@@ -757,6 +757,19 @@ else:
         env.Append(CCFLAGS=["-O0"])
         env.Append(LINKFLAGS=["-O0"])
 
+# Wrap CC/CXX with sccache when PMDOT_SCCACHE_BIN is provided by pmdot-build (SPEC-BUILD-001 RF-01).
+# Applied after detect.configure(env) so platform toolchains (MSVC/Clang/GCC) cannot overwrite it.
+_pmdot_sccache = os.environ.get("PMDOT_SCCACHE_BIN", "").strip()
+if _pmdot_sccache and os.path.isfile(_pmdot_sccache):
+    env.PrependENVPath("PATH", os.path.dirname(_pmdot_sccache))
+    _sccache_cmd = f'"{_pmdot_sccache}"' if " " in _pmdot_sccache else _pmdot_sccache
+    _cc_str = str(env.get("CC", "")).strip()
+    if _cc_str and not _cc_str.startswith(_sccache_cmd):
+        env["CC"] = f"{_sccache_cmd} {_cc_str}"
+    _cxx_str = str(env.get("CXX", "")).strip()
+    if _cxx_str and _cxx_str != "$CC" and not _cxx_str.startswith(_sccache_cmd):
+        env["CXX"] = f"{_sccache_cmd} {_cxx_str}"
+
 # Needs to happen after configure to handle "auto".
 if env["lto"] != "none":
     print("Using LTO: " + env["lto"])

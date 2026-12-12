@@ -1,9 +1,10 @@
 // pmdot-build: High-speed deterministic build orchestrator for PMDoT Engine (SPEC-BUILD-001).
 // Uses Go goroutines + hardware-accelerated SHA-256 content diffing, sccache injection,
-// and Layer 1/2/3 segment tracking to deliver <50ms zero-change rebuilds.
+// clean non-polluted progress output, and Layer 1/2/3 segment tracking.
 package main
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -273,10 +274,25 @@ func findRootDir() string {
 	return cwd
 }
 
-func configureSccache(cacheDir, plat string) ([]string, []string, bool) {
-	sccachePath, err := exec.LookPath("sccache")
-	if err != nil || sccachePath == "" {
-		return os.Environ(), nil, false
+func findSccache() string {
+	if p, err := exec.LookPath("sccache"); err == nil && p != "" {
+		return p
+	}
+	if runtime.GOOS == "windows" {
+		if localAppData := os.Getenv("LOCALAPPDATA"); localAppData != "" {
+			candidate := filepath.Join(localAppData, "Microsoft", "WinGet", "Links", "sccache.exe")
+			if _, err := os.Stat(candidate); err == nil {
+				return candidate
+			}
+		}
+	}
+	return ""
+}
+
+func configureSccache(cacheDir string) ([]string, string, bool) {
+	sccachePath := findSccache()
+	if sccachePath == "" {
+		return os.Environ(), "", false
 	}
 
 	sccacheDir := os.Getenv("SCCACHE_DIR")
@@ -286,28 +302,112 @@ func configureSccache(cacheDir, plat string) ([]string, []string, bool) {
 	_ = os.MkdirAll(sccacheDir, 0o755)
 
 	env := append(os.Environ(),
+		"PMDOT_SCCACHE_BIN="+sccachePath,
 		"SCCACHE_DIR="+sccacheDir,
 		"SCCACHE_CACHE_SIZE=30G",
 		"SCCACHE_DIRECT=true",
 	)
+	return env, sccachePath, true
+}
 
-	var extra []string
-	if plat == "windows" {
-		if _, err1 := exec.LookPath("clang-cl"); err1 == nil {
-			if _, err2 := exec.LookPath("lld-link"); err2 == nil {
-				extra = append(extra, "CC=sccache clang-cl", "CXX=sccache clang-cl")
-				return env, extra, true
-			}
+func runSConsCompact(cmd *exec.Cmd, verbose bool) error {
+	if verbose {
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		return cmd.Run()
+	}
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return err
+	}
+
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+
+	var stderrBuf strings.Builder
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		sc := bufio.NewScanner(stderr)
+		sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+		for sc.Scan() {
+			line := sc.Text()
+			stderrBuf.WriteString(line)
+			stderrBuf.WriteByte('\n')
 		}
-		extra = append(extra, "CC=sccache cl", "CXX=sccache cl")
-	} else {
-		if _, err1 := exec.LookPath("clang"); err1 == nil {
-			extra = append(extra, "CC=sccache clang", "CXX=sccache clang++")
-		} else {
-			extra = append(extra, "CC=sccache gcc", "CXX=sccache g++")
+	}()
+
+	compiled := 0
+	linked := 0
+	generated := 0
+	lastPrint := time.Now()
+	sc := bufio.NewScanner(stdout)
+	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(line, "Compiling "):
+			compiled++
+			if time.Since(lastPrint) >= 1500*time.Millisecond {
+				target := strings.TrimSuffix(strings.TrimPrefix(line, "Compiling "), " ...")
+				fmt.Printf("\r[pmdot-build] %d compiled | %d linked | %d gen | %s\x1b[K",
+					compiled, linked, generated, target)
+				lastPrint = time.Now()
+			}
+		case strings.HasPrefix(line, "Linking "):
+			linked++
+			target := strings.TrimSuffix(strings.TrimPrefix(line, "Linking "), " ...")
+			fmt.Printf("\r[pmdot-build] %d compiled | %d linked | %d gen | %s\x1b[K\n",
+				compiled, linked, generated, target)
+			lastPrint = time.Now()
+		case strings.HasPrefix(line, "Generating ") || strings.HasPrefix(line, "Creating "):
+			generated++
+		case strings.HasPrefix(line, "scons: ") || strings.HasPrefix(line, "Using ") || strings.HasPrefix(line, "Building for "):
+			fmt.Printf("\r[pmdot-build] %s\x1b[K\n", line)
+		case strings.Contains(line, "error ") || strings.Contains(line, "error:") || strings.Contains(line, "warning:") || strings.Contains(line, "Error "):
+			fmt.Printf("\r%s\x1b[K\n", line)
 		}
 	}
-	return env, extra, true
+	fmt.Printf("\r[pmdot-build] Summary: %d compiled, %d linked, %d generated\x1b[K\n", compiled, linked, generated)
+
+	wg.Wait()
+	runErr := cmd.Wait()
+	if stderrBuf.Len() > 0 {
+		fmt.Fprint(os.Stderr, stderrBuf.String())
+	}
+	return runErr
+}
+
+func printSccacheSummary(sccachePath string, env []string) {
+	out, err := exec.Command(sccachePath, "--show-stats").Output()
+	if err != nil {
+		return
+	}
+	var reqs, hits, misses string
+	for _, line := range strings.Split(string(out), "\n") {
+		trim := strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(trim, "Compile requests "):
+			reqs = strings.TrimSpace(strings.TrimPrefix(trim, "Compile requests"))
+		case strings.HasPrefix(trim, "Cache hits "):
+			hits = strings.TrimSpace(strings.TrimPrefix(trim, "Cache hits"))
+		case strings.HasPrefix(trim, "Cache misses "):
+			misses = strings.TrimSpace(strings.TrimPrefix(trim, "Cache misses"))
+		}
+	}
+	if reqs != "" {
+		fmt.Printf("[pmdot-build] sccache: requests=%s hits=%s misses=%s\n", reqs, hits, misses)
+	}
 }
 
 func main() {
@@ -320,6 +420,7 @@ func main() {
 	force := false
 	scu := false
 	scanOnly := false
+	verbose := false
 	var extraSconsArgs []string
 	for _, arg := range os.Args[1:] {
 		switch arg {
@@ -329,6 +430,8 @@ func main() {
 			scu = true
 		case "--scan-only":
 			scanOnly = true
+		case "--verbose", "-v":
+			verbose = true
 		default:
 			extraSconsArgs = append(extraSconsArgs, arg)
 		}
@@ -340,7 +443,7 @@ func main() {
 
 	scanStart := time.Now()
 	currManifest := make(Manifest, len(segments))
-	var changedSegments []SegmentDef
+	var changedNames []string
 	layer1Hashes := make(map[string]string)
 
 	var mu sync.Mutex
@@ -369,30 +472,31 @@ func main() {
 				layer1Hashes[s.Key] = computeSegmentDigest(files)
 			}
 			if isChanged {
-				changedSegments = append(changedSegments, s)
+				changedNames = append(changedNames, fmt.Sprintf("%s(%d)", s.Key, changedCount))
 			}
 			mu.Unlock()
 		}(seg)
 	}
 	wg.Wait()
+	sort.Strings(changedNames)
 	scanElapsed := time.Since(scanStart)
 
-	fmt.Printf("[pmdot-build] Parallel SHA-256 scan completed in %dms (%d changed segment(s))\n",
-		scanElapsed.Milliseconds(), len(changedSegments))
-
 	if scanOnly {
+		fmt.Printf("[pmdot-build] Scan: %dms | changed: %v\n", scanElapsed.Milliseconds(), changedNames)
 		return
 	}
 
-	if len(changedSegments) == 0 && !force {
-		fmt.Printf("[pmdot-build] UP TO DATE (0 byte changes). All artifacts preserved in %dms.\n",
-			scanElapsed.Milliseconds())
+	if len(changedNames) == 0 && !force {
+		fmt.Printf("[pmdot-build] UP TO DATE (0 changes, scanned in %dms). Binary: %s\n",
+			scanElapsed.Milliseconds(), filepath.Base(binPath))
 		return
 	}
 
-	buildEnv, sccacheArgs, sccacheActive := configureSccache(cacheDir, plat)
+	fmt.Printf("[pmdot-build] Scan: %dms | Changed: %s\n", scanElapsed.Milliseconds(), strings.Join(changedNames, ", "))
+
+	buildEnv, sccachePath, sccacheActive := configureSccache(cacheDir)
 	if sccacheActive {
-		fmt.Println("[pmdot-build] sccache active (direct mode, 30G cache)")
+		fmt.Println("[pmdot-build] Cache: sccache active (direct mode, 30G)")
 	}
 
 	args := []string{
@@ -403,28 +507,20 @@ func main() {
 	if scu {
 		args = append(args, "scu_build=yes")
 	}
-	args = append(args, sccacheArgs...)
 	args = append(args, extraSconsArgs...)
 
-	fmt.Printf("[pmdot-build] Running: scons %s\n", strings.Join(args, " "))
 	buildStart := time.Now()
 	cmd := exec.Command("scons", args...)
 	cmd.Dir = godotDir
 	cmd.Env = buildEnv
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "[pmdot-build] Build failed after %.1fs: %v\n", time.Since(buildStart).Seconds(), err)
+	if err := runSConsCompact(cmd, verbose); err != nil {
+		fmt.Fprintf(os.Stderr, "[pmdot-build] FAILED after %.1fs: %v\n", time.Since(buildStart).Seconds(), err)
 		os.Exit(1)
 	}
 	buildElapsed := time.Since(buildStart)
 
 	if sccacheActive {
-		statsCmd := exec.Command("sccache", "--show-stats")
-		statsCmd.Env = buildEnv
-		statsCmd.Stdout = os.Stdout
-		statsCmd.Stderr = os.Stderr
-		_ = statsCmd.Run()
+		printSccacheSummary(sccachePath, buildEnv)
 	}
 
 	saveJSON(manifestPath, currManifest)
@@ -436,5 +532,5 @@ func main() {
 		ScuBuild:        scu,
 		Layer1Hashes:    layer1Hashes,
 	})
-	fmt.Printf("[pmdot-build] Build succeeded in %.1fs!\n", buildElapsed.Seconds())
+	fmt.Printf("[pmdot-build] OK in %.1fs\n", buildElapsed.Seconds())
 }
