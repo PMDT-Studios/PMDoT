@@ -15,6 +15,7 @@ class LineEdit;
 class OptionButton;
 class PanelContainer;
 class SpinBox;
+class StyleBoxFlat;
 class Texture2D;
 class TextureRect;
 
@@ -26,9 +27,10 @@ private:
 	HBoxContainer *pages_bar = nullptr;
 	HBoxContainer *workspace_body = nullptr;
 	VBoxContainer *tools_panel = nullptr;
-	PanelContainer *canvas_container = nullptr;
 	CenterContainer *canvas_center_container = nullptr;
 	PanelContainer *canvas_viewport_box = nullptr;
+	Ref<StyleBoxFlat> style_tool_active;
+	Ref<StyleBoxFlat> style_tool_inactive;
 	TextureRect *canvas_bg_texture_rect = nullptr;
 	TextureRect *canvas_texture_rect = nullptr;
 	VBoxContainer *palette_panel = nullptr;

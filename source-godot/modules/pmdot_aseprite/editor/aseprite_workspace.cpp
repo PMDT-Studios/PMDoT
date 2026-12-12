@@ -21,6 +21,7 @@
 #include "scene/gui/spin_box.h"
 #include "scene/gui/texture_rect.h"
 #include "scene/resources/image_texture.h"
+#include "scene/resources/style_box_flat.h"
 #include "aseprite_icons.h"
 #include "pmdot_pixel_simd.h"
 
@@ -28,6 +29,7 @@
 #include "editor/editor_file_system.h"
 #include "editor/editor_node.h"
 #include "editor/gui/editor_file_dialog.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #endif
 
 EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
@@ -129,6 +131,26 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 
 	btn_export = memnew(Button);
 	btn_export->set_text(" Export PNG ");
+	btn_export->set_tooltip_text("Export sprite to target directory [Ctrl+E]");
+#ifdef TOOLS_ENABLED
+	{
+		Ref<StyleBoxFlat> exp_normal;
+		exp_normal.instantiate();
+		exp_normal->set_bg_color(PMDoTThemeTokens::accent_green());
+		exp_normal->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		exp_normal->set_content_margin_individual(10, 4, 10, 4);
+		Ref<StyleBoxFlat> exp_hover = exp_normal->duplicate();
+		exp_hover->set_bg_color(PMDoTThemeTokens::accent_green_hover());
+		Ref<StyleBoxFlat> exp_pressed = exp_normal->duplicate();
+		exp_pressed->set_bg_color(PMDoTThemeTokens::accent_green_pressed());
+		btn_export->add_theme_style_override("normal", exp_normal);
+		btn_export->add_theme_style_override("hover", exp_hover);
+		btn_export->add_theme_style_override("pressed", exp_pressed);
+		btn_export->add_theme_color_override("font_color", PMDoTThemeTokens::text_on_accent_hover());
+		btn_export->add_theme_color_override("font_hover_color", PMDoTThemeTokens::text_on_accent_hover());
+		btn_export->add_theme_color_override("font_pressed_color", PMDoTThemeTokens::text_white());
+	}
+#endif
 	toolbar->add_child(btn_export);
 	btn_export->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_on_export_pressed));
 
@@ -282,6 +304,33 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 	scroll->add_child(canvas_center_container);
 
 	canvas_viewport_box = memnew(PanelContainer);
+#ifdef TOOLS_ENABLED
+	{
+		Ref<StyleBoxFlat> vp_style;
+		vp_style.instantiate();
+		vp_style->set_bg_color(PMDoTThemeTokens::bg_base());
+		vp_style->set_border_width_all(1);
+		vp_style->set_border_color(PMDoTThemeTokens::border_hairline());
+		vp_style->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		vp_style->set_content_margin_all(4);
+		canvas_viewport_box->add_theme_style_override("panel", vp_style);
+
+		style_tool_active.instantiate();
+		style_tool_active->set_bg_color(PMDoTThemeTokens::bg_selected());
+		style_tool_active->set_border_width_all(1);
+		style_tool_active->set_border_width(SIDE_LEFT, 3);
+		style_tool_active->set_border_color(PMDoTThemeTokens::primary_purple());
+		style_tool_active->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		style_tool_active->set_content_margin_individual(8, 5, 8, 5);
+
+		style_tool_inactive.instantiate();
+		style_tool_inactive->set_bg_color(PMDoTThemeTokens::bg_card());
+		style_tool_inactive->set_border_width_all(1);
+		style_tool_inactive->set_border_color(PMDoTThemeTokens::border_hairline());
+		style_tool_inactive->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		style_tool_inactive->set_content_margin_individual(8, 5, 8, 5);
+	}
+#endif
 	canvas_center_container->add_child(canvas_viewport_box);
 
 	canvas_bg_texture_rect = memnew(TextureRect);
@@ -375,12 +424,18 @@ void EditorAsepriteWorkspace::_notification(int p_what) {
 
 void EditorAsepriteWorkspace::_create_checkerboard_texture() {
 	Ref<Image> checker_img = Image::create_empty(16, 16, false, Image::FORMAT_RGBA8);
-	Color col_a = Color(0.18f, 0.18f, 0.18f, 1.0f);
-	Color col_b = Color(0.28f, 0.28f, 0.28f, 1.0f);
+#ifdef TOOLS_ENABLED
+	const uint32_t col_a = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::bg_surface());
+	const uint32_t col_b = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::bg_hover());
+#else
+	const uint32_t col_a = PMDoTPixelSIMD::pack_rgba8(Color::hex(0x101218FF));
+	const uint32_t col_b = PMDoTPixelSIMD::pack_rgba8(Color::hex(0x171A23FF));
+#endif
+	uint32_t *pixels = reinterpret_cast<uint32_t *>(checker_img->ptrw());
 	for (int y = 0; y < 16; ++y) {
 		for (int x = 0; x < 16; ++x) {
-			bool is_a = ((x / 8) + (y / 8)) % 2 == 0;
-			checker_img->set_pixel(x, y, is_a ? col_a : col_b);
+			const bool is_a = ((x / 8) + (y / 8)) % 2 == 0;
+			pixels[y * 16 + x] = is_a ? col_a : col_b;
 		}
 	}
 	checkerboard_texture = ImageTexture::create_from_image(checker_img);
@@ -740,10 +795,23 @@ void EditorAsepriteWorkspace::_flood_fill(int p_x, int p_y, Color p_target, Colo
 }
 
 void EditorAsepriteWorkspace::_update_tool_buttons() {
-	btn_pencil->set_flat(current_tool != TOOL_PENCIL);
-	btn_eraser->set_flat(current_tool != TOOL_ERASER);
-	btn_picker->set_flat(current_tool != TOOL_PICKER);
-	btn_fill->set_flat(current_tool != TOOL_FILL);
+	auto apply_tool_style = [this](Button *p_btn, bool p_active) {
+		if (!p_btn) {
+			return;
+		}
+		p_btn->set_flat(false);
+		if (style_tool_active.is_valid() && style_tool_inactive.is_valid()) {
+			p_btn->add_theme_style_override("normal", p_active ? style_tool_active : style_tool_inactive);
+#ifdef TOOLS_ENABLED
+			p_btn->add_theme_color_override("font_color", p_active ? PMDoTThemeTokens::primary_purple_light() : PMDoTThemeTokens::text_secondary());
+#endif
+		}
+	};
+
+	apply_tool_style(btn_pencil, current_tool == TOOL_PENCIL);
+	apply_tool_style(btn_eraser, current_tool == TOOL_ERASER);
+	apply_tool_style(btn_picker, current_tool == TOOL_PICKER);
+	apply_tool_style(btn_fill, current_tool == TOOL_FILL);
 }
 
 void EditorAsepriteWorkspace::_on_tool_selected(int p_tool_id) {
