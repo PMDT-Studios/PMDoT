@@ -113,6 +113,10 @@ func scanSegment(godotDir string, seg SegmentDef, prev map[string]FileEntry) map
 			if name == ".git" || name == "__pycache__" || name == "node_modules" || name == "scu" {
 				return filepath.SkipDir
 			}
+			// Skip uncompiled submodule trees inside pmdot_aseprite (5,100+ files not built by SCsub).
+			if seg.Key == "pmdot_aseprite" && name == "thirdparty" {
+				return filepath.SkipDir
+			}
 			if seg.ExcludePrefix != "" && p != root {
 				if rel, rErr := filepath.Rel(root, p); rErr == nil {
 					if !strings.ContainsRune(rel, filepath.Separator) && strings.HasPrefix(name, seg.ExcludePrefix) {
