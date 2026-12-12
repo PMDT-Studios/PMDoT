@@ -22,6 +22,7 @@
 #include "scene/gui/texture_rect.h"
 #include "scene/resources/image_texture.h"
 #include "aseprite_icons.h"
+#include "pmdot_pixel_simd.h"
 
 #ifdef TOOLS_ENABLED
 #include "editor/editor_file_system.h"
@@ -702,13 +703,23 @@ void EditorAsepriteWorkspace::_draw_line_brush(int p_x0, int p_y0, int p_x1, int
 }
 
 void EditorAsepriteWorkspace::_draw_brush_at(int p_x, int p_y, Color p_color) {
-	if (!canvas_image.is_valid()) return;
+	if (!canvas_image.is_valid()) {
+		return;
+	}
 
-	int size = (int)brush_size_spin->get_value();
+	const int size = MAX(1, (int)brush_size_spin->get_value());
+	if (canvas_image->get_format() == Image::FORMAT_RGBA8) {
+		uint32_t *pixels = reinterpret_cast<uint32_t *>(canvas_image->ptrw());
+		const uint32_t rgba = PMDoTPixelSIMD::pack_rgba8(p_color);
+		// Preserve top-left anchor behavior for even/odd sizes by centering on p_x + size/2.
+		PMDoTPixelSIMD::draw_brush_rect_rgba8(pixels, canvas_width, canvas_height, p_x + size / 2, p_y + size / 2, size, rgba);
+		return;
+	}
+
 	for (int dx = 0; dx < size; ++dx) {
 		for (int dy = 0; dy < size; ++dy) {
-			int target_x = p_x + dx;
-			int target_y = p_y + dy;
+			const int target_x = p_x + dx;
+			const int target_y = p_y + dy;
 			if (target_x >= 0 && target_x < canvas_width && target_y >= 0 && target_y < canvas_height) {
 				canvas_image->set_pixel(target_x, target_y, p_color);
 			}
@@ -717,16 +728,15 @@ void EditorAsepriteWorkspace::_draw_brush_at(int p_x, int p_y, Color p_color) {
 }
 
 void EditorAsepriteWorkspace::_flood_fill(int p_x, int p_y, Color p_target, Color p_replacement) {
-	if (p_target == p_replacement) return;
-	if (p_x < 0 || p_x >= canvas_width || p_y < 0 || p_y >= canvas_height) return;
-	if (canvas_image->get_pixel(p_x, p_y) != p_target) return;
-
-	canvas_image->set_pixel(p_x, p_y, p_replacement);
-
-	_flood_fill(p_x + 1, p_y, p_target, p_replacement);
-	_flood_fill(p_x - 1, p_y, p_target, p_replacement);
-	_flood_fill(p_x, p_y + 1, p_target, p_replacement);
-	_flood_fill(p_x, p_y - 1, p_target, p_replacement);
+	if (!canvas_image.is_valid()) {
+		return;
+	}
+	if (canvas_image->get_format() == Image::FORMAT_RGBA8) {
+		uint32_t *pixels = reinterpret_cast<uint32_t *>(canvas_image->ptrw());
+		const uint32_t target_rgba = PMDoTPixelSIMD::pack_rgba8(p_target);
+		const uint32_t repl_rgba = PMDoTPixelSIMD::pack_rgba8(p_replacement);
+		PMDoTPixelSIMD::flood_fill_scanline_rgba8(pixels, canvas_width, canvas_height, p_x, p_y, target_rgba, repl_rgba);
+	}
 }
 
 void EditorAsepriteWorkspace::_update_tool_buttons() {
