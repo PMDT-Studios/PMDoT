@@ -49,6 +49,7 @@
 #include "editor/editor_paths.h"
 #include "editor/editor_property_name_processor.h"
 #include "editor/editor_translation.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "scene/gui/color_picker.h"
 #include "scene/main/node.h"
 #include "scene/main/scene_tree.h"
@@ -577,7 +578,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 	EDITOR_SETTING(Variant::STRING, PROPERTY_HINT_ENUM, "text_editor/theme/color_theme", "Default", "Default,Custom")
 
 	// Theme: Highlighting
-	_load_godot2_text_editor_theme();
+	_load_default_text_editor_theme();
 
 	// Appearance
 	// Appearance: Caret
@@ -863,6 +864,48 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 			}
 		}
 	}
+}
+
+void EditorSettings::_load_default_text_editor_theme() {
+	// PMDoT Dark text editor syntax highlighting defaults.
+	_initial_set("text_editor/theme/highlighting/symbol_color", Color::hex(0xA8B0C0FF));
+	_initial_set("text_editor/theme/highlighting/keyword_color", PMDoTThemeTokens::primary_purple_light());
+	_initial_set("text_editor/theme/highlighting/control_flow_keyword_color", PMDoTThemeTokens::primary_purple());
+	_initial_set("text_editor/theme/highlighting/base_type_color", PMDoTThemeTokens::accent_green_light());
+	_initial_set("text_editor/theme/highlighting/engine_type_color", PMDoTThemeTokens::semantic_info());
+	_initial_set("text_editor/theme/highlighting/user_type_color", PMDoTThemeTokens::accent_green());
+	_initial_set("text_editor/theme/highlighting/comment_color", PMDoTThemeTokens::text_muted());
+	_initial_set("text_editor/theme/highlighting/doc_comment_color", PMDoTThemeTokens::text_secondary());
+	_initial_set("text_editor/theme/highlighting/string_color", PMDoTThemeTokens::warning_amber());
+	_initial_set("text_editor/theme/highlighting/background_color", PMDoTThemeTokens::bg_base());
+	_initial_set("text_editor/theme/highlighting/completion_background_color", PMDoTThemeTokens::bg_card());
+	_initial_set("text_editor/theme/highlighting/completion_selected_color", PMDoTThemeTokens::bg_selected());
+	_initial_set("text_editor/theme/highlighting/completion_existing_color", Color(1, 1, 1, 0.13));
+	_initial_set("text_editor/theme/highlighting/completion_scroll_color", Color(1, 1, 1, 0.29));
+	_initial_set("text_editor/theme/highlighting/completion_scroll_hovered_color", Color(1, 1, 1, 0.4));
+	_initial_set("text_editor/theme/highlighting/completion_font_color", PMDoTThemeTokens::text_primary());
+	_initial_set("text_editor/theme/highlighting/text_color", PMDoTThemeTokens::text_primary());
+	_initial_set("text_editor/theme/highlighting/line_number_color", PMDoTThemeTokens::text_muted());
+	_initial_set("text_editor/theme/highlighting/safe_line_number_color", PMDoTThemeTokens::accent_green());
+	_initial_set("text_editor/theme/highlighting/caret_color", PMDoTThemeTokens::primary_purple());
+	_initial_set("text_editor/theme/highlighting/caret_background_color", PMDoTThemeTokens::bg_base());
+	_initial_set("text_editor/theme/highlighting/text_selected_color", Color(0, 0, 0, 0));
+	_initial_set("text_editor/theme/highlighting/selection_color", PMDoTThemeTokens::purple_selection());
+	_initial_set("text_editor/theme/highlighting/brace_mismatch_color", PMDoTThemeTokens::danger_red());
+	_initial_set("text_editor/theme/highlighting/current_line_color", PMDoTThemeTokens::bg_surface());
+	_initial_set("text_editor/theme/highlighting/line_length_guideline_color", PMDoTThemeTokens::border_hairline());
+	_initial_set("text_editor/theme/highlighting/word_highlighted_color", PMDoTThemeTokens::purple_selection());
+	_initial_set("text_editor/theme/highlighting/number_color", PMDoTThemeTokens::accent_green_hover());
+	_initial_set("text_editor/theme/highlighting/function_color", PMDoTThemeTokens::semantic_info());
+	_initial_set("text_editor/theme/highlighting/member_variable_color", PMDoTThemeTokens::text_primary());
+	_initial_set("text_editor/theme/highlighting/mark_color", Color(PMDoTThemeTokens::danger_red(), 0.35f));
+	_initial_set("text_editor/theme/highlighting/bookmark_color", PMDoTThemeTokens::semantic_info());
+	_initial_set("text_editor/theme/highlighting/breakpoint_color", PMDoTThemeTokens::danger_red());
+	_initial_set("text_editor/theme/highlighting/executing_line_color", PMDoTThemeTokens::warning_amber());
+	_initial_set("text_editor/theme/highlighting/code_folding_color", PMDoTThemeTokens::text_muted());
+	_initial_set("text_editor/theme/highlighting/folded_code_region_color", Color(PMDoTThemeTokens::primary_purple(), 0.2f));
+	_initial_set("text_editor/theme/highlighting/search_result_color", PMDoTThemeTokens::purple_bg_hover());
+	_initial_set("text_editor/theme/highlighting/search_result_border_color", PMDoTThemeTokens::primary_purple());
 }
 
 void EditorSettings::_load_default_visual_shader_editor_theme() {
