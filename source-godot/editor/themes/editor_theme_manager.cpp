@@ -39,6 +39,7 @@
 #include "editor/themes/editor_icons.h"
 #include "editor/themes/editor_scale.h"
 #include "editor/themes/editor_theme.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "scene/gui/graph_edit.h"
 #include "scene/resources/image_texture.h"
 #include "scene/resources/style_box_flat.h"
@@ -261,7 +262,7 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
 		Color system_accent_color = display_server->get_accent_color();
 
 		if (follow_system_theme) {
-			String dark_theme = "Default";
+			String dark_theme = "PMDoT Dark";
 			String light_theme = "Light";
 
 			config.preset = light_theme; // Assume light theme if we can't detect system theme attributes.
@@ -283,42 +284,16 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
 			float preset_contrast = 0;
 			bool preset_draw_extra_borders = false;
 
-			// Please use alphabetical order if you're adding a new theme here.
-			if (config.preset == "Breeze Dark") {
-				preset_accent_color = Color(0.26, 0.76, 1.00);
-				preset_base_color = Color(0.24, 0.26, 0.28);
-				preset_contrast = config.default_contrast;
-			} else if (config.preset == "Godot 2") {
-				preset_accent_color = Color(0.53, 0.67, 0.89);
-				preset_base_color = Color(0.24, 0.23, 0.27);
-				preset_contrast = config.default_contrast;
-			} else if (config.preset == "Gray") {
-				preset_accent_color = Color(0.44, 0.73, 0.98);
-				preset_base_color = Color(0.24, 0.24, 0.24);
-				preset_contrast = config.default_contrast;
-			} else if (config.preset == "Light") {
+			if (config.preset == "Light") {
 				preset_accent_color = Color(0.18, 0.50, 1.00);
 				preset_base_color = Color(0.9, 0.9, 0.9);
 				// A negative contrast rate looks better for light themes, since it better follows the natural order of UI "elevation".
 				preset_contrast = -0.06;
-			} else if (config.preset == "Solarized (Dark)") {
-				preset_accent_color = Color(0.15, 0.55, 0.82);
-				preset_base_color = Color(0.04, 0.23, 0.27);
-				preset_contrast = config.default_contrast;
-			} else if (config.preset == "Solarized (Light)") {
-				preset_accent_color = Color(0.15, 0.55, 0.82);
-				preset_base_color = Color(0.89, 0.86, 0.79);
-				// A negative contrast rate looks better for light themes, since it better follows the natural order of UI "elevation".
-				preset_contrast = -0.06;
-			} else if (config.preset == "Black (OLED)") {
-				preset_accent_color = Color(0.45, 0.75, 1.0);
-				preset_base_color = Color(0, 0, 0);
-				// The contrast rate value is irrelevant on a fully black theme.
-				preset_contrast = 0.0;
-				preset_draw_extra_borders = true;
-			} else { // Default
-				preset_accent_color = Color(0.44, 0.73, 0.98);
-				preset_base_color = Color(0.21, 0.24, 0.29);
+			} else { // PMDoT Dark (default; also migrates legacy saved presets cleanly).
+				config.preset = "PMDoT Dark";
+				config.is_pmdot_dark = true;
+				preset_accent_color = PMDoTThemeTokens::primary_purple();
+				preset_base_color = PMDoTThemeTokens::bg_surface();
 				preset_contrast = config.default_contrast;
 			}
 
@@ -368,7 +343,7 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
 				preset_dialogs_buttons_min_size = Size2(112, 36);
 			} else { // Default
 				preset_base_spacing = 4;
-				preset_extra_spacing = 0;
+				preset_extra_spacing = 2;
 				preset_dialogs_buttons_min_size = Size2(105, 34);
 			}
 
@@ -420,24 +395,53 @@ void EditorThemeManager::_create_shared_styles(const Ref<EditorTheme> &p_theme, 
 
 		// Ensure base colors are in the 0..1 luminance range to avoid 8-bit integer overflow or text rendering issues.
 		// Some places in the editor use 8-bit integer colors.
-		p_config.dark_color_1 = p_config.base_color.lerp(Color(0, 0, 0, 1), p_config.contrast).clamp();
-		p_config.dark_color_2 = p_config.base_color.lerp(Color(0, 0, 0, 1), p_config.contrast * 1.5).clamp();
-		p_config.dark_color_3 = p_config.base_color.lerp(Color(0, 0, 0, 1), p_config.contrast * 2).clamp();
+		if (p_config.is_pmdot_dark) {
+			p_config.dark_color_1 = PMDoTThemeTokens::bg_base();
+			p_config.dark_color_2 = PMDoTThemeTokens::bg_base();
+			p_config.dark_color_3 = PMDoTThemeTokens::border_hairline();
 
-		p_config.contrast_color_1 = p_config.base_color.lerp(p_config.mono_color, MAX(p_config.contrast, p_config.default_contrast));
-		p_config.contrast_color_2 = p_config.base_color.lerp(p_config.mono_color, MAX(p_config.contrast * 1.5, p_config.default_contrast * 1.5));
+			p_config.contrast_color_1 = PMDoTThemeTokens::border_hover();
+			p_config.contrast_color_2 = PMDoTThemeTokens::text_muted();
 
-		p_config.highlight_color = Color(p_config.accent_color.r, p_config.accent_color.g, p_config.accent_color.b, 0.275);
-		p_config.highlight_disabled_color = p_config.highlight_color.lerp(p_config.dark_theme ? Color(0, 0, 0) : Color(1, 1, 1), 0.5);
+			p_config.card_color = PMDoTThemeTokens::bg_card();
+			p_config.border_color = PMDoTThemeTokens::border_hairline();
+			p_config.hover_color = PMDoTThemeTokens::bg_hover();
+			p_config.selected_color = PMDoTThemeTokens::bg_selected();
 
-		p_config.success_color = Color(0.45, 0.95, 0.5);
-		p_config.warning_color = Color(1, 0.87, 0.4);
-		p_config.error_color = Color(1, 0.47, 0.42);
-		if (!p_config.dark_theme) {
-			// Darken some colors to be readable on a light background.
-			p_config.success_color = p_config.success_color.lerp(p_config.mono_color, 0.35);
-			p_config.warning_color = Color(0.82, 0.56, 0.1);
-			p_config.error_color = Color(0.8, 0.22, 0.22);
+			p_config.highlight_color = PMDoTThemeTokens::purple_selection();
+			p_config.highlight_disabled_color = p_config.highlight_color.lerp(PMDoTThemeTokens::bg_base(), 0.5);
+
+			p_config.success_color = PMDoTThemeTokens::accent_green();
+			p_config.warning_color = PMDoTThemeTokens::warning_amber();
+			p_config.error_color = PMDoTThemeTokens::danger_red();
+			p_config.info_color = PMDoTThemeTokens::semantic_info();
+		} else {
+			p_config.dark_color_1 = p_config.base_color.lerp(Color(0, 0, 0, 1), p_config.contrast).clamp();
+			p_config.dark_color_2 = p_config.base_color.lerp(Color(0, 0, 0, 1), p_config.contrast * 1.5).clamp();
+			p_config.dark_color_3 = p_config.base_color.lerp(Color(0, 0, 0, 1), p_config.contrast * 2).clamp();
+
+			p_config.contrast_color_1 = p_config.base_color.lerp(p_config.mono_color, MAX(p_config.contrast, p_config.default_contrast));
+			p_config.contrast_color_2 = p_config.base_color.lerp(p_config.mono_color, MAX(p_config.contrast * 1.5, p_config.default_contrast * 1.5));
+
+			p_config.card_color = p_config.base_color.lerp(p_config.mono_color, p_config.dark_theme ? 0.04f : -0.04f).clamp();
+			p_config.border_color = p_config.dark_color_3;
+			p_config.hover_color = p_config.base_color.lerp(p_config.mono_color, 0.08f).clamp();
+			p_config.selected_color = p_config.base_color.lerp(p_config.accent_color, 0.15f).clamp();
+
+			p_config.highlight_color = Color(p_config.accent_color.r, p_config.accent_color.g, p_config.accent_color.b, 0.275);
+			p_config.highlight_disabled_color = p_config.highlight_color.lerp(p_config.dark_theme ? Color(0, 0, 0) : Color(1, 1, 1), 0.5);
+
+			p_config.success_color = PMDoTThemeTokens::accent_green();
+			p_config.warning_color = PMDoTThemeTokens::warning_amber();
+			p_config.error_color = PMDoTThemeTokens::danger_red();
+			p_config.info_color = PMDoTThemeTokens::semantic_info();
+			if (!p_config.dark_theme) {
+				// Darken some colors to be readable on a light background.
+				p_config.success_color = p_config.success_color.lerp(p_config.mono_color, 0.35);
+				p_config.warning_color = Color(0.82, 0.56, 0.1);
+				p_config.error_color = Color(0.8, 0.22, 0.22);
+				p_config.info_color = Color(0.05, 0.45, 0.72);
+			}
 		}
 
 		p_theme->set_color("mono_color", EditorStringName(Editor), p_config.mono_color);
@@ -451,6 +455,11 @@ void EditorThemeManager::_create_shared_styles(const Ref<EditorTheme> &p_theme, 
 		p_theme->set_color("success_color", EditorStringName(Editor), p_config.success_color);
 		p_theme->set_color("warning_color", EditorStringName(Editor), p_config.warning_color);
 		p_theme->set_color("error_color", EditorStringName(Editor), p_config.error_color);
+		p_theme->set_color("info_color", EditorStringName(Editor), p_config.info_color);
+		p_theme->set_color("surface_card_color", EditorStringName(Editor), p_config.card_color);
+		p_theme->set_color("border_subtle_color", EditorStringName(Editor), p_config.border_color);
+		p_theme->set_color("surface_hover_color", EditorStringName(Editor), p_config.hover_color);
+		p_theme->set_color("surface_selected_color", EditorStringName(Editor), p_config.selected_color);
 #ifndef DISABLE_DEPRECATED // Used before 4.3.
 		p_theme->set_color("disabled_highlight_color", EditorStringName(Editor), p_config.highlight_disabled_color);
 #endif
@@ -464,15 +473,27 @@ void EditorThemeManager::_create_shared_styles(const Ref<EditorTheme> &p_theme, 
 
 		// Font colors.
 
-		p_config.font_color = p_config.mono_color.lerp(p_config.base_color, 0.25);
-		p_config.font_focus_color = p_config.mono_color.lerp(p_config.base_color, 0.125);
-		p_config.font_hover_color = p_config.mono_color.lerp(p_config.base_color, 0.125);
-		p_config.font_pressed_color = p_config.accent_color;
-		p_config.font_hover_pressed_color = p_config.font_hover_color.lerp(p_config.accent_color, 0.74);
-		p_config.font_disabled_color = Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.35);
-		p_config.font_readonly_color = Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.65);
-		p_config.font_placeholder_color = Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.6);
-		p_config.font_outline_color = Color(0, 0, 0, 0);
+		if (p_config.is_pmdot_dark) {
+			p_config.font_color = PMDoTThemeTokens::text_primary();
+			p_config.font_focus_color = PMDoTThemeTokens::text_white();
+			p_config.font_hover_color = PMDoTThemeTokens::text_white();
+			p_config.font_pressed_color = PMDoTThemeTokens::primary_purple_light();
+			p_config.font_hover_pressed_color = PMDoTThemeTokens::primary_purple_light();
+			p_config.font_disabled_color = Color(PMDoTThemeTokens::text_muted(), 0.55f);
+			p_config.font_readonly_color = PMDoTThemeTokens::text_secondary();
+			p_config.font_placeholder_color = PMDoTThemeTokens::text_muted();
+			p_config.font_outline_color = Color(0, 0, 0, 0);
+		} else {
+			p_config.font_color = p_config.mono_color.lerp(p_config.base_color, 0.25);
+			p_config.font_focus_color = p_config.mono_color.lerp(p_config.base_color, 0.125);
+			p_config.font_hover_color = p_config.mono_color.lerp(p_config.base_color, 0.125);
+			p_config.font_pressed_color = p_config.accent_color;
+			p_config.font_hover_pressed_color = p_config.font_hover_color.lerp(p_config.accent_color, 0.74);
+			p_config.font_disabled_color = Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.35);
+			p_config.font_readonly_color = Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.65);
+			p_config.font_placeholder_color = Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.6);
+			p_config.font_outline_color = Color(0, 0, 0, 0);
+		}
 
 		p_theme->set_color(SceneStringName(font_color), EditorStringName(Editor), p_config.font_color);
 		p_theme->set_color("font_focus_color", EditorStringName(Editor), p_config.font_focus_color);
@@ -510,11 +531,11 @@ void EditorThemeManager::_create_shared_styles(const Ref<EditorTheme> &p_theme, 
 
 		// Additional GUI colors.
 
-		p_config.shadow_color = Color(0, 0, 0, p_config.dark_theme ? 0.3 : 0.1);
-		p_config.selection_color = p_config.accent_color * Color(1, 1, 1, 0.4);
-		p_config.disabled_border_color = p_config.mono_color.inverted().lerp(p_config.base_color, 0.7);
-		p_config.disabled_bg_color = p_config.mono_color.inverted().lerp(p_config.base_color, 0.9);
-		p_config.separator_color = Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.1);
+		p_config.shadow_color = Color(0, 0, 0, p_config.dark_theme ? 0.35 : 0.1);
+		p_config.selection_color = p_config.is_pmdot_dark ? PMDoTThemeTokens::purple_selection() : (p_config.accent_color * Color(1, 1, 1, 0.4));
+		p_config.disabled_border_color = p_config.is_pmdot_dark ? Color(PMDoTThemeTokens::border_hairline(), 0.65f) : p_config.mono_color.inverted().lerp(p_config.base_color, 0.7);
+		p_config.disabled_bg_color = p_config.is_pmdot_dark ? PMDoTThemeTokens::bg_base() : p_config.mono_color.inverted().lerp(p_config.base_color, 0.9);
+		p_config.separator_color = p_config.is_pmdot_dark ? PMDoTThemeTokens::border_hairline() : Color(p_config.mono_color.r, p_config.mono_color.g, p_config.mono_color.b, 0.1);
 
 		p_theme->set_color("selection_color", EditorStringName(Editor), p_config.selection_color);
 		p_theme->set_color("disabled_border_color", EditorStringName(Editor), p_config.disabled_border_color);
@@ -589,12 +610,12 @@ void EditorThemeManager::_create_shared_styles(const Ref<EditorTheme> &p_theme, 
 
 			p_config.button_style = p_config.base_style->duplicate();
 			p_config.button_style->set_content_margin_individual(p_config.widget_margin.x, p_config.widget_margin.y, p_config.widget_margin.x, p_config.widget_margin.y);
-			p_config.button_style->set_bg_color(p_config.dark_color_1);
+			p_config.button_style->set_bg_color(p_config.is_pmdot_dark ? p_config.card_color : p_config.dark_color_1);
 			if (p_config.draw_extra_borders) {
 				p_config.button_style->set_border_width_all(Math::round(EDSCALE));
 				p_config.button_style->set_border_color(p_config.extra_border_color_1);
 			} else {
-				p_config.button_style->set_border_color(p_config.dark_color_2);
+				p_config.button_style->set_border_color(p_config.is_pmdot_dark ? p_config.border_color : p_config.dark_color_2);
 			}
 
 			p_config.button_style_disabled = p_config.button_style->duplicate();
@@ -611,21 +632,28 @@ void EditorThemeManager::_create_shared_styles(const Ref<EditorTheme> &p_theme, 
 			p_config.button_style_focus->set_border_color(p_config.accent_color);
 
 			p_config.button_style_pressed = p_config.button_style->duplicate();
-			p_config.button_style_pressed->set_bg_color(p_config.dark_color_1.darkened(0.125));
+			p_config.button_style_pressed->set_bg_color(p_config.is_pmdot_dark ? PMDoTThemeTokens::purple_bg_pressed() : p_config.dark_color_1.darkened(0.125));
+			if (p_config.is_pmdot_dark) {
+				p_config.button_style_pressed->set_border_color(PMDoTThemeTokens::primary_purple());
+			}
 
 			p_config.button_style_hover = p_config.button_style->duplicate();
-			p_config.button_style_hover->set_bg_color(p_config.mono_color * Color(1, 1, 1, 0.11));
+			p_config.button_style_hover->set_bg_color(p_config.is_pmdot_dark ? p_config.hover_color : (p_config.mono_color * Color(1, 1, 1, 0.11)));
 			if (p_config.draw_extra_borders) {
 				p_config.button_style_hover->set_border_color(p_config.extra_border_color_1);
 			} else {
-				p_config.button_style_hover->set_border_color(p_config.mono_color * Color(1, 1, 1, 0.05));
+				p_config.button_style_hover->set_border_color(p_config.is_pmdot_dark ? p_config.contrast_color_1 : (p_config.mono_color * Color(1, 1, 1, 0.05)));
 			}
 		}
 
 		// Windows and popups.
 		{
 			p_config.popup_style = p_config.base_style->duplicate();
+			if (p_config.is_pmdot_dark) {
+				p_config.popup_style->set_bg_color(p_config.card_color);
+			}
 			p_config.popup_style->set_content_margin_all(p_config.popup_margin);
+			p_config.popup_style->set_border_width_all(MAX(1, p_config.border_width));
 			p_config.popup_style->set_border_color(p_config.contrast_color_1);
 			p_config.popup_style->set_shadow_color(p_config.shadow_color);
 			p_config.popup_style->set_shadow_size(4 * EDSCALE);
@@ -634,12 +662,16 @@ void EditorThemeManager::_create_shared_styles(const Ref<EditorTheme> &p_theme, 
 			p_config.popup_style->set_corner_radius_all(0);
 
 			p_config.window_style = p_config.popup_style->duplicate();
-			p_config.window_style->set_border_color(p_config.base_color);
+			p_config.window_style->set_border_color(p_config.is_pmdot_dark ? p_config.border_color : p_config.base_color);
 			p_config.window_style->set_border_width(SIDE_TOP, 24 * EDSCALE);
 			p_config.window_style->set_expand_margin(SIDE_TOP, 24 * EDSCALE);
 
 			// Prevent corner artifacts between window title and body.
 			p_config.dialog_style = p_config.base_style->duplicate();
+			if (p_config.is_pmdot_dark) {
+				p_config.dialog_style->set_bg_color(p_config.card_color);
+				p_config.dialog_style->set_border_color(p_config.border_color);
+			}
 			p_config.dialog_style->set_corner_radius(CORNER_TOP_LEFT, 0);
 			p_config.dialog_style->set_corner_radius(CORNER_TOP_RIGHT, 0);
 			p_config.dialog_style->set_content_margin_all(p_config.popup_margin);
@@ -917,12 +949,23 @@ void EditorThemeManager::_populate_standard_styles(const Ref<EditorTheme> &p_the
 	// Tree & ItemList.
 	{
 		Ref<StyleBoxFlat> style_tree_focus = p_config.base_style->duplicate();
-		style_tree_focus->set_bg_color(p_config.highlight_color);
-		style_tree_focus->set_border_width_all(0);
+		if (p_config.is_pmdot_dark) {
+			style_tree_focus->set_bg_color(p_config.selected_color);
+			style_tree_focus->set_border_width_all(0);
+			style_tree_focus->set_border_width(SIDE_LEFT, Math::round(3 * EDSCALE));
+			style_tree_focus->set_border_color(p_config.accent_color);
+		} else {
+			style_tree_focus->set_bg_color(p_config.highlight_color);
+			style_tree_focus->set_border_width_all(0);
+		}
 
 		Ref<StyleBoxFlat> style_tree_selected = style_tree_focus->duplicate();
+		if (p_config.is_pmdot_dark) {
+			style_tree_selected->set_border_width(SIDE_LEFT, Math::round(2 * EDSCALE));
+			style_tree_selected->set_border_color(Color(p_config.accent_color, 0.6f));
+		}
 
-		const Color guide_color = p_config.mono_color * Color(1, 1, 1, 0.05);
+		const Color guide_color = p_config.is_pmdot_dark ? p_config.border_color : (p_config.mono_color * Color(1, 1, 1, 0.05));
 
 		// Tree.
 		{
@@ -952,7 +995,7 @@ void EditorThemeManager::_populate_standard_styles(const Ref<EditorTheme> &p_the
 			p_theme->set_color("title_button_color", "Tree", p_config.font_color);
 			p_theme->set_color("drop_position_color", "Tree", p_config.accent_color);
 
-			p_theme->set_constant("v_separation", "Tree", p_config.separation_margin);
+			p_theme->set_constant("v_separation", "Tree", p_config.separation_margin + Math::round(2 * EDSCALE));
 			p_theme->set_constant("h_separation", "Tree", (p_config.increased_margin + 2) * EDSCALE);
 			p_theme->set_constant("guide_width", "Tree", p_config.border_width);
 			p_theme->set_constant("item_margin", "Tree", 3 * p_config.increased_margin * EDSCALE);
@@ -996,7 +1039,7 @@ void EditorThemeManager::_populate_standard_styles(const Ref<EditorTheme> &p_the
 			p_theme->set_stylebox("button_pressed", "Tree", style_tree_btn);
 
 			Ref<StyleBoxFlat> style_tree_hover = p_config.base_style->duplicate();
-			style_tree_hover->set_bg_color(p_config.highlight_color * Color(1, 1, 1, 0.4));
+			style_tree_hover->set_bg_color(p_config.is_pmdot_dark ? p_config.hover_color : (p_config.highlight_color * Color(1, 1, 1, 0.4)));
 			style_tree_hover->set_border_width_all(0);
 			p_theme->set_stylebox("hover", "Tree", style_tree_hover);
 
@@ -1081,17 +1124,17 @@ void EditorThemeManager::_populate_standard_styles(const Ref<EditorTheme> &p_the
 
 		Ref<StyleBoxFlat> style_tab_selected = style_tab_base->duplicate();
 
-		style_tab_selected->set_bg_color(p_config.base_color);
+		style_tab_selected->set_bg_color(p_config.is_pmdot_dark ? p_config.card_color : p_config.base_color);
 		// Add a highlight line at the top of the selected tab.
 		style_tab_selected->set_border_width(SIDE_TOP, Math::round(2 * EDSCALE));
 		// Make the highlight line prominent, but not too prominent as to not be distracting.
-		Color tab_highlight = p_config.dark_color_2.lerp(p_config.accent_color, 0.75);
+		Color tab_highlight = p_config.is_pmdot_dark ? p_config.accent_color : p_config.dark_color_2.lerp(p_config.accent_color, 0.75);
 		style_tab_selected->set_border_color(tab_highlight);
 		style_tab_selected->set_corner_radius_all(0);
 
 		Ref<StyleBoxFlat> style_tab_hovered = style_tab_base->duplicate();
 
-		style_tab_hovered->set_bg_color(p_config.dark_color_1.lerp(p_config.base_color, 0.4));
+		style_tab_hovered->set_bg_color(p_config.is_pmdot_dark ? p_config.hover_color : p_config.dark_color_1.lerp(p_config.base_color, 0.4));
 		// Hovered tab has a subtle highlight between normal and selected states.
 		style_tab_hovered->set_corner_radius_all(0);
 
@@ -1128,12 +1171,12 @@ void EditorThemeManager::_populate_standard_styles(const Ref<EditorTheme> &p_the
 		p_theme->set_stylebox("button_highlight", "TabBar", p_config.panel_container_style);
 
 		p_theme->set_color("font_selected_color", "TabContainer", p_config.font_color);
-		p_theme->set_color("font_hovered_color", "TabContainer", p_config.font_color);
-		p_theme->set_color("font_unselected_color", "TabContainer", p_config.font_disabled_color);
+		p_theme->set_color("font_hovered_color", "TabContainer", p_config.font_hover_color);
+		p_theme->set_color("font_unselected_color", "TabContainer", p_config.is_pmdot_dark ? p_config.font_readonly_color : p_config.font_disabled_color);
 		p_theme->set_color("font_outline_color", "TabContainer", p_config.font_outline_color);
 		p_theme->set_color("font_selected_color", "TabBar", p_config.font_color);
-		p_theme->set_color("font_hovered_color", "TabBar", p_config.font_color);
-		p_theme->set_color("font_unselected_color", "TabBar", p_config.font_disabled_color);
+		p_theme->set_color("font_hovered_color", "TabBar", p_config.font_hover_color);
+		p_theme->set_color("font_unselected_color", "TabBar", p_config.is_pmdot_dark ? p_config.font_readonly_color : p_config.font_disabled_color);
 		p_theme->set_color("font_outline_color", "TabBar", p_config.font_outline_color);
 		p_theme->set_color("drop_mark_color", "TabContainer", tab_highlight);
 		p_theme->set_color("drop_mark_color", "TabBar", tab_highlight);
@@ -1169,18 +1212,24 @@ void EditorThemeManager::_populate_standard_styles(const Ref<EditorTheme> &p_the
 		// so this compensates for that.
 		text_editor_style->set_content_margin(SIDE_TOP, text_editor_style->get_content_margin(SIDE_TOP) - 1 * EDSCALE);
 
-		// Don't round the bottom corners to make the line look sharper.
-		text_editor_style->set_corner_radius(CORNER_BOTTOM_LEFT, 0);
-		text_editor_style->set_corner_radius(CORNER_BOTTOM_RIGHT, 0);
-
-		if (p_config.draw_extra_borders) {
+		if (p_config.is_pmdot_dark) {
+			text_editor_style->set_bg_color(p_config.dark_color_1);
 			text_editor_style->set_border_width_all(Math::round(EDSCALE));
-			text_editor_style->set_border_color(p_config.extra_border_color_1);
+			text_editor_style->set_border_color(p_config.border_color);
 		} else {
-			// Add a bottom line to make LineEdits more visible, especially in sectioned inspectors
-			// such as the Project Settings.
-			text_editor_style->set_border_width(SIDE_BOTTOM, Math::round(2 * EDSCALE));
-			text_editor_style->set_border_color(p_config.dark_color_2);
+			// Don't round the bottom corners to make the line look sharper.
+			text_editor_style->set_corner_radius(CORNER_BOTTOM_LEFT, 0);
+			text_editor_style->set_corner_radius(CORNER_BOTTOM_RIGHT, 0);
+
+			if (p_config.draw_extra_borders) {
+				text_editor_style->set_border_width_all(Math::round(EDSCALE));
+				text_editor_style->set_border_color(p_config.extra_border_color_1);
+			} else {
+				// Add a bottom line to make LineEdits more visible, especially in sectioned inspectors
+				// such as the Project Settings.
+				text_editor_style->set_border_width(SIDE_BOTTOM, Math::round(2 * EDSCALE));
+				text_editor_style->set_border_color(p_config.dark_color_2);
+			}
 		}
 
 		Ref<StyleBoxFlat> text_editor_disabled_style = text_editor_style->duplicate();
@@ -2102,9 +2151,9 @@ void EditorThemeManager::_populate_editor_styles(const Ref<EditorTheme> &p_theme
 		p_theme->set_constant("indent_size", "EditorInspectorSection", 6.0 * EDSCALE);
 		p_theme->set_constant("h_separation", "EditorInspectorSection", 2.0 * EDSCALE);
 
-		Color prop_category_color = p_config.dark_color_1.lerp(p_config.mono_color, 0.12);
-		Color prop_section_color = p_config.dark_color_1.lerp(p_config.mono_color, 0.09);
-		Color prop_subsection_color = p_config.dark_color_1.lerp(p_config.mono_color, 0.06);
+		Color prop_category_color = p_config.is_pmdot_dark ? p_config.card_color : p_config.dark_color_1.lerp(p_config.mono_color, 0.12);
+		Color prop_section_color = p_config.is_pmdot_dark ? p_config.card_color.lerp(p_config.base_color, 0.35f) : p_config.dark_color_1.lerp(p_config.mono_color, 0.09);
+		Color prop_subsection_color = p_config.is_pmdot_dark ? p_config.base_color : p_config.dark_color_1.lerp(p_config.mono_color, 0.06);
 
 		p_theme->set_color("prop_category", EditorStringName(Editor), prop_category_color);
 		p_theme->set_color("prop_section", EditorStringName(Editor), prop_section_color);
@@ -2117,7 +2166,8 @@ void EditorThemeManager::_populate_editor_styles(const Ref<EditorTheme> &p_theme
 
 		Ref<StyleBoxFlat> category_bg = p_config.base_style->duplicate();
 		category_bg->set_bg_color(prop_category_color);
-		category_bg->set_border_color(prop_category_color);
+		category_bg->set_border_width_all(p_config.is_pmdot_dark ? Math::round(EDSCALE) : 0);
+		category_bg->set_border_color(p_config.is_pmdot_dark ? p_config.border_color : prop_category_color);
 		category_bg->set_content_margin_all(0);
 		p_theme->set_stylebox("bg", "EditorInspectorCategory", category_bg);
 

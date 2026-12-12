@@ -80,6 +80,7 @@ class EditorThemeManager {
 		// Generated properties.
 
 		bool dark_theme = false;
+		bool is_pmdot_dark = false;
 
 		int base_margin = 4;
 		int increased_margin = 4;
@@ -100,6 +101,11 @@ class EditorThemeManager {
 		Color success_color;
 		Color warning_color;
 		Color error_color;
+		Color info_color;
+		Color card_color;
+		Color border_color;
+		Color hover_color;
+		Color selected_color;
 		Color extra_border_color_1;
 		Color extra_border_color_2;
 
