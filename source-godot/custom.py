@@ -5,17 +5,19 @@
 import shutil
 import sys
 
-# Core dev build profile (fast incremental iteration, no LTO)
+# Core dev build profile (fast incremental iteration: /Od, no debug symbols, no LTO)
 production = "no"
-dev_build = "yes"
-optimize = "speed_trace"
-debug_symbols = "no"  # Enable on demand (e.g. debug_symbols=yes)
-lto = "none"          # LTO is strictly disabled for dev builds
+dev_build = "no"          # Keeps standard .editor.x86_64.obj artifacts and avoids 1024-file SCU stalls
+optimize = "none"         # /Od / -O0 compiles 3-4x faster than /O2 in local development
+debug_symbols = "no"      # Enable on demand (e.g. debug_symbols=yes)
+lto = "none"              # LTO is strictly disabled for dev builds
 deprecated = "no"
 disable_exceptions = "no"
 
-# Unity build: disabled for local incremental builds, override with scu_build=yes in CI/clean builds
+# Unity build: disabled for local incremental builds, override with scu_build=yes in CI/clean builds.
+# Capped at 8 includes per SCU so parallel cores stay saturated instead of stalling on mega-TUs.
 scu_build = "no"
+scu_limit = "8"
 
 # PMDoT native modules
 custom_modules = "modules/pmdot_aseprite,modules/pmdot_vscode"
@@ -51,7 +53,15 @@ module_gridmap_enabled = "no"
 module_csg_enabled = "no"
 module_multiplayer_enabled = "no"
 module_enet_enabled = "no"
-module_raycast_enabled = "no"  # Avoids compiling heavy thirdparty/embree (~3+ min)
+module_raycast_enabled = "no"          # Avoids compiling heavy thirdparty/embree (~3+ min)
+module_lightmapper_rd_enabled = "no"   # 3D lightmap baker not needed for fast dev loop
+module_astcenc_enabled = "no"          # Mobile ASTC texture encoder
+module_basis_universal_enabled = "no"  # BasisU transcoder/encoder
+module_cvtt_enabled = "no"             # BC6H/BC7 texture compressor
+module_etcpak_enabled = "no"           # Mobile ETC2 texture compressor
+module_squish_enabled = "no"           # Legacy DXT compressor
+module_interactive_music_enabled = "no"
+module_camera_enabled = "no"           # Webcam/mobile camera feed
 
 # Lightweight TextServer fallback (avoids compiling full ICU data/library)
 module_text_server_adv_enabled = "no"

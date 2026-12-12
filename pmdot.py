@@ -891,6 +891,9 @@ def configure_build_env(platform_target):
     elif platform_target == "windows":
         if shutil.which("clang-cl") and shutil.which("lld-link"):
             extra_scons.extend(["CC=sccache clang-cl", "CXX=sccache clang-cl"])
+        else:
+            # MSVC with debug_symbols=no (default in custom.py) is fully compatible with sccache.
+            extra_scons.extend(["CC=sccache cl", "CXX=sccache cl"])
 
     return env, extra_scons, True
 
