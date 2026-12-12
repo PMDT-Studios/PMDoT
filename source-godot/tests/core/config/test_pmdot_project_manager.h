@@ -19,6 +19,7 @@
 #include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/project_manager/theme/pm_translations.h"
 #include "editor/themes/pmdot_theme_tokens.h"
+#include "modules/pmdot_aseprite/editor/pmdot_pixel_simd.h"
 #endif
 
 namespace TestPMDoTProjectManager {
@@ -187,6 +188,39 @@ TEST_CASE("[PMDoT][Theme] PMDoTThemeTokens parity with PMThemeTokens and WCAG AA
 	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_secondary(), PMDoTThemeTokens::bg_base()) >= 4.5);
 	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_secondary(), PMDoTThemeTokens::bg_surface()) >= 4.5);
 	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_secondary(), PMDoTThemeTokens::bg_card()) >= 4.5);
+}
+
+TEST_CASE("[PMDoT][Aseprite] SIMD RGBA8 fill, brush clamping and 512x512 iterative flood-fill") {
+	constexpr int W = 512;
+	constexpr int H = 512;
+	LocalVector<uint32_t> buf;
+	buf.resize(W * H);
+
+	const uint32_t bg = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::bg_base());
+	const uint32_t wall = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::border_hairline());
+	const uint32_t fill = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::primary_purple());
+
+	// 1. SIMD fill entire 512x512 canvas.
+	PMDoTPixelSIMD::fill_rgba8_simd(buf.ptr(), buf.size(), bg);
+	CHECK(buf[0] == bg);
+	CHECK(buf[W * H - 1] == bg);
+
+	// 2. Draw a vertical wall splitting the canvas at x = 256.
+	for (int y = 0; y < H; ++y) {
+		buf[y * W + 256] = wall;
+	}
+
+	// 3. Iterative scanline flood-fill on left half (256 * 512 = 131,072 pixels — would stack-overflow recursively!).
+	const size_t filled = PMDoTPixelSIMD::flood_fill_scanline_rgba8(buf.ptr(), W, H, 10, 10, bg, fill);
+	CHECK(filled == static_cast<size_t>(256 * H));
+	CHECK(buf[0] == fill);
+	CHECK(buf[10 * W + 255] == fill);
+	CHECK(buf[10 * W + 256] == wall);
+	CHECK(buf[10 * W + 257] == bg);
+
+	// 4. Brush clamping at canvas edge must not crash or write out of bounds.
+	PMDoTPixelSIMD::draw_brush_rect_rgba8(buf.ptr(), W, H, W - 1, H - 1, 5, wall);
+	CHECK(buf[(H - 1) * W + (W - 1)] == wall);
 }
 #endif
 
