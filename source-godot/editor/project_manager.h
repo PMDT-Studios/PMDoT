@@ -1,31 +1,7 @@
 /**************************************************************************/
 /*  project_manager.h                                                     */
 /**************************************************************************/
-/*                         This file is part of:                          */
-/*                             GODOT ENGINE                               */
-/*                        https://godotengine.org                         */
-/**************************************************************************/
-/* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
-/* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
-/*                                                                        */
-/* Permission is hereby granted, free of charge, to any person obtaining  */
-/* a copy of this software and associated documentation files (the        */
-/* "Software"), to deal in the Software without restriction, including    */
-/* without limitation the rights to use, copy, modify, merge, publish,    */
-/* distribute, sublicense, and/or sell copies of the Software, and to     */
-/* permit persons to whom the Software is furnished to do so, subject to  */
-/* the following conditions:                                              */
-/*                                                                        */
-/* The above copyright notice and this permission notice shall be         */
-/* included in all copies or substantial portions of the Software.        */
-/*                                                                        */
-/* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,        */
-/* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF     */
-/* MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. */
-/* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
-/* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
-/* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
-/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+/*  PMDoT Engine - Project Manager Coordinator                            */
 /**************************************************************************/
 
 #ifndef PROJECT_MANAGER_H
@@ -34,22 +10,24 @@
 #include "scene/gui/dialogs.h"
 #include "scene/gui/scroll_container.h"
 
-class CheckBox;
+class ColorRect;
 class EditorAbout;
-class EditorAssetLibrary;
 class EditorFileDialog;
 class EditorTitleBar;
-class HFlowContainer;
+class GitCloneView;
 class LineEdit;
 class LinkButton;
 class MarginContainer;
+class NewProjectView;
 class OptionButton;
 class PanelContainer;
+class ProjectDetailSidebar;
 class ProjectDialog;
 class ProjectList;
-class QuickSettingsDialog;
+class ProjectTemplatesView;
 class RichTextLabel;
-class TabContainer;
+class TagManagerDialog;
+class Tween;
 class VBoxContainer;
 
 class ProjectManager : public Control {
@@ -57,21 +35,13 @@ class ProjectManager : public Control {
 
 	static ProjectManager *singleton;
 
-	// Utility data.
-
 	static Ref<Texture2D> _file_dialog_get_icon(const String &p_path);
 	static Ref<Texture2D> _file_dialog_get_thumbnail(const String &p_path);
 
-	HashMap<String, Ref<Texture2D>> icon_type_cache;
-
-	void _build_icon_type_cache(Ref<Theme> p_theme);
-
 	// Main layout.
-
 	Ref<Theme> theme;
-
 	void _update_size_limits();
-	void _update_theme(bool p_skip_creation = false);
+	void _update_theme();
 	void _titlebar_resized();
 
 	MarginContainer *root_container = nullptr;
@@ -84,12 +54,17 @@ class ProjectManager : public Control {
 	Control *right_menu_spacer = nullptr;
 	Control *right_spacer = nullptr;
 	Button *title_bar_logo = nullptr;
+	PanelContainer *toggles_pill_panel = nullptr;
 	HBoxContainer *main_view_toggles = nullptr;
-	Button *quick_settings_button = nullptr;
+	ColorRect *tab_indicator = nullptr;
+	Ref<Tween> tab_indicator_tween;
+	OptionButton *language_switcher = nullptr;
 
 	enum MainViewTab {
 		MAIN_VIEW_PROJECTS,
-		MAIN_VIEW_ASSETLIB,
+		MAIN_VIEW_TEMPLATES,
+		MAIN_VIEW_NEW_PROJECT,
+		MAIN_VIEW_GIT_CLONE,
 		MAIN_VIEW_MAX
 	};
 
@@ -105,79 +80,75 @@ class ProjectManager : public Control {
 	void _select_main_view(int p_id);
 
 	VBoxContainer *local_projects_vb = nullptr;
-	EditorAssetLibrary *asset_library = nullptr;
-
+	ProjectTemplatesView *templates_view = nullptr;
+	NewProjectView *new_project_view = nullptr;
+	GitCloneView *git_clone_view = nullptr;
 	EditorAbout *about_dialog = nullptr;
-
-	void _show_about();
-	void _open_asset_library_confirmed();
-
 	AcceptDialog *error_dialog = nullptr;
-
-	void _show_error(const String &p_message, const Size2 &p_min_size = Size2());
-	void _dim_window();
-
-	// Quick settings.
-
-	QuickSettingsDialog *quick_settings_dialog = nullptr;
-
-	void _show_quick_settings();
-	void _restart_confirmed();
-
-	// Footer.
-
 	LinkButton *version_btn = nullptr;
 
+	void _show_about();
+	void _on_template_selected(int p_index);
+	void _show_error(const String &p_message, const Size2 &p_min_size = Size2());
+	void _dim_window();
 	void _version_button_pressed();
 
-	// Project list.
-
+	// Project list & filters.
 	VBoxContainer *empty_list_placeholder = nullptr;
+	RichTextLabel *empty_list_message = nullptr;
 	Button *empty_list_create_project = nullptr;
 	Button *empty_list_import_project = nullptr;
-	Button *empty_list_open_assetlib = nullptr;
-	Label *empty_list_online_warning = nullptr;
-
+	Button *empty_list_open_templates = nullptr;
+	VBoxContainer *no_results_placeholder = nullptr;
+	Label *no_results_label = nullptr;
+	Button *clear_filters_btn = nullptr;
 	void _update_list_placeholder();
+	void _clear_filters();
 
 	ProjectList *project_list = nullptr;
+	ProjectDetailSidebar *detail_sidebar = nullptr;
 	bool initialized = false;
 
 	LineEdit *search_box = nullptr;
 	Label *loading_label = nullptr;
+	Label *sort_label = nullptr;
 	OptionButton *filter_option = nullptr;
 	PanelContainer *project_list_panel = nullptr;
 
+	Ref<ButtonGroup> quick_filter_group;
+	Vector<Button *> quick_filter_buttons;
+	Button *remove_missing_bar_btn = nullptr;
+	Label *project_count_label = nullptr;
+
 	Button *create_btn = nullptr;
 	Button *import_btn = nullptr;
+	Button *git_clone_btn = nullptr;
 	Button *scan_btn = nullptr;
-	Button *open_btn = nullptr;
-	Button *run_btn = nullptr;
-	Button *rename_btn = nullptr;
-	Button *manage_tags_btn = nullptr;
-	Button *erase_btn = nullptr;
-	Button *erase_missing_btn = nullptr;
+
+	Label *footer_status_label = nullptr;
+	bool has_dotnet_cli = false;
+	bool has_git_cli = false;
 
 	EditorFileDialog *scan_dir = nullptr;
-
 	ConfirmationDialog *erase_ask = nullptr;
 	Label *erase_ask_label = nullptr;
-	// Comment out for now until we have a better warning system to
-	// ensure users delete their project only.
-	//CheckBox *delete_project_contents = nullptr;
+	Label *erase_ask_note = nullptr;
 	ConfirmationDialog *erase_missing_ask = nullptr;
 	ConfirmationDialog *multi_open_ask = nullptr;
 	ConfirmationDialog *multi_run_ask = nullptr;
 
 	ProjectDialog *project_dialog = nullptr;
+	TagManagerDialog *tag_manager_dialog = nullptr;
+
+	ConfirmationDialog *ask_update_settings = nullptr;
+
+	bool _is_any_modal_open() const;
 
 	void _scan_projects();
 	void _run_project();
 	void _run_project_confirm();
 	void _open_selected_projects();
 	void _open_selected_projects_ask();
-
-	void _install_project(const String &p_zip_path, const String &p_title);
 	void _import_project();
 	void _new_project();
 	void _rename_project();
@@ -185,51 +156,27 @@ class ProjectManager : public Control {
 	void _erase_missing_projects();
 	void _erase_project_confirm();
 	void _erase_missing_projects_confirm();
-	void _update_project_buttons();
+	void _open_in_file_manager();
+	void _manage_project_tags();
+	void _show_git_clone_dialog();
+	void _on_git_project_cloned(const String &p_dest_path);
 
+	void _update_project_buttons();
 	void _on_project_created(const String &dir);
 	void _on_projects_updated();
-
 	void _on_order_option_changed(int p_idx);
+	void _on_quick_filter_pressed(int p_filter_id);
 	void _on_search_term_changed(const String &p_term);
 	void _on_search_term_submitted(const String &p_text);
+	void _update_project_count_label();
 
-	// Project tag management.
-
-	HashSet<String> tag_set;
-	PackedStringArray current_project_tags;
-	PackedStringArray forbidden_tag_characters{ "/", "\\", "-" };
-
-	ConfirmationDialog *tag_manage_dialog = nullptr;
-	HFlowContainer *project_tags = nullptr;
-	HFlowContainer *all_tags = nullptr;
-	Label *tag_edit_error = nullptr;
-
-	Button *create_tag_btn = nullptr;
-	ConfirmationDialog *create_tag_dialog = nullptr;
-	LineEdit *new_tag_name = nullptr;
-	Label *tag_error = nullptr;
-
-	void _manage_project_tags();
-	void _add_project_tag(const String &p_tag);
-	void _delete_project_tag(const String &p_tag);
-	void _apply_project_tags();
-	void _set_new_tag_name(const String p_name);
-	void _create_new_tag();
-
-	// Project converter/migration tool.
-
-	ConfirmationDialog *ask_full_convert_dialog = nullptr;
-	ConfirmationDialog *ask_update_settings = nullptr;
-	Button *full_convert_button = nullptr;
-
-	void _full_convert_button_pressed();
-	void _perform_full_project_conversion();
-
-	// Input and I/O.
+	void _apply_pmdot_styles();
+	void _on_language_selected(int p_idx);
+	void _update_translations();
+	void _update_tab_indicator(bool p_animate = true);
+	void _detect_dev_tools();
 
 	virtual void shortcut_input(const Ref<InputEvent> &p_ev) override;
-
 	void _files_dropped(PackedStringArray p_files);
 
 protected:
@@ -238,13 +185,8 @@ protected:
 public:
 	static ProjectManager *get_singleton() { return singleton; }
 
-	// Project list.
-
 	bool is_initialized() const { return initialized; }
 	LineEdit *get_search_box();
-
-	// Project tag management.
-
 	void add_new_tag(const String &p_tag);
 
 	ProjectManager();

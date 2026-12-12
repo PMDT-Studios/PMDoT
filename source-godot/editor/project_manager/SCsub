@@ -3,3 +3,6 @@
 Import("env")
 
 env.add_source_files(env.editor_sources, "*.cpp")
+env.add_source_files(env.editor_sources, "theme/*.cpp")
+env.add_source_files(env.editor_sources, "ui/*.cpp")
+env.add_source_files(env.editor_sources, "dialogs/*.cpp")

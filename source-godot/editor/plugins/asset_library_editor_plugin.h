@@ -154,8 +154,6 @@ class EditorAssetLibraryItemDownload : public MarginContainer {
 
 	int asset_id = 0;
 
-	bool external_install;
-
 	EditorAssetInstaller *asset_installer = nullptr;
 
 	void _close();
@@ -164,10 +162,8 @@ class EditorAssetLibraryItemDownload : public MarginContainer {
 
 protected:
 	void _notification(int p_what);
-	static void _bind_methods();
 
 public:
-	void set_external_install(bool p_enable) { external_install = p_enable; }
 	int get_asset_id() { return asset_id; }
 	void configure(const String &p_title, int p_asset_id, const Ref<Texture2D> &p_preview, const String &p_download_url, const String &p_sha256_hash);
 
@@ -218,7 +214,6 @@ class EditorAssetLibrary : public PanelContainer {
 
 	HTTPRequest *request = nullptr;
 
-	bool templates_only = false;
 	bool initial_loading = true;
 	bool loading_blocked = false;
 
@@ -314,8 +309,6 @@ class EditorAssetLibrary : public PanelContainer {
 	void _repository_changed(int p_repository_id);
 	void _support_toggled(int p_support);
 
-	void _install_external_asset(String p_zip_path, String p_title);
-
 	int asset_items_column_width = 0;
 
 	void _update_asset_items_columns();
@@ -324,14 +317,11 @@ class EditorAssetLibrary : public PanelContainer {
 	friend class EditorAssetLibraryItem;
 
 protected:
-	static void _bind_methods();
 	void _notification(int p_what);
 	virtual void shortcut_input(const Ref<InputEvent> &p_event) override;
 
 public:
-	void disable_community_support();
-
-	EditorAssetLibrary(bool p_templates_only = false);
+	EditorAssetLibrary();
 };
 
 class AssetLibraryEditorPlugin : public EditorPlugin {

@@ -526,11 +526,6 @@ bool EditorAssetLibraryItemDownload::can_install() const {
 void EditorAssetLibraryItemDownload::install() {
 	String file = download->get_download_file();
 
-	if (external_install) {
-		emit_signal(SNAME("install_asset"), file, title->get_text());
-		return;
-	}
-
 	asset_installer->set_asset_name(title->get_text());
 	asset_installer->open_asset(file, true);
 }
@@ -549,10 +544,6 @@ void EditorAssetLibraryItemDownload::_make_request() {
 		progress->set_indeterminate(true);
 		set_process(true);
 	}
-}
-
-void EditorAssetLibraryItemDownload::_bind_methods() {
-	ADD_SIGNAL(MethodInfo("install_asset", PropertyInfo(Variant::STRING, "zip_path"), PropertyInfo(Variant::STRING, "name")));
 }
 
 EditorAssetLibraryItemDownload::EditorAssetLibraryItemDownload() {
@@ -623,8 +614,6 @@ EditorAssetLibraryItemDownload::EditorAssetLibraryItemDownload() {
 	asset_installer->connect(SceneStringName(confirmed), callable_mp(this, &EditorAssetLibraryItemDownload::_close));
 
 	prev_status = -1;
-
-	external_install = false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -738,11 +727,6 @@ void EditorAssetLibrary::_install_asset() {
 	EditorAssetLibraryItemDownload *download = memnew(EditorAssetLibraryItemDownload);
 	downloads_hb->add_child(download);
 	download->configure(description->get_title(), description->get_asset_id(), description->get_preview_icon(), description->get_download_url(), description->get_sha256());
-
-	if (templates_only) {
-		download->set_external_install(true);
-		download->connect("install_asset", callable_mp(this, &EditorAssetLibrary::_install_external_asset));
-	}
 }
 
 const char *EditorAssetLibrary::sort_key[SORT_MAX] = {
@@ -1037,11 +1021,7 @@ void EditorAssetLibrary::_repository_changed(int p_repository_id) {
 	support->set_disabled(true);
 
 	host = repository->get_item_metadata(p_repository_id);
-	if (templates_only) {
-		_api_request("configure", REQUESTING_CONFIG, "?type=project");
-	} else {
-		_api_request("configure", REQUESTING_CONFIG);
-	}
+	_api_request("configure", REQUESTING_CONFIG);
 }
 
 void EditorAssetLibrary::_support_toggled(int p_support) {
@@ -1054,13 +1034,7 @@ void EditorAssetLibrary::_rerun_search(int p_ignore) {
 }
 
 void EditorAssetLibrary::_search(int p_page) {
-	String args;
-
-	if (templates_only) {
-		args += "?type=project&";
-	} else {
-		args += "?";
-	}
+	String args = "?";
 	args += String() + "sort=" + sort_key[sort->get_selected()];
 
 	// We use the "branch" version, i.e. major.minor, as patch releases should be compatible
@@ -1513,10 +1487,6 @@ EditorAssetLibraryItemDownload *EditorAssetLibrary::_get_asset_in_progress(int p
 	return nullptr;
 }
 
-void EditorAssetLibrary::_install_external_asset(String p_zip_path, String p_title) {
-	emit_signal(SNAME("install_asset"), p_zip_path, p_title);
-}
-
 void EditorAssetLibrary::_update_asset_items_columns() {
 	int new_columns = get_size().x / (450.0 * EDSCALE);
 	new_columns = MAX(1, new_columns);
@@ -1569,17 +1539,8 @@ void EditorAssetLibrary::_force_online_mode() {
 	EditorSettings::get_singleton()->save();
 }
 
-void EditorAssetLibrary::disable_community_support() {
-	support->get_popup()->set_item_checked(SUPPORT_COMMUNITY, false);
-}
-
-void EditorAssetLibrary::_bind_methods() {
-	ADD_SIGNAL(MethodInfo("install_asset", PropertyInfo(Variant::STRING, "zip_path"), PropertyInfo(Variant::STRING, "name")));
-}
-
-EditorAssetLibrary::EditorAssetLibrary(bool p_templates_only) {
+EditorAssetLibrary::EditorAssetLibrary() {
 	requesting = REQUESTING_NONE;
-	templates_only = p_templates_only;
 	loading_blocked = ((int)EDITOR_GET("network/connection/network_mode") == EditorSettings::NETWORK_OFFLINE);
 
 	VBoxContainer *library_main = memnew(VBoxContainer);
@@ -1591,11 +1552,7 @@ EditorAssetLibrary::EditorAssetLibrary(bool p_templates_only) {
 	library_main->add_theme_constant_override("separation", 10 * EDSCALE);
 
 	filter = memnew(LineEdit);
-	if (templates_only) {
-		filter->set_placeholder(TTR("Search Templates, Projects, and Demos"));
-	} else {
-		filter->set_placeholder(TTR("Search Assets (Excluding Templates, Projects, and Demos)"));
-	}
+	filter->set_placeholder(TTR("Search Assets (Excluding Templates, Projects, and Demos)"));
 	filter->set_clear_button_enabled(true);
 	search_hb->add_child(filter);
 	filter->set_h_size_flags(Control::SIZE_EXPAND_FILL);
@@ -1609,9 +1566,7 @@ EditorAssetLibrary::EditorAssetLibrary(bool p_templates_only) {
 	filter_debounce_timer->connect("timeout", callable_mp(this, &EditorAssetLibrary::_filter_debounce_timer_timeout));
 	search_hb->add_child(filter_debounce_timer);
 
-	if (!p_templates_only) {
-		search_hb->add_child(memnew(VSeparator));
-	}
+	search_hb->add_child(memnew(VSeparator));
 
 	Button *open_asset = memnew(Button);
 	open_asset->set_text(TTR("Import..."));
@@ -1622,11 +1577,6 @@ EditorAssetLibrary::EditorAssetLibrary(bool p_templates_only) {
 	plugins->set_text(TTR("Plugins..."));
 	search_hb->add_child(plugins);
 	plugins->connect(SceneStringName(pressed), callable_mp(this, &EditorAssetLibrary::_manage_plugins));
-
-	if (p_templates_only) {
-		open_asset->hide();
-		plugins->hide();
-	}
 
 	HBoxContainer *search_hb2 = memnew(HBoxContainer);
 	library_main->add_child(search_hb2);
