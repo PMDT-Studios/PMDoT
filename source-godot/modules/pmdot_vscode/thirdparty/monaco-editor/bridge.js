@@ -376,10 +376,44 @@
 
     hydrateSvgIcons();
 
+    monaco.editor.defineTheme("pmdot-dark", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "788296", fontStyle: "italic" },
+        { token: "keyword", foreground: "C4B5FD" },
+        { token: "string", foreground: "F59E0B" },
+        { token: "number", foreground: "34D399" },
+        { token: "type", foreground: "38BDF8" }
+      ],
+      colors: {
+        "editor.background": "#07080B",
+        "editor.foreground": "#F9FAFB",
+        "editor.lineHighlightBackground": "#101218",
+        "editor.selectionBackground": "#8B5CF645",
+        "editor.inactiveSelectionBackground": "#8B5CF628",
+        "editorCursor.foreground": "#8B5CF6",
+        "editorLineNumber.foreground": "#788296",
+        "editorLineNumber.activeForeground": "#F9FAFB",
+        "editorIndentGuide.background1": "#1F2330",
+        "editorIndentGuide.activeBackground1": "#2E3446",
+        "editorWidget.background": "#141720",
+        "editorWidget.border": "#1F2330",
+        "editorSuggestWidget.background": "#141720",
+        "editorSuggestWidget.border": "#1F2330",
+        "editorSuggestWidget.selectedBackground": "#151422",
+        "scrollbarSlider.background": "#2E344666",
+        "scrollbarSlider.hoverBackground": "#8B5CF688"
+      }
+    });
+
     const editor = monaco.editor.create(document.getElementById("monaco-root"), {
       value: "// Select or create a file in the Explorer (Ctrl+P: Quick Open, Ctrl+Shift+P: Commands)\n",
       language: "csharp",
-      theme: "vs-dark",
+      theme: "pmdot-dark",
+      fontFamily: "'JetBrains Mono', Consolas, 'Courier New', monospace",
+      fontSize: 13,
+      lineHeight: 20,
       automaticLayout: true,
       minimap: { enabled: true },
       cursorSmoothCaretAnimation: "on",
