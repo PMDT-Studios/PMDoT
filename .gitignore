@@ -20,3 +20,6 @@ __pycache__/
 *.gen.cpp
 bin/
 source-godot/bin/
+
+tools/pmdot-build/pmdot-build
+tools/pmdot-build/pmdot-build.exe
