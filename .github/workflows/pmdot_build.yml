@@ -20,10 +20,13 @@ jobs:
           sudo apt-get update
 
       - name: Installing dependencies
-        # Everything from godot doc
+        # Godot Linux dependencies + fast LLVM/mold/sccache toolchain (SPEC-BUILD-001)
         run: |
           sudo apt-get install -y \
           build-essential \
+          clang \
+          mold \
+          sccache \
           scons \
           pkg-config \
           libx11-dev \
@@ -48,13 +51,13 @@ jobs:
           path: |
             .pmdot_cache
             source-godot/bin
-            .scons_cache
-            .sconsign*.dblite
-          key: pmdot-cache-${{ github.sha }}
-          restore-keys: pmdot-cache
-        
+          key: pmdot-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            pmdot-cache-${{ runner.os }}-
+            pmdot-cache-
+
       - name: Build PMDoT
-        run: python3 pmdot.py build
+        run: python3 pmdot.py build --ci
 
   notify:
     needs: run-build

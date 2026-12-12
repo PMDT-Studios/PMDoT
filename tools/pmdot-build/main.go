@@ -310,12 +310,46 @@ func configureSccache(cacheDir string) ([]string, string, bool) {
 	return env, sccachePath, true
 }
 
+func isTerminal(f *os.File) bool {
+	if os.Getenv("CI") != "" || os.Getenv("GITHUB_ACTIONS") != "" {
+		return false
+	}
+	fi, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return (fi.Mode() & os.ModeCharDevice) != 0
+}
+
+func acquireBuildLock(cacheDir string) (func(), error) {
+	_ = os.MkdirAll(cacheDir, 0o755)
+	lockPath := filepath.Join(cacheDir, "build.lock")
+	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		// Check if lock is stale (> 4 hours old) or report active build PID.
+		if info, sErr := os.Stat(lockPath); sErr == nil && time.Since(info.ModTime()) > 4*time.Hour {
+			_ = os.Remove(lockPath)
+			f, err = os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		}
+		if err != nil {
+			pidBytes, _ := os.ReadFile(lockPath)
+			return nil, fmt.Errorf("another pmdot build is already running (%s). Remove %s if stale",
+				strings.TrimSpace(string(pidBytes)), lockPath)
+		}
+	}
+	_, _ = fmt.Fprintf(f, "pid=%d started=%s\n", os.Getpid(), time.Now().Format(time.RFC3339))
+	_ = f.Close()
+	return func() { _ = os.Remove(lockPath) }, nil
+}
+
 func runSConsCompact(cmd *exec.Cmd, verbose bool) error {
 	if verbose {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		return cmd.Run()
 	}
+
+	tty := isTerminal(os.Stdout)
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -358,27 +392,51 @@ func runSConsCompact(cmd *exec.Cmd, verbose bool) error {
 		switch {
 		case strings.HasPrefix(line, "Compiling "):
 			compiled++
-			if time.Since(lastPrint) >= 1500*time.Millisecond {
-				target := strings.TrimSuffix(strings.TrimPrefix(line, "Compiling "), " ...")
-				fmt.Printf("\r[pmdot-build] %d compiled | %d linked | %d gen | %s\x1b[K",
+			target := strings.TrimSuffix(strings.TrimPrefix(line, "Compiling "), " ...")
+			if tty {
+				if time.Since(lastPrint) >= 1200*time.Millisecond {
+					fmt.Printf("\r[pmdot-build] %d compiled | %d linked | %d gen | %s\x1b[K",
+						compiled, linked, generated, target)
+					lastPrint = time.Now()
+				}
+			} else if compiled%25 == 0 || time.Since(lastPrint) >= 10*time.Second {
+				// Non-TTY / CI: always terminate with \n so GitHub Actions streams progress live.
+				fmt.Printf("[pmdot-build] %d compiled | %d linked | %d gen | %s\n",
 					compiled, linked, generated, target)
 				lastPrint = time.Now()
 			}
 		case strings.HasPrefix(line, "Linking "):
 			linked++
 			target := strings.TrimSuffix(strings.TrimPrefix(line, "Linking "), " ...")
-			fmt.Printf("\r[pmdot-build] %d compiled | %d linked | %d gen | %s\x1b[K\n",
-				compiled, linked, generated, target)
+			if tty {
+				fmt.Printf("\r[pmdot-build] %d compiled | %d linked | %d gen | %s\x1b[K\n",
+					compiled, linked, generated, target)
+			} else {
+				fmt.Printf("[pmdot-build] %d compiled | %d linked | %d gen | %s\n",
+					compiled, linked, generated, target)
+			}
 			lastPrint = time.Now()
 		case strings.HasPrefix(line, "Generating ") || strings.HasPrefix(line, "Creating "):
 			generated++
 		case strings.HasPrefix(line, "scons: ") || strings.HasPrefix(line, "Using ") || strings.HasPrefix(line, "Building for "):
-			fmt.Printf("\r[pmdot-build] %s\x1b[K\n", line)
+			if tty {
+				fmt.Printf("\r[pmdot-build] %s\x1b[K\n", line)
+			} else {
+				fmt.Printf("[pmdot-build] %s\n", line)
+			}
 		case strings.Contains(line, "error ") || strings.Contains(line, "error:") || strings.Contains(line, "warning:") || strings.Contains(line, "Error "):
-			fmt.Printf("\r%s\x1b[K\n", line)
+			if tty {
+				fmt.Printf("\r%s\x1b[K\n", line)
+			} else {
+				fmt.Println(line)
+			}
 		}
 	}
-	fmt.Printf("\r[pmdot-build] Summary: %d compiled, %d linked, %d generated\x1b[K\n", compiled, linked, generated)
+	if tty {
+		fmt.Printf("\r[pmdot-build] Summary: %d compiled, %d linked, %d generated\x1b[K\n", compiled, linked, generated)
+	} else {
+		fmt.Printf("[pmdot-build] Summary: %d compiled, %d linked, %d generated\n", compiled, linked, generated)
+	}
 
 	wg.Wait()
 	runErr := cmd.Wait()
@@ -494,6 +552,13 @@ func main() {
 
 	fmt.Printf("[pmdot-build] Scan: %dms | Changed: %s\n", scanElapsed.Milliseconds(), strings.Join(changedNames, ", "))
 
+	releaseLock, lockErr := acquireBuildLock(cacheDir)
+	if lockErr != nil {
+		fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: %v\n", lockErr)
+		os.Exit(1)
+	}
+	defer releaseLock()
+
 	buildEnv, sccachePath, sccacheActive := configureSccache(cacheDir)
 	if sccacheActive {
 		fmt.Println("[pmdot-build] Cache: sccache active (direct mode, 30G)")
@@ -505,7 +570,7 @@ func main() {
 		fmt.Sprintf("-j%d", runtime.NumCPU()),
 	}
 	if scu {
-		args = append(args, "scu_build=yes")
+		args = append(args, "scu_build=yes", "scu_limit=8")
 	}
 	args = append(args, extraSconsArgs...)
 
