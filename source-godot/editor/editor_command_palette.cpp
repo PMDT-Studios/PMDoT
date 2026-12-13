@@ -35,6 +35,8 @@
 #include "editor/editor_string_names.h"
 #include "editor/gui/editor_toaster.h"
 #include "editor/themes/editor_scale.h"
+#include "editor/themes/pmdot_theme_tokens.h"
+#include "scene/resources/style_box_flat.h"
 #include "scene/gui/control.h"
 #include "scene/gui/margin_container.h"
 #include "scene/gui/tree.h"
@@ -166,6 +168,15 @@ void EditorCommandPalette::_notification(int p_what) {
 
 		case NOTIFICATION_THEME_CHANGED: {
 			command_search_box->set_right_icon(get_editor_theme_icon(SNAME("Search")));
+
+			Ref<StyleBoxFlat> palette_panel;
+			palette_panel.instantiate();
+			palette_panel->set_bg_color(PMDoTThemeTokens::bg_card());
+			palette_panel->set_border_width_all(1);
+			palette_panel->set_border_color(PMDoTThemeTokens::primary_purple());
+			palette_panel->set_corner_radius_all(Math::round(8 * EDSCALE));
+			palette_panel->set_content_margin_all(Math::round(12 * EDSCALE));
+			add_theme_style_override(SceneStringName(panel), palette_panel);
 		} break;
 
 		case EditorSettings::NOTIFICATION_EDITOR_SETTINGS_CHANGED: {
@@ -212,7 +223,7 @@ void EditorCommandPalette::open_popup() {
 	if (was_showed) {
 		popup(prev_rect);
 	} else {
-		popup_centered_clamped(Size2(600, 440) * EDSCALE, 0.8f);
+		popup_centered_clamped(Size2(640, 460) * EDSCALE, 0.8f);
 	}
 
 	command_search_box->clear();
@@ -348,7 +359,8 @@ EditorCommandPalette::EditorCommandPalette() {
 	add_child(vbc);
 
 	command_search_box = memnew(LineEdit);
-	command_search_box->set_placeholder(TTR("Filter Commands"));
+	command_search_box->set_placeholder(TTR("Search commands...  [Ctrl+Shift+P]"));
+	command_search_box->set_custom_minimum_size(Size2(0, 34 * EDSCALE));
 	command_search_box->connect(SceneStringName(gui_input), callable_mp(this, &EditorCommandPalette::_sbox_input));
 	command_search_box->connect(SceneStringName(text_changed), callable_mp(this, &EditorCommandPalette::_update_command_search));
 	command_search_box->set_v_size_flags(Control::SIZE_EXPAND_FILL);
