@@ -69,6 +69,8 @@ var segments = []SegmentDef{
 	{"pmdot_aseprite", filepath.Join("modules", "pmdot_aseprite"), "modules/pmdot_aseprite", "PMDoT Aseprite Module", "", 2},
 	{"pmdot_reactui", filepath.Join("modules", "pmdot_reactui"), "modules/pmdot_reactui", "PMDoT ReactUI Module", "", 2},
 	{"pmdot_vscode", filepath.Join("modules", "pmdot_vscode"), "modules/pmdot_vscode", "PMDoT VS Code (Monaco) IDE Module", "", 2},
+	{"pmdot_workbench", filepath.Join("modules", "pmdot_workbench"), "modules/pmdot_workbench", "PMDoT Workbenches & Game QA Module", "", 2},
+	{"pmdot_devtools", filepath.Join("modules", "pmdot_devtools"), "modules/pmdot_devtools", "PMDoT Visual DevTools Module", "", 2},
 	{"godot_editor", "editor", "editor", "Editor UI", "", 3},
 	{"godot_main", "main", "main", "Main Entry Point", "", 3},
 }
