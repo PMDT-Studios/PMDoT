@@ -63,7 +63,6 @@ PMCenteredButton::PMCenteredButton(const String &p_text) :
 		Button(p_text) {
 	set_focus_mode(FOCUS_NONE);
 	add_theme_constant_override("h_separation", Math::round(8 * EDSCALE));
-	connect("minimum_size_changed", callable_mp(this, &PMCenteredButton::_update_centering));
 }
 
 namespace PMThemeTokens {

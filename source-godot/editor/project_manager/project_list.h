@@ -255,6 +255,7 @@ private:
 
 protected:
 	void _notification(int p_what);
+	virtual void gui_input(const Ref<InputEvent> &p_ev) override;
 	static void _bind_methods();
 
 public:
