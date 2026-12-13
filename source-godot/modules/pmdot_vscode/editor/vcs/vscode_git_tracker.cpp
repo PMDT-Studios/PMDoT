@@ -146,13 +146,23 @@ Vector<VSCodeGitTracker::GutterHunk> VSCodeGitTracker::parse_unified_diff_hunks(
 		int start = comma_idx >= 0 ? new_range.substr(0, comma_idx).to_int() : new_range.to_int();
 		int count = comma_idx >= 0 ? new_range.substr(comma_idx + 1).to_int() : 1;
 
+		int minus_idx = line.find(" -");
+		int old_count = 1;
+		if (minus_idx >= 0 && minus_idx < plus_idx) {
+			String old_range = line.substr(minus_idx + 2, plus_idx - (minus_idx + 2)).strip_edges();
+			int old_comma = old_range.find(",");
+			if (old_comma >= 0) {
+				old_count = old_range.substr(old_comma + 1).to_int();
+			}
+		}
+
 		GutterHunk hunk;
 		hunk.start_line = MAX(1, start);
 		if (count == 0) {
 			hunk.type = CHANGE_DELETED;
 			hunk.end_line = hunk.start_line;
 		} else {
-			hunk.type = line.contains("-0,0") ? CHANGE_ADDED : CHANGE_MODIFIED;
+			hunk.type = (old_count == 0) ? CHANGE_ADDED : CHANGE_MODIFIED;
 			hunk.end_line = hunk.start_line + count - 1;
 		}
 		result.push_back(hunk);
@@ -250,6 +260,7 @@ void VSCodeGitTracker::stage_file(const String &p_rel_path) {
 		}
 		List<String> args;
 		args.push_back("add");
+		args.push_back("--");
 		args.push_back(rel_path);
 		_run_git_in_dir(root, args);
 		if (!*token) {
@@ -339,11 +350,15 @@ void VSCodeGitTracker::commit_changes(const String &p_message) {
 }
 
 void VSCodeGitTracker::open_file_diff(const String &p_rel_path) {
-	if (!backend || !backend->is_ready()) {
+	if (!backend || !backend->is_ready() || p_rel_path.is_empty()) {
+		return;
+	}
+	String clean_rel = p_rel_path.replace("\\", "/").strip_edges();
+	if (clean_rel.is_absolute_path() || clean_rel.begins_with("/") || clean_rel.begins_with("..") || clean_rel.contains("/../") || clean_rel.ends_with("/..")) {
 		return;
 	}
 	String root = _get_project_root();
-	String rel_path = p_rel_path;
+	String rel_path = clean_rel;
 	String language = VSCodeBridge::detect_language_id(p_rel_path);
 	std::shared_ptr<std::atomic<bool>> token = alive_token;
 	VSCodeAsync::run_async([this, root, rel_path, language, token]() {

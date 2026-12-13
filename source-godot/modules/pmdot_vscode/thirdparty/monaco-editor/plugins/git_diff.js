@@ -47,9 +47,14 @@
         closeBtn.addEventListener("click", IDE.closeDiffView);
       }
     }
+    const prevModel = diffEditor.getModel();
     const origModel = monaco.editor.createModel(params.original || "", params.language || "plaintext");
     const modModel = monaco.editor.createModel(params.modified || "", params.language || "plaintext");
     diffEditor.setModel({ original: origModel, modified: modModel });
+    if (prevModel) {
+      if (prevModel.original && !prevModel.original.isDisposed()) prevModel.original.dispose();
+      if (prevModel.modified && !prevModel.modified.isDisposed()) prevModel.modified.dispose();
+    }
     diffEditor.layout();
   }
 

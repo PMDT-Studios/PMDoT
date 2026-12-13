@@ -10,7 +10,7 @@
 
 namespace TestVSCodeIDE {
 
-TEST_CASE("[Modules][PMDoTVSCode] Language detection") {
+TEST_CASE("[PMDoT][VSCode] Language detection") {
 	CHECK(VSCodeBridge::detect_language_id("res://scripts/Player.cs") == "csharp");
 	CHECK(VSCodeBridge::detect_language_id("res://src/engine.cpp") == "cpp");
 	CHECK(VSCodeBridge::detect_language_id("res://src/engine.h") == "cpp");
@@ -18,7 +18,7 @@ TEST_CASE("[Modules][PMDoTVSCode] Language detection") {
 	CHECK(VSCodeBridge::detect_language_id("res://README.md") == "markdown");
 }
 
-TEST_CASE("[Modules][PMDoTVSCode] DAP breakpoint toggle") {
+TEST_CASE("[PMDoT][VSCode] DAP breakpoint toggle") {
 	VSCodeDAPClient dap;
 	dap.toggle_breakpoint("res://scripts/Player.cs", 42);
 	CHECK(dap.get_breakpoints("res://scripts/Player.cs").size() == 1);
@@ -28,7 +28,7 @@ TEST_CASE("[Modules][PMDoTVSCode] DAP breakpoint toggle") {
 	CHECK(dap.get_breakpoints("res://scripts/Player.cs").is_empty());
 }
 
-TEST_CASE("[Modules][PMDoTVSCode] Git unified diff hunk parsing") {
+TEST_CASE("[PMDoT][VSCode] Git unified diff hunk parsing") {
 	String diff = "@@ -10,0 +11,3 @@\n+line1\n+line2\n+line3\n@@ -20,2 +23,0 @@\n";
 	Vector<VSCodeGitTracker::GutterHunk> hunks = VSCodeGitTracker::parse_unified_diff_hunks(diff);
 	CHECK(hunks.size() == 2);

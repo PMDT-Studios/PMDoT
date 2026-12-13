@@ -83,6 +83,16 @@
     }
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+  state.escapeHtml = escapeHtml;
+
   function renderTabs() {
     const bar = document.getElementById("tab-bar");
     if (!bar) return;
@@ -90,13 +100,14 @@
     state.openTabs.forEach((tab, path) => {
       const el = document.createElement("div");
       el.className = "editor-tab" + (path === state.currentPath ? " active" : "");
-      const fileName = path.split("/").pop();
+      const fileName = escapeHtml(path.split("/").pop());
+      const safePath = escapeHtml(path);
       const icon = state.getFileIcon ? state.getFileIcon(tab.language) : "";
-      el.innerHTML = `${icon}<span>${fileName}${tab.dirty ? " *" : ""}</span><span class="tab-close" data-close="${path}">${ICONS.close || "x"}</span>`;
+      el.innerHTML = `${icon}<span>${fileName}${tab.dirty ? " *" : ""}</span><span class="tab-close" data-close="${safePath}">${ICONS.close || "x"}</span>`;
       el.addEventListener("click", (e) => {
         const closeTarget = e.target.closest("[data-close]");
         if (closeTarget) {
-          closeTab(closeTarget.dataset.close);
+          closeTab(path);
         } else {
           switchTab(path);
         }
@@ -114,7 +125,7 @@
     }
     const parts = state.currentPath.replace("res://", "").split("/").filter(Boolean);
     bc.innerHTML = parts
-      .map((p) => `<span>${p}</span>`)
+      .map((p) => `<span>${escapeHtml(p)}</span>`)
       .join(`<span class="crumb-sep">${ICONS.chevronRight || "/"}</span>`);
   }
 
@@ -155,7 +166,7 @@
       const el = document.createElement("div");
       el.className = "tree-item";
       const icon = sym.kind === "class" ? ICONS.symbolClass : ICONS.symbolMethod;
-      el.innerHTML = `${icon || ""}<span>${sym.name}</span>`;
+      el.innerHTML = `${icon || ""}<span>${escapeHtml(sym.name)}</span>`;
       el.addEventListener("click", () => {
         state.editor.revealLineInCenter(sym.line);
         state.editor.setPosition({ lineNumber: sym.line, column: 1 });
@@ -199,7 +210,10 @@
       if (next) {
         switchTab(next);
       } else if (state.editor) {
-        state.editor.setModel(monaco.editor.createModel("", "plaintext"));
+        if (!state.emptyModel || state.emptyModel.isDisposed()) {
+          state.emptyModel = monaco.editor.createModel("", "plaintext");
+        }
+        state.editor.setModel(state.emptyModel);
         renderBreadcrumbs();
         updateOutline();
       }
@@ -215,7 +229,7 @@
       item.className = "tree-item" + (f.path === state.currentPath ? " active" : "");
       item.title = f.path;
       const icon = state.getFileIcon ? state.getFileIcon(f.language) : "";
-      item.innerHTML = `${icon}<span>${f.name}</span>`;
+      item.innerHTML = `${icon}<span>${escapeHtml(f.name)}</span>`;
       item.addEventListener("click", () => {
         if (state.openTabs.has(f.path)) {
           switchTab(f.path);
@@ -227,13 +241,17 @@
     });
   }
 
+  let searchDebounceTimer = null;
   function renderSearchView(container, matches) {
     if (!container) return;
     if (!document.getElementById("search-box")) {
       container.innerHTML = `<input id="search-box" class="sidebar-input" type="text" placeholder="Search in project files..." /><div id="search-results"></div>`;
       const input = document.getElementById("search-box");
       input.addEventListener("input", () => {
-        postToGodot("search_files_req", { query: input.value });
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+          postToGodot("search_files_req", { query: input.value });
+        }, 200);
       });
       input.focus();
     }
@@ -243,7 +261,7 @@
     matches.forEach((m) => {
       const el = document.createElement("div");
       el.className = "tree-item";
-      el.innerHTML = `<span style="color:#4ec9b0;font-weight:700;">L${m.line}</span><span>${m.name}: ${m.preview}</span>`;
+      el.innerHTML = `<span style="color:#4ec9b0;font-weight:700;">L${Number(m.line) || 0}</span><span>${escapeHtml(m.name)}: ${escapeHtml(m.preview)}</span>`;
       el.addEventListener("click", () => postToGodot("open_file_req", { path: m.path }));
       resDiv.appendChild(el);
     });

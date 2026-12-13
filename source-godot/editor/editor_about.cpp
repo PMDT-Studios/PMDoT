@@ -220,7 +220,7 @@ EditorAbout::EditorAbout() {
 	Label *about_text = memnew(Label);
 	about_text->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
 	about_text->set_text(
-			String("PMDoT Engine — Desktop & Pixel Art Engine by PMDT Studios\n") +
+			String::utf8("PMDoT Engine — Desktop & Pixel Art Engine by PMDT Studios\n") +
 			String::utf8("© PMDT Studios. Based on Godot Engine (MIT) — © 2007-present Juan Linietsky, Ariel Manzur & contributors.\n"));
 	version_info_vbc->add_child(about_text);
 

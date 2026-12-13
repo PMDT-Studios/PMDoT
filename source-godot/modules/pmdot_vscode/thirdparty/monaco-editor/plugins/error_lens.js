@@ -8,20 +8,25 @@
     const model = editor.getModel();
     if (!model) return;
 
-    const markers = (diagnostics || []).map((d) => ({
-      startLineNumber: d.line,
-      startColumn: d.column || 1,
-      endLineNumber: d.line,
-      endColumn: model.getLineMaxColumn(d.line),
-      message: d.message,
-      severity: d.severity || monaco.MarkerSeverity.Error
-    }));
+    const maxLines = Math.max(1, model.getLineCount());
+    const markers = (diagnostics || []).map((d) => {
+      const line = Math.min(Math.max(1, Number(d.line) || 1), maxLines);
+      return {
+        startLineNumber: line,
+        startColumn: d.column || 1,
+        endLineNumber: line,
+        endColumn: model.getLineMaxColumn(line),
+        message: d.message,
+        severity: d.severity || monaco.MarkerSeverity.Error
+      };
+    });
     monaco.editor.setModelMarkers(model, "pmdot-diagnostics", markers);
 
     const newDecos = (diagnostics || []).map((d) => {
+      const line = Math.min(Math.max(1, Number(d.line) || 1), maxLines);
       const isErr = d.severity === 8;
       return {
-        range: new monaco.Range(d.line, 1, d.line, 1),
+        range: new monaco.Range(line, 1, line, 1),
         options: {
           isWholeLine: true,
           className: isErr ? "pmdot-lens-error-line" : "pmdot-lens-warn-line",

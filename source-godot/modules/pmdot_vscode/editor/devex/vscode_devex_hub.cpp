@@ -67,8 +67,10 @@ void VSCodeDevExHub::clear_logs() {
 }
 
 void VSCodeDevExHub::open_external_url(const String &p_url) {
-	if (!p_url.is_empty()) {
-		OS::get_singleton()->shell_open(p_url);
+	String trimmed = p_url.strip_edges();
+	String lower = trimmed.to_lower();
+	if (lower.begins_with("https://") || lower.begins_with("http://")) {
+		OS::get_singleton()->shell_open(trimmed);
 	}
 }
 

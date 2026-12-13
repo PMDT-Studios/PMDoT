@@ -149,13 +149,15 @@ void VSCodeEditorDock::prewarm() {
 }
 
 void VSCodeEditorDock::set_ide_visible(bool p_visible) {
+	const bool was_visible = is_visible();
 	set_visible(p_visible);
 	set_process(p_visible && is_visible_in_tree());
 	if (p_visible) {
 		_ensure_backend_initialized();
 		callable_mp(this, &VSCodeEditorDock::_sync_bounds).call_deferred();
 	}
-	if (backend) {
+	// Avoid redundant backend->set_visible() (double TrySuspend/Resume) when set_visible() already fired NOTIFICATION_VISIBILITY_CHANGED.
+	if (backend && was_visible == p_visible) {
 		backend->set_visible(p_visible);
 	}
 }
@@ -186,6 +188,7 @@ VSCodeEditorDock::~VSCodeEditorDock() {
 	bridge.detach();
 	git_tracker.detach();
 	devex_hub.detach();
+	test_runner.detach();
 	if (backend) {
 		backend->shutdown();
 		memdelete(backend);
@@ -195,9 +198,11 @@ VSCodeEditorDock::~VSCodeEditorDock() {
 
 PMDoTVSCodeEditorPlugin::PMDoTVSCodeEditorPlugin() {
 	VSCodeLSPManager::register_editor_settings();
-	dock = memnew(VSCodeEditorDock);
-	dock->hide();
-	EditorNode::get_singleton()->get_main_screen_control()->add_child(dock);
+	if (EditorNode::get_singleton() && EditorNode::get_singleton()->get_main_screen_control()) {
+		dock = memnew(VSCodeEditorDock);
+		dock->hide();
+		EditorNode::get_singleton()->get_main_screen_control()->add_child(dock);
+	}
 }
 
 PMDoTVSCodeEditorPlugin::~PMDoTVSCodeEditorPlugin() {
