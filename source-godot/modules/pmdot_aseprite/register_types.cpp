@@ -12,14 +12,14 @@
 
 void initialize_pmdot_aseprite_module(ModuleInitializationLevel p_level) {
 	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-		GDREGISTER_CLASS(PMDoTPixelPipeline);
-		GDREGISTER_CLASS(PMDoTPixelArtPresets);
+		PMREGISTER_CLASS(PMDoTPixelPipeline);
+		PMREGISTER_CLASS(PMDoTPixelArtPresets);
 	}
 
 #ifdef TOOLS_ENABLED
 	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
-		GDREGISTER_CLASS(EditorAsepriteWorkspace);
-		GDREGISTER_CLASS(AsepriteEditorPlugin);
+		PMREGISTER_INTERNAL_CLASS(EditorAsepriteWorkspace);
+		PMREGISTER_INTERNAL_CLASS(AsepriteEditorPlugin);
 		EditorPlugins::add_by_type<AsepriteEditorPlugin>();
 	}
 #endif

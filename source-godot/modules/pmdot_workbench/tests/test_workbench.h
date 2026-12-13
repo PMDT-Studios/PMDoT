@@ -7,6 +7,7 @@
 #include "core/string/string_name.h"
 #include "../editor/game_workbench.h"
 #include "../editor/workbench_manager_plugin.h"
+#include "core/object/pm_register.h"
 
 namespace TestPMDoTWorkbench {
 
@@ -91,6 +92,23 @@ TEST_CASE("[PMDoT][Workbench] Adaptive 2D/3D scene classification and preset sca
 		CHECK(d_empty.show_reveal_2d == false);
 		CHECK(d_empty.show_reveal_3d == false);
 	}
+}
+
+TEST_CASE("[PMDoT][Registry] PMREGISTER compile-time hashing and internal isolation") {
+	constexpr uint32_t h_ct = ::pmdot::fnv1a_32("PMDoTWorkbenchPlugin");
+	const uint32_t h_rt = ::pmdot::fnv1a_32_rt("PMDoTWorkbenchPlugin");
+	CHECK(h_ct == h_rt);
+	CHECK(h_ct != 0u);
+
+	constexpr auto desc = ::pmdot::make_descriptor<PMDoTWorkbenchPlugin>("PMDoTWorkbenchPlugin", true, false);
+	CHECK(desc.name_hash == h_ct);
+	CHECK(desc.is_internal == true);
+	CHECK(desc.is_abstract == false);
+
+	CHECK(ClassDB::class_exists("PMDoTWorkbenchPlugin"));
+	CHECK(ClassDB::is_class_exposed("PMDoTWorkbenchPlugin") == false);
+	CHECK(ClassDB::class_exists("PMDoTGameWorkbenchPlugin"));
+	CHECK(ClassDB::is_class_exposed("PMDoTGameWorkbenchPlugin") == false);
 }
 
 } // namespace TestPMDoTWorkbench

@@ -12,11 +12,11 @@
 void initialize_pmdot_workbench_module(ModuleInitializationLevel p_level) {
 #ifdef TOOLS_ENABLED
 	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
-		GDREGISTER_CLASS(PMDoTLiveScenePreviewDock);
-		GDREGISTER_CLASS(PMDoTTelemetryChart);
-		GDREGISTER_CLASS(PMDoTGameWorkbench);
-		GDREGISTER_CLASS(PMDoTGameWorkbenchPlugin);
-		GDREGISTER_CLASS(PMDoTWorkbenchPlugin);
+		PMREGISTER_INTERNAL_CLASS(PMDoTLiveScenePreviewDock);
+		PMREGISTER_INTERNAL_CLASS(PMDoTTelemetryChart);
+		PMREGISTER_INTERNAL_CLASS(PMDoTGameWorkbench);
+		PMREGISTER_INTERNAL_CLASS(PMDoTGameWorkbenchPlugin);
+		PMREGISTER_INTERNAL_CLASS(PMDoTWorkbenchPlugin);
 
 		EditorPlugins::add_by_type<PMDoTGameWorkbenchPlugin>();
 		EditorPlugins::add_by_type<PMDoTWorkbenchPlugin>();

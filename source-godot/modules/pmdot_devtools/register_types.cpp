@@ -11,11 +11,11 @@
 void initialize_pmdot_devtools_module(ModuleInitializationLevel p_level) {
 #ifdef TOOLS_ENABLED
 	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
-		GDREGISTER_CLASS(PMDoTGitGraphCanvas);
-		GDREGISTER_CLASS(PMDoTGitGraphPanel);
-		GDREGISTER_CLASS(PMDoTSceneNodeGraphPanel);
-		GDREGISTER_CLASS(PMDoTCodeFlowchartPanel);
-		GDREGISTER_CLASS(PMDoTDevToolsPlugin);
+		PMREGISTER_INTERNAL_CLASS(PMDoTGitGraphCanvas);
+		PMREGISTER_INTERNAL_CLASS(PMDoTGitGraphPanel);
+		PMREGISTER_INTERNAL_CLASS(PMDoTSceneNodeGraphPanel);
+		PMREGISTER_INTERNAL_CLASS(PMDoTCodeFlowchartPanel);
+		PMREGISTER_INTERNAL_CLASS(PMDoTDevToolsPlugin);
 		EditorPlugins::add_by_type<PMDoTDevToolsPlugin>();
 	}
 #endif
