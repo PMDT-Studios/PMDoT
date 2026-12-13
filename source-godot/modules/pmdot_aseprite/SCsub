@@ -16,6 +16,11 @@ sources = [
     "pmdot_pixel_pipeline.cpp",
     "editor/aseprite_workspace.cpp",
     "editor/pixel_art_presets.cpp",
+    "editor/animation/pmdsprite_animation.cpp",
+    "editor/canvas/pmdsprite_canvas.cpp",
+    "editor/tools/pmdsprite_tools.cpp",
+    "editor/history/pmdsprite_history.cpp",
+    "editor/exporter/pmdsprite_exporter.cpp",
 ]
 
 env_pmdot.add_source_files(env.modules_sources, sources)
