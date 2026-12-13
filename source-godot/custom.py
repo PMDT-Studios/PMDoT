@@ -22,6 +22,10 @@ scu_limit = "8"
 # PMDoT native modules
 custom_modules = "modules/pmdot_aseprite,modules/pmdot_vscode"
 
+# Enable C# / .NET support automatically when dotnet SDK is available
+if shutil.which("dotnet"):
+    module_mono_enabled = "yes"
+
 # Toolchain & fast linker auto-detection (cross-platform safe)
 if sys.platform.startswith("linux"):
     if shutil.which("clang++"):
