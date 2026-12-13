@@ -40,3 +40,5 @@ source-godot/bin/
 
 tools/pmdot-build/pmdot-build
 tools/pmdot-build/pmdot-build.exe
+source-godot/modules/mono/glue/GodotSharp/*/obj/
+source-godot/modules/mono/glue/GodotSharp/*/bin/
