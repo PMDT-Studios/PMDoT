@@ -123,14 +123,14 @@ Ref<Texture2D> ProjectManager::_file_dialog_get_icon(const String &p_path) {
 		return Ref<Texture2D>();
 	}
 	if (p_path.get_extension().to_lower() == "godot") {
-		return singleton->theme->get_icon(SNAME("GodotMonochrome"), EditorStringName(EditorIcons));
+		return singleton->theme->get_icon(SNAME("PMDoTBrandMark"), EditorStringName(EditorIcons));
 	}
 	return singleton->theme->get_icon(SNAME("Object"), EditorStringName(EditorIcons));
 }
 
 Ref<Texture2D> ProjectManager::_file_dialog_get_thumbnail(const String &p_path) {
 	if (singleton && singleton->theme.is_valid() && p_path.get_extension().to_lower() == "godot") {
-		return singleton->theme->get_icon(SNAME("GodotFile"), EditorStringName(EditorIcons));
+		return singleton->theme->get_icon(SNAME("PMDoTLogo"), EditorStringName(EditorIcons));
 	}
 	return Ref<Texture2D>();
 }

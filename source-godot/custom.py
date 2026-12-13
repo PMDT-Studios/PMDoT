@@ -45,11 +45,8 @@ elif sys.platform == "win32":
         use_llvm = "yes"
 
 # Prune unused Godot native modules to slash clean & partial build times
-module_openxr_enabled = "no"
 module_webrtc_enabled = "no"
 module_websocket_enabled = "no"
-module_upnp_enabled = "no"
-module_mobile_vr_enabled = "no"
 module_theora_enabled = "no"
 module_vorbis_enabled = "no"
 module_dds_enabled = "no"
