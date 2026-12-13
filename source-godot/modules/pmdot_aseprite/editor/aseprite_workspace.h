@@ -40,6 +40,7 @@ private:
 	LineEdit *sprite_name_input = nullptr;
 	LineEdit *export_dir_input = nullptr;
 	Button *btn_browse_dir = nullptr;
+	Button *btn_open = nullptr;
 
 	SpinBox *canvas_w_spin = nullptr;
 	SpinBox *canvas_h_spin = nullptr;
@@ -98,6 +99,7 @@ private:
 
 #ifdef TOOLS_ENABLED
 	EditorFileDialog *export_file_dialog = nullptr;
+	EditorFileDialog *open_file_dialog = nullptr;
 #endif
 
 	struct WorkspaceUndoState {
@@ -138,6 +140,8 @@ protected:
 	void _on_export_pressed();
 	void _on_browse_dir_pressed();
 	void _on_export_dir_selected(const String &p_dir);
+	void _on_open_sprite_pressed();
+	void _on_open_sprite_selected(const String &p_path);
 	void _on_clear_pressed();
 	void _on_color_changed(const Color &p_color);
 	void _on_palette_color_clicked(const Color &p_color);
@@ -178,6 +182,7 @@ public:
 	~EditorAsepriteWorkspace();
 
 	void initialize_workspace(int p_width = 64, int p_height = 64);
+	bool load_sprite_file(const String &p_res_path);
 	void request_canvas_texture_update();
 	void update_canvas_texture();
 };

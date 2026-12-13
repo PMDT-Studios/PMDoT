@@ -1,9 +1,12 @@
 #include "aseprite_workspace.h"
 #include "pixel_art_presets.h"
 #include "modules/pmdot_aseprite/pmdot_pixel_pipeline.h"
+#include "core/config/project_settings.h"
 #include "core/input/input_event.h"
 #include "core/io/dir_access.h"
+#include "core/io/file_access.h"
 #include "core/io/image.h"
+#include "core/io/resource_loader.h"
 #include "core/object/class_db.h"
 #include "core/os/keyboard.h"
 #include "core/string/print_string.h"
@@ -21,8 +24,10 @@
 #include "scene/gui/separator.h"
 #include "scene/gui/spin_box.h"
 #include "scene/gui/texture_rect.h"
+#include "scene/main/viewport.h"
 #include "scene/resources/image_texture.h"
 #include "scene/resources/style_box_flat.h"
+#include "scene/resources/texture.h"
 #include "aseprite_icons.h"
 #include "pmdot_pixel_simd.h"
 
@@ -68,6 +73,12 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 	btn_browse_dir->set_text(" Browse... ");
 	toolbar->add_child(btn_browse_dir);
 	btn_browse_dir->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_on_browse_dir_pressed));
+
+	btn_open = memnew(Button);
+	btn_open->set_text(" Open PNG... ");
+	btn_open->set_tooltip_text("Open an existing PNG/WebP/BMP sprite from res:// [Ctrl+O]");
+	toolbar->add_child(btn_open);
+	btn_open->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_on_open_sprite_pressed));
 
 	toolbar->add_child(memnew(VSeparator));
 
@@ -133,7 +144,7 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 
 	btn_export = memnew(Button);
 	btn_export->set_text(" Export PNG ");
-	btn_export->set_tooltip_text("Export sprite to target directory [Ctrl+E]");
+	btn_export->set_tooltip_text("Export sprite to target directory [Ctrl+S / Ctrl+E]");
 #ifdef TOOLS_ENABLED
 	{
 		Ref<StyleBoxFlat> exp_normal;
@@ -400,6 +411,7 @@ EditorAsepriteWorkspace::~EditorAsepriteWorkspace() {}
 
 void EditorAsepriteWorkspace::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("initialize_workspace", "width", "height"), &EditorAsepriteWorkspace::initialize_workspace);
+	ClassDB::bind_method(D_METHOD("load_sprite_file", "res_path"), &EditorAsepriteWorkspace::load_sprite_file);
 	ClassDB::bind_method(D_METHOD("update_canvas_texture"), &EditorAsepriteWorkspace::update_canvas_texture);
 }
 
@@ -556,6 +568,113 @@ void EditorAsepriteWorkspace::initialize_workspace(int p_width, int p_height) {
 	if (canvas_size_label) {
 		canvas_size_label->set_text(vformat("Canvas: %dx%d", canvas_width, canvas_height));
 	}
+}
+
+bool EditorAsepriteWorkspace::load_sprite_file(const String &p_res_path) {
+	if (p_res_path.is_empty()) {
+		return false;
+	}
+
+	Ref<Image> loaded_img;
+	String disk_path = p_res_path;
+	if (ProjectSettings::get_singleton() && p_res_path.begins_with("res://")) {
+		disk_path = ProjectSettings::get_singleton()->globalize_path(p_res_path);
+	}
+	if (FileAccess::exists(disk_path)) {
+		loaded_img = Image::load_from_file(disk_path);
+	}
+	if (loaded_img.is_null() || loaded_img->is_empty()) {
+		Ref<Resource> res = ResourceLoader::load(p_res_path, "Texture2D");
+		Ref<Texture2D> tex = res;
+		if (tex.is_valid()) {
+			Ref<Image> tex_img = tex->get_image();
+			if (tex_img.is_valid()) {
+				loaded_img = tex_img->duplicate();
+			}
+		}
+	}
+
+	if (loaded_img.is_null() || loaded_img->is_empty()) {
+		if (status_label) {
+			status_label->set_text("Failed to load: " + p_res_path);
+		}
+		return false;
+	}
+
+	if (loaded_img->is_compressed()) {
+		loaded_img->decompress();
+	}
+	if (loaded_img->get_format() != Image::FORMAT_RGBA8) {
+		loaded_img->convert(Image::FORMAT_RGBA8);
+	}
+
+	if (is_animation) {
+		is_animation = false;
+		if (btn_play_animation) {
+			btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::PLAY));
+		}
+	}
+
+	if (!pages.is_empty()) {
+		_save_undo_state(true);
+	}
+
+	canvas_width = loaded_img->get_width();
+	canvas_height = loaded_img->get_height();
+
+	pages.clear();
+	pages.push_back(loaded_img);
+	current_page_index = 0;
+	canvas_image = pages[0];
+
+	if (sprite_name_input) {
+		sprite_name_input->set_text(p_res_path.get_file().get_basename());
+	}
+	if (export_dir_input) {
+		String base_dir = p_res_path.get_base_dir();
+		if (!base_dir.ends_with("/")) {
+			base_dir += "/";
+		}
+		export_dir_input->set_text(base_dir);
+	}
+
+	zoom_level = CLAMP(384.0f / MAX(canvas_width, canvas_height), 1.0f, 16.0f);
+	if (zoom_label) {
+		if (Math::is_equal_approx(zoom_level, Math::round(zoom_level))) {
+			zoom_label->set_text(vformat(" %.0fx ", zoom_level));
+		} else {
+			zoom_label->set_text(vformat(" %.1fx ", zoom_level));
+		}
+	}
+
+	if (canvas_w_spin) {
+		canvas_w_spin->set_value(canvas_width);
+	}
+	if (canvas_h_spin) {
+		canvas_h_spin->set_value(canvas_height);
+	}
+	if (canvas_size_label) {
+		canvas_size_label->set_text(vformat("Canvas: %dx%d", canvas_width, canvas_height));
+	}
+
+	if (!canvas_texture.is_valid()) {
+		canvas_texture = ImageTexture::create_from_image(canvas_image);
+	} else {
+		canvas_texture->set_image(canvas_image);
+	}
+	if (canvas_texture_rect) {
+		canvas_texture_rect->set_texture(canvas_texture);
+	}
+	canvas_texture_dirty = false;
+
+	_update_canvas_rect_size();
+	_update_pages_ui();
+	_update_process_mode();
+
+	if (status_label) {
+		status_label->set_text("Loaded: " + p_res_path);
+	}
+	return true;
 }
 
 void EditorAsepriteWorkspace::request_canvas_texture_update() {
@@ -717,6 +836,9 @@ void EditorAsepriteWorkspace::_redo() {
 }
 
 void EditorAsepriteWorkspace::unhandled_key_input(const Ref<InputEvent> &p_event) {
+	if (!is_visible_in_tree()) {
+		return;
+	}
 	Ref<InputEventKey> k = p_event;
 	if (k.is_valid() && k->is_pressed() && !k->is_echo()) {
 		if (k->is_command_or_control_pressed()) {
@@ -726,9 +848,27 @@ void EditorAsepriteWorkspace::unhandled_key_input(const Ref<InputEvent> &p_event
 				} else {
 					_undo();
 				}
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
 				return;
 			} else if (k->get_keycode() == Key::Y) {
 				_redo();
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
+				return;
+			} else if (k->get_keycode() == Key::O) {
+				_on_open_sprite_pressed();
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
+				return;
+			} else if (k->get_keycode() == Key::S || k->get_keycode() == Key::E) {
+				_on_export_pressed();
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
 				return;
 			}
 		} else if (!k->is_alt_pressed()) {
@@ -1057,6 +1197,25 @@ void EditorAsepriteWorkspace::_on_export_dir_selected(const String &p_dir) {
 	}
 }
 
+void EditorAsepriteWorkspace::_on_open_sprite_pressed() {
+#ifdef TOOLS_ENABLED
+	if (!open_file_dialog) {
+		open_file_dialog = memnew(EditorFileDialog);
+		open_file_dialog->set_file_mode(EditorFileDialog::FILE_MODE_OPEN_FILE);
+		open_file_dialog->set_access(EditorFileDialog::ACCESS_RESOURCES);
+		open_file_dialog->add_filter("*.png, *.webp, *.bmp", "Sprite Images");
+		open_file_dialog->set_current_dir("res://");
+		open_file_dialog->connect("file_selected", callable_mp(this, &EditorAsepriteWorkspace::_on_open_sprite_selected));
+		add_child(open_file_dialog);
+	}
+	open_file_dialog->popup_file_dialog();
+#endif
+}
+
+void EditorAsepriteWorkspace::_on_open_sprite_selected(const String &p_path) {
+	load_sprite_file(p_path);
+}
+
 void EditorAsepriteWorkspace::_resize_canvas(int p_new_width, int p_new_height, bool p_scale) {
 	if (p_new_width <= 0 || p_new_height <= 0) return;
 	_save_undo_state(true);
@@ -1136,9 +1295,19 @@ void EditorAsepriteWorkspace::_on_export_pressed() {
 		if (status_label) status_label->set_text(vformat(" Exported (%d pages) to %s ", pages.size(), main_export_path));
 #ifdef TOOLS_ENABLED
 		if (EditorFileSystem::get_singleton()) {
-			EditorFileSystem::get_singleton()->scan();
+			EditorFileSystem::get_singleton()->update_file(main_export_path);
+			if (pages.size() > 1) {
+				for (int i = 0; i < pages.size(); ++i) {
+					if (pages[i].is_valid()) {
+						String page_path = dir_path + sname + vformat("_page_%d.png", i + 1);
+						EditorFileSystem::get_singleton()->update_file(page_path);
+					}
+				}
+			}
+			EditorFileSystem::get_singleton()->scan_changes();
 		}
 #endif
+		print_line(vformat("[HOT-RELOAD] Sprite exported and synced: %s", main_export_path));
 	} else {
 		if (status_label) status_label->set_text(vformat(" Failed to export PNG (Error: %d) ", (int)err));
 	}
