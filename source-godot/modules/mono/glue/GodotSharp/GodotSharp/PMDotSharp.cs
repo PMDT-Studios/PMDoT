@@ -18,15 +18,29 @@ namespace PMDoT
         public const uint AbiVersion = 0x00010000u;
 
         /// <summary>
-        /// Zero-allocation FNV-1a 32-bit hash matching C++20 `pmdot::fnv1a_32`.
+        /// Zero-allocation UTF-8 FNV-1a 32-bit hash matching C++20 `pmdot::fnv1a_32`.
         /// </summary>
         public static uint HashName(ReadOnlySpan<char> name)
         {
             uint hash = 2166136261u;
+            Span<byte> utf8Buf = stackalloc byte[4];
             for (int i = 0; i < name.Length; i++)
             {
-                hash ^= (byte)name[i];
-                hash *= 16777619u;
+                char c = name[i];
+                if (c < 0x80)
+                {
+                    hash ^= (byte)c;
+                    hash *= 16777619u;
+                }
+                else
+                {
+                    int written = System.Text.Encoding.UTF8.GetBytes(name.Slice(i, 1), utf8Buf);
+                    for (int b = 0; b < written; b++)
+                    {
+                        hash ^= utf8Buf[b];
+                        hash *= 16777619u;
+                    }
+                }
             }
             return hash;
         }

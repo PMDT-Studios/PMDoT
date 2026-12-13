@@ -2,24 +2,29 @@
 
 Import('env')
 
-env_pmdot = env.Clone()
-
-# Set up compiler optimizations and SIMD flags
-if env_pmdot.get('is_msvc', False) or env_pmdot.get('MSVC_VERSION', None):
-    env_pmdot.Append(CCFLAGS=['/O2', '/arch:AVX2'])
-else:
-    env_pmdot.Append(CCFLAGS=['-O3', '-mavx2', '-msse4.1'])
-
 import os
 
-# Optional Rust core staticlib (when built via `cargo build --release` in tools/pmdot-rust-core)
+env_pmdot = env.Clone()
+
+# Optimization flags WITHOUT global /arch:AVX2 or -mavx2 so PMDoTSIMDCaps runtime
+# CPUID dispatch stays safe on non-AVX2 x86_64 CPUs and compiles cleanly on ARM64.
+# Per-function __attribute__((target("avx2"))) / MSVC intrinsics handle SIMD paths.
+if env_pmdot.get('is_msvc', False) or env_pmdot.get('MSVC_VERSION', None):
+    env_pmdot.Append(CCFLAGS=['/O2'])
+else:
+    env_pmdot.Append(CCFLAGS=['-O3'])
+
+# Optional Rust core staticlib (built automatically by tools/pmdot-build when cargo is available)
 _rust_inc = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "include"))
 _rust_lib_win = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "pmdot_rust_core.lib"))
 _rust_lib_unix = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "libpmdot_rust_core.a"))
 if os.path.isfile(_rust_lib_win) or os.path.isfile(_rust_lib_unix):
     env_pmdot.Prepend(CPPPATH=[_rust_inc])
     env_pmdot.Append(CPPDEFINES=["PMDOT_RUST_CORE_ENABLED"])
-    env.Append(LIBS=[File(_rust_lib_win if os.path.isfile(_rust_lib_win) else _rust_lib_unix)])
+    _rust_lib = _rust_lib_win if os.path.isfile(_rust_lib_win) else _rust_lib_unix
+    env.AppendUnique(LIBS=[File(_rust_lib)])
+    if env["platform"] == "windows":
+        env.AppendUnique(LIBS=["ws2_32", "userenv", "bcrypt", "ntdll", "advapi32"])
 
 # Module source files
 sources = [

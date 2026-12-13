@@ -2,7 +2,26 @@
 
 #include "core/variant/variant.h"
 
+#ifdef PMDOT_RUST_CORE_ENABLED
+#include "pmdot_rust_core.h"
+#endif
+
 namespace {
+
+#ifdef PMDOT_RUST_CORE_ENABLED
+static uint64_t fnv1a_64_hash(const String &p_str) {
+	CharString utf8 = p_str.utf8();
+	const char *ptr = utf8.get_data();
+	uint64_t h = 14695981039346656037ULL;
+	if (ptr) {
+		for (int i = 0; i < utf8.length(); i++) {
+			h ^= static_cast<uint8_t>(ptr[i]);
+			h *= 1099511628211ULL;
+		}
+	}
+	return h == 0 ? 1ULL : h;
+}
+#endif
 
 struct ActiveLaneSlot {
 	String target_hash;
@@ -100,6 +119,83 @@ Vector<GitCommitLayoutRow> PMDoTGitLaneEngine::compute_lanes(const Vector<GitCom
 	}
 
 	rows.resize(p_commits.size());
+
+#ifdef PMDOT_RUST_CORE_ENABLED
+	bool has_octopus = false;
+	for (int r = 0; r < p_commits.size(); r++) {
+		if (p_commits[r].parents.size() > 2) {
+			has_octopus = true;
+			break;
+		}
+	}
+	if (!has_octopus) {
+		const size_t n = static_cast<size_t>(p_commits.size());
+		Vector<PMRustGitCommitIn> in_commits;
+		in_commits.resize(p_commits.size());
+		for (int r = 0; r < p_commits.size(); r++) {
+			const GitCommitRecord &c = p_commits[r];
+			PMRustGitCommitIn item = {};
+			item.hash = fnv1a_64_hash(c.hash);
+			item.parent_count = static_cast<uint8_t>(c.parents.size());
+			if (c.parents.size() >= 1 && !c.parents[0].is_empty()) {
+				item.parent0 = fnv1a_64_hash(c.parents[0]);
+			}
+			if (c.parents.size() >= 2 && !c.parents[1].is_empty()) {
+				item.parent1 = fnv1a_64_hash(c.parents[1]);
+			}
+			in_commits.write[r] = item;
+		}
+
+		Vector<PMRustGitRowOut> rust_rows;
+		rust_rows.resize(p_commits.size());
+		Vector<PMRustGitEdgeOut> rust_edges;
+		rust_edges.resize(p_commits.size() * 2 + 4);
+		Vector<int32_t> rust_pass;
+		rust_pass.resize(p_commits.size() * 32 + 32);
+
+		const size_t written = pmdot_rust_compute_git_layout(
+				in_commits.ptr(),
+				n,
+				static_cast<uint32_t>(LANE_COLOR_COUNT),
+				rust_rows.ptrw(),
+				rust_edges.ptrw(),
+				static_cast<size_t>(rust_edges.size()),
+				rust_pass.ptrw(),
+				static_cast<size_t>(rust_pass.size()));
+
+		if (written == n) {
+			for (int r = 0; r < p_commits.size(); r++) {
+				const PMRustGitRowOut &rr = rust_rows[r];
+				GitCommitLayoutRow row;
+				row.record = p_commits[r];
+				row.lane = static_cast<int>(rr.lane);
+				row.color_idx = static_cast<int>(rr.color_idx);
+				row.has_incoming_line = (rr.has_incoming_line != 0);
+				row.row_lane_count = static_cast<int>(rr.row_lane_count);
+
+				row.pass_through_lanes.resize(static_cast<int>(rr.pass_count));
+				for (uint32_t i = 0; i < rr.pass_count; i++) {
+					row.pass_through_lanes.write[i] = rust_pass[rr.pass_offset + i];
+				}
+				row.edges_to_parents.resize(static_cast<int>(rr.edge_count));
+				for (uint32_t i = 0; i < rr.edge_count; i++) {
+					const PMRustGitEdgeOut &re = rust_edges[rr.edge_offset + i];
+					GitLaneEdge edge;
+					edge.from_lane = static_cast<int>(re.from_lane);
+					edge.to_lane = static_cast<int>(re.to_lane);
+					edge.color_idx = static_cast<int>(re.color_idx);
+					edge.is_merge_parent = (re.is_merge_parent != 0);
+					row.edges_to_parents.write[i] = edge;
+				}
+				row.parsed_refs = parse_refs(row.record.refs);
+				row.parsed_subject = parse_conventional_subject(row.record.subject);
+				rows.write[r] = row;
+			}
+			return rows;
+		}
+	}
+#endif
+
 	Vector<ActiveLaneSlot> slots;
 	int next_color = 0;
 
@@ -174,6 +270,8 @@ Vector<GitCommitLayoutRow> PMDoTGitLaneEngine::compute_lanes(const Vector<GitCom
 		}
 
 		row.row_lane_count = MAX(1, max_lane_used);
+		row.parsed_refs = parse_refs(row.record.refs);
+		row.parsed_subject = parse_conventional_subject(row.record.subject);
 		rows.write[r] = row;
 	}
 

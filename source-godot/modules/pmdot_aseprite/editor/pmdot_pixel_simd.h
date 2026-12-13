@@ -29,9 +29,11 @@
 #if defined(__GNUC__) || defined(__clang__)
 #define PMDOT_TARGET_AVX2 __attribute__((target("avx2")))
 #define PMDOT_TARGET_SSE41 __attribute__((target("sse4.1,ssse3")))
+#define PMDOT_TARGET_SSSE3 __attribute__((target("ssse3")))
 #else
 #define PMDOT_TARGET_AVX2
 #define PMDOT_TARGET_SSE41
+#define PMDOT_TARGET_SSSE3
 #endif
 
 namespace PMDoTDetail {

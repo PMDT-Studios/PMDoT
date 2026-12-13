@@ -7,11 +7,13 @@
 #include "pmdot_pixel_pipeline.h"
 
 #include "core/object/class_db.h"
+#include "core/templates/hash_map.h"
 #include "core/templates/local_vector.h"
 #include "editor/pmdot_pixel_simd.h"
 
 #include <algorithm>
 #include <cstring>
+#include <limits>
 
 namespace {
 
@@ -48,7 +50,7 @@ PMDOT_TARGET_AVX2 size_t convert_bgra_to_rgba_avx2(
 	return i;
 }
 
-PMDOT_TARGET_SSE41 size_t convert_bgra_to_rgba_ssse3(
+PMDOT_TARGET_SSSE3 size_t convert_bgra_to_rgba_ssse3(
 		const uint8_t *p_bgra_pixels,
 		uint8_t *p_rgba_pixels,
 		size_t p_start_byte,
@@ -173,7 +175,7 @@ void PMDoTPixelPipeline::convert_bgra_to_rgba_simd(
 		const uint8_t *p_bgra_pixels,
 		uint8_t *p_rgba_pixels,
 		size_t p_pixel_count) {
-	if (!p_bgra_pixels || !p_rgba_pixels || p_pixel_count == 0) [[unlikely]] {
+	if (!p_bgra_pixels || !p_rgba_pixels || p_pixel_count == 0 || p_pixel_count > (std::numeric_limits<size_t>::max() / 4)) [[unlikely]] {
 		return;
 	}
 
@@ -205,7 +207,7 @@ void PMDoTPixelPipeline::convert_bgra_to_rgba_simd(
 void PMDoTPixelPipeline::premultiply_alpha_simd(
 		uint8_t *p_rgba_pixels,
 		size_t p_pixel_count) {
-	if (!p_rgba_pixels || p_pixel_count == 0) [[unlikely]] {
+	if (!p_rgba_pixels || p_pixel_count == 0 || p_pixel_count > (std::numeric_limits<size_t>::max() / 4)) [[unlikely]] {
 		return;
 	}
 
@@ -252,14 +254,18 @@ void PMDoTPixelPipeline::blit_pixel_rect_simd(
 		return;
 	}
 
-	const int start_x = std::max(0, p_dst_x);
-	const int start_y = std::max(0, p_dst_y);
-	const int end_x = std::min(p_dst_width, p_dst_x + p_src_width);
-	const int end_y = std::min(p_dst_height, p_dst_y + p_src_height);
+	const int64_t start_x64 = std::max<int64_t>(0, p_dst_x);
+	const int64_t start_y64 = std::max<int64_t>(0, p_dst_y);
+	const int64_t end_x64 = std::min<int64_t>(p_dst_width, static_cast<int64_t>(p_dst_x) + p_src_width);
+	const int64_t end_y64 = std::min<int64_t>(p_dst_height, static_cast<int64_t>(p_dst_y) + p_src_height);
 
-	if (start_x >= end_x || start_y >= end_y) [[unlikely]] {
+	if (start_x64 >= end_x64 || start_y64 >= end_y64) [[unlikely]] {
 		return;
 	}
+	const int start_x = static_cast<int>(start_x64);
+	const int start_y = static_cast<int>(start_y64);
+	const int end_x = static_cast<int>(end_x64);
+	const int end_y = static_cast<int>(end_y64);
 
 	const int copy_w = end_x - start_x;
 	for (int y = start_y; y < end_y; ++y) {
@@ -306,12 +312,26 @@ void PMDoTPixelPipeline::process_image_palette_swap(
 	}
 
 	uint32_t *pixels = reinterpret_cast<uint32_t *>(ptr);
-	for (size_t i = 0; i < pixel_count; ++i) {
-		const uint32_t px = pixels[i];
-		for (int p = 0; p < palette_size; ++p) {
-			if (px == old_packed[p]) {
-				pixels[i] = new_packed[p];
-				break;
+	if (palette_size <= 8) {
+		for (size_t i = 0; i < pixel_count; ++i) {
+			const uint32_t px = pixels[i];
+			for (int p = 0; p < palette_size; ++p) {
+				if (px == old_packed[p]) {
+					pixels[i] = new_packed[p];
+					break;
+				}
+			}
+		}
+	} else {
+		HashMap<uint32_t, uint32_t> swap_map;
+		swap_map.reserve(palette_size);
+		for (int p = palette_size - 1; p >= 0; --p) {
+			swap_map[old_packed[p]] = new_packed[p];
+		}
+		for (size_t i = 0; i < pixel_count; ++i) {
+			const uint32_t *mapped = swap_map.getptr(pixels[i]);
+			if (mapped) {
+				pixels[i] = *mapped;
 			}
 		}
 	}

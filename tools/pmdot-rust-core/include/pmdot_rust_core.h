@@ -32,6 +32,24 @@ typedef struct PMRustGitCommitIn {
 	uint8_t parent_count;
 } PMRustGitCommitIn;
 
+typedef struct PMRustGitEdgeOut {
+	uint32_t from_lane;
+	uint32_t to_lane;
+	uint32_t color_idx;
+	uint8_t is_merge_parent;
+} PMRustGitEdgeOut;
+
+typedef struct PMRustGitRowOut {
+	uint32_t lane;
+	uint32_t color_idx;
+	uint32_t row_lane_count;
+	uint32_t edge_offset;
+	uint32_t edge_count;
+	uint32_t pass_offset;
+	uint32_t pass_count;
+	uint8_t has_incoming_line;
+} PMRustGitRowOut;
+
 size_t pmdot_rust_parse_flowchart(
 		const uint8_t *p_src,
 		size_t p_src_len,
@@ -42,6 +60,16 @@ size_t pmdot_rust_assign_git_lanes(
 		const PMRustGitCommitIn *p_commits,
 		size_t p_count,
 		uint32_t *p_out_lanes);
+
+size_t pmdot_rust_compute_git_layout(
+		const PMRustGitCommitIn *p_commits,
+		size_t p_count,
+		uint32_t p_color_count,
+		PMRustGitRowOut *p_out_rows,
+		PMRustGitEdgeOut *p_out_edges,
+		size_t p_edges_cap,
+		int32_t *p_out_pass,
+		size_t p_pass_cap);
 
 void pmdot_rust_composite_rgba8(
 		uint8_t *p_dst,

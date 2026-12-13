@@ -13,6 +13,10 @@ _rust_lib_unix = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "
 if os.path.isfile(_rust_lib_win) or os.path.isfile(_rust_lib_unix):
     env_devtools.Prepend(CPPPATH=[_rust_inc])
     env_devtools.Append(CPPDEFINES=["PMDOT_RUST_CORE_ENABLED"])
+    _rust_lib = _rust_lib_win if os.path.isfile(_rust_lib_win) else _rust_lib_unix
+    env.AppendUnique(LIBS=[File(_rust_lib)])
+    if env["platform"] == "windows":
+        env.AppendUnique(LIBS=["ws2_32", "userenv", "bcrypt", "ntdll", "advapi32"])
 
 sources = [
     "register_types.cpp",

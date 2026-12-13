@@ -43,6 +43,8 @@ struct GitCommitLayoutRow {
 	Vector<int> pass_through_lanes; // Per-column color_idx (>= 0) or -1 if empty.
 	Vector<GitLaneEdge> edges_to_parents;
 	int row_lane_count = 1;
+	Vector<GitRefBadge> parsed_refs;
+	ConventionalCommitInfo parsed_subject;
 };
 
 class PMDoTGitLaneEngine {

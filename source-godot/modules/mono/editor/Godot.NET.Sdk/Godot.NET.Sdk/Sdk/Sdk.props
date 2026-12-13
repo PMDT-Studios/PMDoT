@@ -86,8 +86,8 @@
 
   <!-- Godot DefineConstants. -->
   <PropertyGroup>
-    <!-- Define constants to identify Godot builds. -->
-    <GodotDefineConstants>GODOT</GodotDefineConstants>
+    <!-- Define constants to identify Godot / PMDoT builds. -->
+    <GodotDefineConstants>GODOT;PMDOT</GodotDefineConstants>
 
     <!--
     Define constant to determine the target Godot platform. This includes the

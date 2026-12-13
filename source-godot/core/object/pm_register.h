@@ -41,52 +41,71 @@ struct PMClassDescriptor {
 	uint32_t name_hash = 0;
 	bool is_internal = false;
 	bool is_abstract = false;
+	bool is_virtual = false;
+	bool is_runtime = false;
 };
 
 template <typename T>
 concept PMRegisteredObject = std::derived_from<T, Object>;
 
 template <PMRegisteredObject T>
-consteval PMClassDescriptor make_descriptor(const char *p_name, bool p_internal, bool p_abstract) noexcept {
+consteval PMClassDescriptor make_descriptor(
+		const char *p_name,
+		bool p_internal,
+		bool p_abstract,
+		bool p_virtual = false,
+		bool p_runtime = false) noexcept {
 	return PMClassDescriptor{
 		p_name,
 		fnv1a_32(std::string_view(p_name)),
 		p_internal,
 		p_abstract,
+		p_virtual,
+		p_runtime,
 	};
 }
 
 } // namespace pmdot
 
-#define PMREGISTER_CLASS(m_class)                                                                        \
-	if (m_class::_class_is_enabled) {                                                                    \
-		[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, false); \
-		::ClassDB::register_class<m_class>();                                                            \
-	}
+#define PMREGISTER_CLASS(m_class)                                                                                           \
+	do {                                                                                                                    \
+		if (m_class::_class_is_enabled) {                                                                                   \
+			[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, false, false, false); \
+			::ClassDB::register_class<m_class>();                                                                           \
+		}                                                                                                                   \
+	} while (0)
 
-#define PMREGISTER_VIRTUAL_CLASS(m_class)                                                                \
-	if (m_class::_class_is_enabled) {                                                                    \
-		[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, false); \
-		::ClassDB::register_class<m_class>(true);                                                        \
-	}
+#define PMREGISTER_VIRTUAL_CLASS(m_class)                                                                                  \
+	do {                                                                                                                   \
+		if (m_class::_class_is_enabled) {                                                                                  \
+			[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, false, true, false); \
+			::ClassDB::register_class<m_class>(true);                                                                      \
+		}                                                                                                                  \
+	} while (0)
 
-#define PMREGISTER_ABSTRACT_CLASS(m_class)                                                              \
-	if (m_class::_class_is_enabled) {                                                                   \
-		[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, true); \
-		::ClassDB::register_abstract_class<m_class>();                                                  \
-	}
+#define PMREGISTER_ABSTRACT_CLASS(m_class)                                                                                 \
+	do {                                                                                                                   \
+		if (m_class::_class_is_enabled) {                                                                                  \
+			[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, true, false, false); \
+			::ClassDB::register_abstract_class<m_class>();                                                                 \
+		}                                                                                                                  \
+	} while (0)
 
-#define PMREGISTER_INTERNAL_CLASS(m_class)                                                              \
-	if (m_class::_class_is_enabled) {                                                                   \
-		[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, true, false); \
-		::ClassDB::register_internal_class<m_class>();                                                  \
-	}
+#define PMREGISTER_INTERNAL_CLASS(m_class)                                                                                 \
+	do {                                                                                                                   \
+		if (m_class::_class_is_enabled) {                                                                                  \
+			[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, true, false, false, false); \
+			::ClassDB::register_internal_class<m_class>();                                                                 \
+		}                                                                                                                  \
+	} while (0)
 
-#define PMREGISTER_RUNTIME_CLASS(m_class)                                                                \
-	if (m_class::_class_is_enabled) {                                                                    \
-		[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, false); \
-		::ClassDB::register_runtime_class<m_class>();                                                    \
-	}
+#define PMREGISTER_RUNTIME_CLASS(m_class)                                                                                  \
+	do {                                                                                                                   \
+		if (m_class::_class_is_enabled) {                                                                                  \
+			[[maybe_unused]] constexpr auto _pm_desc = ::pmdot::make_descriptor<m_class>(#m_class, false, false, false, true); \
+			::ClassDB::register_runtime_class<m_class>();                                                                  \
+		}                                                                                                                  \
+	} while (0)
 
 #define PMREGISTER_NATIVE_STRUCT(m_class, m_code) \
 	::ClassDB::register_native_struct(#m_class, m_code, sizeof(m_class))
