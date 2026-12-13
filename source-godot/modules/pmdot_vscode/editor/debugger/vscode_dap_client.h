@@ -7,7 +7,7 @@
 #include "core/templates/vector.h"
 #include "core/variant/array.h"
 #include "core/variant/dictionary.h"
-#include "platform/webview_backend.h"
+#include "../platform/webview_backend.h"
 
 class VSCodeDAPClient {
 private:
