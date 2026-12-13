@@ -6,7 +6,7 @@ Complete command reference for the **PMDoT Engine CLI** (`pmdot`). This document
 
 ## Overview
 
-The PMDoT CLI is a Python-based cross-platform tool that manages the entire lifecycle of the PMDoT Engine: from installing dependencies, building the engine, creating game projects, to launching the editor.
+The PMDoT CLI (`pmdot.py`) is a cross-platform management tool that orchestrates the entire lifecycle of the PMDoT Engine: installing dependencies, delegating segmented C++20 builds to the Go `tools/pmdot-build` orchestrator, benchmarking startup telemetry, creating game projects, and launching the editor.
 
 ### How to Use
 
@@ -99,57 +99,78 @@ pmdot doctor
 
 ### `build` (alias: `-b`)
 
-Builds the PMDoT Engine using the **incremental segmented build system**.
+Builds the PMDoT Engine (compiled under **C++20**) by delegating to the deterministic Go build orchestrator **`tools/pmdot-build`**.
 
 ```bash
-pmdot build                # Incremental build (default)
-pmdot build --force        # Force full rebuild, ignore cache
-pmdot build --only <segs>  # Rebuild specific segments only
+pmdot build                        # Incremental daily build (custom.py speed_trace /O2)
+pmdot build -- --profile=daily     # Explicit daily profile (speed_trace, no debug symbols)
+pmdot build -- --profile=dev       # Developer debug build (/Od / -O0, full debug symbols)
+pmdot build -- --profile=release   # Production release build (speed, full LTO, SCU)
+pmdot build --profile dev          # Alternative --profile <name> syntax
+pmdot build --force                # Force full rebuild, ignore manifest cache
 ```
 
-#### Incremental Build System
+#### Deterministic Go Build Orchestrator (`tools/pmdot-build`)
 
-Before invoking SCons, the CLI scans the source tree divided into **10 logical segments** and computes SHA256 hashes of all source files (`.cpp`, `.c`, `.h`, `.hpp`, `.py`, `.inc`). These hashes are compared against the cache stored in `.pmdot_cache/build_segments.json`.
+`pmdot build` auto-compiles `tools/pmdot-build/main.go` if missing/stale and runs parallel goroutine SHA-256 scanning across **14 logical segments** in 3 dependency layers (tracking `.cpp`, `.c`, `.h`, `.hpp`, `.py`, `.inc`, and `.glsl` files). Results are persisted in `.pmdot_cache/go_build_manifest.json` and `.pmdot_cache/pmdot_build_state.json`.
 
-**Build segments:**
+**Build segments (14):**
 
-| Segment | Directory | Description |
-|:---|:---|:---|
-| `godot_core` | `source-godot/core/` | Godot Engine Core |
-| `godot_scene` | `source-godot/scene/` | Scene System |
-| `godot_servers` | `source-godot/servers/` | Rendering, Physics, Audio Servers |
-| `godot_editor` | `source-godot/editor/` | Editor UI |
-| `godot_drivers` | `source-godot/drivers/` | GPU / Audio Drivers |
-| `godot_platform` | `source-godot/platform/` | Platform-Specific Code |
-| `godot_main` | `source-godot/main/` | Main Entry Point |
-| `godot_thirdparty` | `source-godot/thirdparty/` | Third-Party Libraries |
-| `godot_modules` | `source-godot/modules/` (excl. pmdot_*) | Godot Built-in Modules |
-| `pmdot_aseprite` | `source-godot/modules/pmdot_aseprite/` | PMDoT Aseprite Module |
+| Layer | Segment | Directory | Description |
+|:---|:---|:---|:---|
+| Layer 1 | `godot_core` | `source-godot/core/` | Godot Engine Core (incl. `PMDoTStartupTrace`) |
+| Layer 1 | `godot_thirdparty` | `source-godot/thirdparty/` | Third-Party Libraries |
+| Layer 1 | `godot_scene` | `source-godot/scene/` | Scene System |
+| Layer 1 | `godot_servers` | `source-godot/servers/` | Rendering, Physics, Audio Servers |
+| Layer 1 | `godot_drivers` | `source-godot/drivers/` | GPU / Audio Drivers |
+| Layer 1 | `godot_platform` | `source-godot/platform/` | Desktop Platform Code (`windows`, `linuxbsd`, `macos`) |
+| Layer 1 | `godot_modules` | `source-godot/modules/` (excl. `pmdot_*`) | Godot Built-in Modules |
+| Layer 2 | `pmdot_aseprite` | `source-godot/modules/pmdot_aseprite/` | PMDoT Aseprite & Runtime SIMD Module |
+| Layer 2 | `pmdot_reactui` | `source-godot/modules/pmdot_reactui/` | PMDoT ReactUI Module (Roadmap) |
+| Layer 2 | `pmdot_vscode` | `source-godot/modules/pmdot_vscode/` | PMDoT VS Code (Monaco) IDE Module |
+| Layer 2 | `pmdot_workbench` | `source-godot/modules/pmdot_workbench/` | PMDoT Workbenches & Game QA Module |
+| Layer 2 | `pmdot_devtools` | `source-godot/modules/pmdot_devtools/` | PMDoT Visual DevTools Module |
+| Layer 3 | `godot_editor` | `source-godot/editor/` | Editor UI & Branding |
+| Layer 3 | `godot_main` | `source-godot/main/` | Main Entry Point |
 
 **Behavior:**
-- If **no segments changed**: prints "Build is up to date" and exits immediately (no SCons invocation).
-- If **segments changed**: reports which ones, then invokes SCons for a full build. SCons internally handles per-file incremental compilation.
-- After **successful build**: updates the segment hash cache.
-- After **failed build**: does NOT update cache, so the next `pmdot build` will detect the same changes.
+- **No changes & matching profile:** skips SCons immediately and verifies `GodotSharp` .NET assemblies.
+- **Profile change or source delta:** invokes SCons with `custom.py` defaults + selected profile (`source-godot/profiles/<name>.py`).
+- **`sccache` Direct Mode:** auto-detects `sccache`, enables `SCCACHE_DIRECT=true` (`30G` cache in `.pmdot_cache/sccache`), and prints cache hit/miss stats.
+- **Auto `GodotSharp` Build:** automatically compiles C#/.NET `GodotSharp` assemblies after linking when missing.
+
+#### Build Profiles (`source-godot/profiles/`)
+
+| Profile | Optimization | Debug Symbols | LTO | SCU | Use Case |
+|:---|:---|:---|:---|:---|:---|
+| `daily` *(default)* | `speed_trace` (`/O2` / `-O2`) | `no` | `none` | `no` | Fast runtime + readable stack traces + fast incremental rebuilds |
+| `dev` | `none` (`/Od` / `-O0`) | `yes` | `none` | `no` | Unoptimized C++ step-debugging |
+| `release` | `speed` | `no` | `full` | `yes` | Maximum optimization production binary |
 
 #### Flags
 
 | Flag | Description |
 |:---|:---|
-| `--force` | Ignores the segment cache and forces SCons to run regardless of changes. |
-| `--only <segments>` | Comma-separated list of segments to check. Only these segments are evaluated for changes. |
+| `--profile <name>` / `--profile=<name>` | Selects build profile: `daily`, `dev`, or `release`. |
+| `--force` | Ignores the SHA-256 manifest cache and forces SCons to run. |
+| `--scu` / `--ci` | Enables SCU unity compilation (`scu_build=yes scu_limit=8`). |
+| `--scan-only` | Scans segments and prints changed status without invoking SCons. |
+| `--verbose` / `-v` | Prints full SCons compiler command lines. |
 
 #### Examples
 
 ```bash
-# Standard incremental build
+# Standard incremental daily build
 pmdot build
+
+# Developer debug build with symbols
+pmdot build -- --profile=dev
+
+# Production release build with LTO and SCU
+pmdot build -- --profile=release
 
 # Force full rebuild
 pmdot build --force
-
-# Only check and rebuild if pmdot_aseprite or godot_editor changed
-pmdot build --only pmdot_aseprite,godot_editor
 
 # Pass extra flags to SCons
 pmdot build vsprops=yes
@@ -166,9 +187,10 @@ pmdot clean
 ```
 
 **What it removes:**
-- `.sconsign.dblite` (SCons dependency database)
+- `.sconsign.dblite` / `.sconsign5.dblite` (SCons dependency database)
 - `.sconf_temp/` (SCons configuration cache)
-- `.pmdot_cache/build_segments.json` (PMDoT segment hash cache)
+- `.pmdot_cache/go_build_manifest.json` & `.pmdot_cache/pmdot_build_state.json` (Go build segment manifest and state)
+- `.pmdot_cache/sconsign/` (SConsign cache directory)
 
 > **Note:** This does NOT remove compiled `.obj` or `.lib` files. For a truly clean rebuild, run `pmdot clean` followed by `pmdot build --force`.
 
@@ -324,14 +346,15 @@ pmdot --project create help
 
 ---
 
-## Run Commands
+## Run & Benchmark Commands
 
 ### `run` (alias: `-r`)
 
-Launches the compiled PMDoT Engine editor.
+Launches the compiled PMDoT Engine editor (forwards extra CLI arguments).
 
 ```bash
 pmdot run
+pmdot run --path D:\MyGame
 ```
 
 **What it does:**
@@ -343,6 +366,24 @@ pmdot run
 3. Launches with `--editor` flag
 
 > **Note:** You must run `pmdot build` at least once before `pmdot run`.
+
+---
+
+### `bench` (alias: `-B`)
+
+Displays startup phase timings and memory footprint from the latest `startup_trace.json` telemetry file generated by `PMDoTStartupTrace`.
+
+```bash
+pmdot bench
+pmdot -B
+```
+
+**What it does:**
+1. Searches PMDoT/Godot user data log directories for the most recent `startup_trace.json`.
+2. Prints each recorded startup phase with delta duration (`ms`), cumulative elapsed time (`ms`), and RAM usage (`MB`).
+3. Highlights bottlenecks so startup regressions can be diagnosed immediately.
+
+> **Note:** Launch the editor at least once via `pmdot run` to generate `startup_trace.json`.
 
 ---
 
@@ -368,7 +409,7 @@ This occurs with MSVC toolset 14.44+ (Visual Studio 2022 17.14+). The fix (`_DIS
 
 ### Build says "up to date" but I changed a file
 
-The segment cache tracks `.cpp`, `.c`, `.h`, `.hpp`, `.py`, and `.inc` files. If you changed a different file type (e.g., `.gdshader`, `.xml`), use:
+The segment manifest tracks `.cpp`, `.c`, `.h`, `.hpp`, `.py`, `.inc`, and `.glsl` files. If you changed a different file type (e.g., `.gdshader`, `.xml`, `.svg`), use:
 ```bash
 pmdot build --force
 ```
@@ -385,9 +426,9 @@ pmdot install
 
 This is intentional. The scaffolding command will NOT overwrite an existing `project.godot`. Delete it manually first if you want to regenerate.
 
-### Segment hash scan is slow
+### Segment hash scan performance
 
-The first scan of `godot_thirdparty` can take a few seconds due to the large number of files. Subsequent scans are faster because the OS caches the file system metadata. If this is a concern, use `--only` to scan specific segments.
+`tools/pmdot-build` scans all 14 segments in parallel using Go goroutines and caches file modification timestamps + sizes alongside SHA-256 digests in `.pmdot_cache/go_build_manifest.json`. Use `--scan-only` to inspect detected segment changes without invoking SCons.
 
 ---
 
@@ -396,4 +437,6 @@ The first scan of `godot_thirdparty` can take a few seconds due to the large num
 | File | Location | Description |
 |:---|:---|:---|
 | `cache.json` | `.pmdot_cache/cache.json` | OS/Python environment info |
-| `build_segments.json` | `.pmdot_cache/build_segments.json` | SHA256 hashes for each build segment |
+| `go_build_manifest.json` | `.pmdot_cache/go_build_manifest.json` | Parallel SHA-256 file hashes for all 14 build segments |
+| `pmdot_build_state.json` | `.pmdot_cache/pmdot_build_state.json` | Last build profile, duration, `sccache` status, and Layer 1 hashes |
+| `sccache/` | `.pmdot_cache/sccache/` | Local compiler object cache (`SCCACHE_DIRECT=true`) |

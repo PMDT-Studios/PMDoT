@@ -5,6 +5,86 @@
 
 ---
 
+## 2026-12-12 · CHG-011 · C++20 Standard Upgrade & Runtime CPUID SIMD Dispatch · `COMPLETED`
+
+**Reason:** Upgrade the PMDoT C++ compilation baseline to C++20 and replace compile-time-only SIMD assumptions with runtime CPUID + OS XCR0 detection so AVX2, SSE4.1, and SSSE3 routines execute safely across all x86_64 desktop CPUs, while fixing RGBA8 palette swap behavior and adding SIMD regression coverage.
+
+**Execution Scope (by Subsystem):**
+
+| Subsystem | Status | Modification |
+|---|---|---|
+| Build Standard | ✅ | `source-godot/SConstruct`: Upgraded compiler flags to `/std:c++20` (`/Zc:__cplusplus`, `/Zc:char8_t-`) on MSVC and `-std=gnu++20` (`-fno-char8_t`) on GCC/Clang. |
+| Runtime CPUID Dispatch | ✅ | `source-godot/modules/pmdot_aseprite/editor/pmdot_pixel_simd.h` & `pmdot_pixel_pipeline.cpp`: Added `PMDoTSIMDCaps` runtime CPUID + XCR0 (`_xgetbv`) capability detection for AVX2, SSE4.1, SSSE3, and SSE2 with scalar fallback. |
+| Palette Swap Fix | ✅ | `pmdot_pixel_pipeline.cpp`: Fixed `process_image_palette_swap` RGBA8 color matching and channel handling. |
+| Validation | ✅ | `source-godot/modules/pmdot_aseprite/tests/test_pmdot_simd.h`: Added unit tests covering CPUID capability flags, indexed expansion, BGRA->RGBA swizzle, alpha premultiplication, and RGBA8 palette swap. |
+
+---
+
+## 2026-12-12 · CHG-010 · Native Visual DevTools Module (`pmdot_devtools`) · `COMPLETED`
+
+**Reason:** Provide native, zero-WebView C++ visual developer tools inside the editor Bottom Panel for multi-branch Git history inspection, live scene/signal/script topology visualization, and C#/C++ method control-flow analysis.
+
+**Execution Scope (by Subsystem):**
+
+| Subsystem | Status | Modification |
+|---|---|---|
+| Module & Build | ✅ | Added `source-godot/modules/pmdot_devtools/` (`PMDoTDevToolsPlugin`) and registered it in `source-godot/custom.py` and `tools/pmdot-build/main.go`. |
+| Git Graph | ✅ | `editor/git_graph_panel.cpp/.h` & `devtools_git_lanes.cpp/.h`: Implemented native topological multi-branch lane layout (`Git Graph` tab) with Conventional Commits composer (`feat`, `fix`, `refactor`, etc.). |
+| Scene Node Graph | ✅ | `editor/scene_node_graph_panel.cpp/.h`: Implemented interactive `GraphEdit` (`Nós da Cena` tab) rendering node hierarchy, attached scripts, and persistent signal connection edges. |
+| Code Flowchart | ✅ | `editor/code_flowchart_panel.cpp/.h` & `devtools_flowchart_parser.cpp/.h`: Implemented C#/C++ control-flow graph parser and interactive `GraphEdit` visualizer (`Fluxograma` tab) with jump-to-code support. |
+| Validation | ✅ | `source-godot/modules/pmdot_devtools/tests/test_devtools.h`: Added unit tests for Git lane topology and C#/C++ flowchart parsing. |
+
+---
+
+## 2026-12-12 · CHG-009 · Workbenches Architecture, Live 2D Preview & Game QA Tab (`pmdot_workbench`) · `COMPLETED`
+
+**Reason:** Reorganize the editor into four focused, keyboard-accessible Workbenches (`Cena`, `Code`, `Pixel`, `Game`) with adaptive 2D/3D visibility, dedicated dock layouts, cross-workbench `Live 2D` preview while coding, direct PNG open + hot-reload in Pixel, and a dedicated runtime QA workbench.
+
+**Execution Scope (by Subsystem):**
+
+| Subsystem | Status | Modification |
+|---|---|---|
+| Module & Build | ✅ | Added `source-godot/modules/pmdot_workbench/` (`PMDoTWorkbenchPlugin`) and registered it in `source-godot/custom.py` and `tools/pmdot-build/main.go`. |
+| Workbenches & Layouts | ✅ | `editor/workbench_manager_plugin.cpp/.h`: Implemented `Cena` (`Alt+1`) adaptive 2D/3D visibility, `Code` (`Alt+2`) full-width coding layout, `Pixel` (`Alt+3`) clean canvas layout, and `Game` (`Alt+4`) QA layout with per-workbench dock state persistence. |
+| Live 2D Preview | ✅ | `editor/live_scene_preview_dock.cpp/.h`: Added `Live 2D` dock slot for inspecting the active 2D scene alongside the `Code` workbench. |
+| Pixel PNG & Hot-Reload | ✅ | `pmdot_aseprite/editor/aseprite_workspace.cpp/.h`: Added `[Open PNG...]` to load existing PNG sprites and `[HOT-RELOAD]` sync on export to immediately reimport updated textures in active scenes. |
+| Game QA Workbench | ✅ | `editor/game_workbench.cpp/.h`: Added `PMDoTGameWorkbench` with Play/Pause/Stop controls, pixel art resolution preset simulator (`px128`–`px640`), and live runtime telemetry cards. |
+| Validation | ✅ | `source-godot/modules/pmdot_workbench/tests/test_workbench.h`: Added unit tests for workbench state transitions and preset metrics. |
+
+---
+
+## 2026-12-12 · CHG-008 · Official PMDT Studios Vector SVG Identity & Godot/AssetLib Purge · `COMPLETED`
+
+**Reason:** Establish an authentic, cohesive PMDT Studios visual identity across splash screens, window icons, and editor workbenches using pure geometric vector SVGs, while removing user-facing legacy Godot branding/URLs and disabling the upstream AssetLib plugin (preserving MIT copyright attribution).
+
+**Execution Scope (by Subsystem):**
+
+| Subsystem | Status | Modification |
+|---|---|---|
+| SVG Vector Pipeline | ✅ | `tools/branding/generate_branding.py`: Implemented Marching Squares + Ramer-Douglas-Peucker pure `<path>` SVG vectorization pipeline consuming `branding/source/Logo-PMDT.png` into `branding/generated/`. |
+| Official SVG Assets | ✅ | `source-godot/editor/icons/`: Integrated `PMDoT.svg`, `PMDoTLogo.svg`, `PMDoTBrandMark.svg`, and custom Workbench/DevTools vector icons. |
+| Splash & Windows ICO | ✅ | Configured `#07080B` zero-flash dark splash screen (`branding/generated/splash.png`) and multi-resolution Windows `.ico` (`16`–`256` px in `branding/generated/pmdot.ico`). |
+| Branding & AssetLib Purge | ✅ | Disabled `AssetLibraryEditorPlugin` in editor initialization and purged user-facing Godot branding/URLs (`godotengine.org`) while retaining required upstream MIT copyright attribution. |
+
+---
+
+## 2026-12-12 · CHG-007 · Startup Performance, Build Profiles, Shader Cache Fix & Async WebView2/Aseprite · `COMPLETED`
+
+**Reason:** Eliminate editor startup bottlenecks, slow daily rebuilds, Windows `MAX_PATH` shader cache failures, and UI thread stalls across `.NET` init, `pmdot_vscode` WebView2/Git I/O, and `pmdot_aseprite` undo/GPU uploads.
+
+**Execution Scope (by Subsystem):**
+
+| Subsystem | Status | Modification |
+|---|---|---|
+| Startup Telemetry | ✅ | `source-godot/core/os/pmdot_startup_trace.h/.cpp` & `pmdot.py`: Added `PMDoTStartupTrace` phase profiling (`startup_trace.json`) and `pmdot bench` (`-B`) CLI report. |
+| Go Build & Profiles | ✅ | `tools/pmdot-build/main.go`, `source-godot/custom.py`, `source-godot/profiles/{daily,dev,release}.py`: Replaced legacy build script with Go `pmdot-build` orchestrator (`sccache` direct mode, `--profile daily\|dev\|release` with `daily` `speed_trace` `/O2` default, and automatic `GodotSharp` `.NET` build). |
+| Shader Cache Fix | ✅ | Fixed Windows `MAX_PATH` `ShaderRD` cache path truncation and recursive cache directory creation failures. |
+| Non-Blocking .NET | ✅ | Made `.NET` / `mono` initialization non-blocking during editor startup. |
+| Async WebView2 & I/O | ✅ | `pmdot_vscode`: Switched `VSCodeEditorDock` to lazy WebView2 initialization on first visibility, wired `ICoreWebView2_3::TrySuspend()` / `Resume()` on tab hide/show in `webview_windows.cpp`, and moved Git/FS I/O onto `WorkerThreadPool` via `vscode_async_helper.h`. |
+| Aseprite Undo & Upload | ✅ | `pmdot_aseprite/editor/aseprite_workspace.cpp/.h`: Implemented 128 MiB Copy-On-Write (`MAX_UNDO_BYTES`, `MAX_UNDO_STEPS = 64`) delta undo and frame-coalesced GPU texture upload (`canvas_texture_dirty`). |
+
+---
+
 ## 2026-11-15 · CHG-006 · Embedded VS Code (Monaco) Script IDE · `COMPLETED`
 
 **Reason:** Replace legacy script editing with an embedded Monaco Editor IDE (`pmdot_vscode`) accelerated by native platform WebViews (WebView2 on Windows, POSIX WebKit fallback) with pre-warming (<16ms tab switch), LSP integration, DAP debugging, inline Error Lens diagnostics, 1Hz Performance CodeLens, and Git diff visualization.

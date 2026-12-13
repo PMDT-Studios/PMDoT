@@ -18,21 +18,23 @@ flowchart TD
 
     subgraph NativeModule["PMDoT Native C++ Module (pmdot_aseprite)"]
         Register["register_types.cpp (Module Init)"]
-        WorkspaceUI["EditorAsepriteWorkspace (UI Dock)"]
-        SIMDPipeline["PMDoTPixelPipeline (AVX2/SSE4.1)"]
+        WorkspaceUI["EditorAsepriteWorkspace (COW Undo + Coalesced Upload + Hot-Reload)"]
+        SIMDCaps["PMDoTSIMDCaps (Runtime CPUID + XCR0)"]
+        SIMDPipeline["PMDoTPixelPipeline (AVX2 / SSE4.1 / SSSE3 / Scalar)"]
         PresetManager["PMDoTPixelArtPresets"]
     end
 
     subgraph GodotCore["Godot Engine 4.3 Core & Editor"]
         ProjectSettings["ProjectSettings & DirAccess"]
         ImageTexture["Image & ImageTexture GPU Upload"]
-        EditorNode["Godot Main Editor Workspace"]
+        EditorNode["Godot Main Editor / Pixel Workbench"]
     end
 
     AsepriteSrc --> SIMDPipeline
     LAF --> WorkspaceUI
     Pixman --> SIMDPipeline
-    
+    SIMDCaps --> SIMDPipeline
+
     SIMDPipeline --> ImageTexture
     WorkspaceUI --> EditorNode
     PresetManager --> ProjectSettings
@@ -42,22 +44,29 @@ flowchart TD
 
 ## 2. Internal Components & Mechanics
 
-### A. Real-Time SIMD Pixel Pipeline (`PMDoTPixelPipeline`)
+### A. Runtime CPUID SIMD Dispatch (`PMDoTSIMDCaps` & `PMDoTPixelPipeline`)
 
-Pixel buffer management between Aseprite's internal data structures (Indexed 8-bit, BGRA8888) and Godot Engine's render format (RGBA8888) is processed via vectorized C++/Assembly SIMD routines:
+Pixel buffer conversion between Aseprite's internal formats (Indexed 8-bit, BGRA8888) and Godot Engine's render format (RGBA8888) uses runtime capability detection in `editor/pmdot_pixel_simd.h` and `pmdot_pixel_pipeline.cpp` (validated by `tests/test_pmdot_simd.h`):
 
-1. **Indexed Palette Expansion (AVX2)**:
-   - Uses the `_mm256_i32gather_epi32` vector gather instruction to process **8 pixels simultaneously**.
-   - Converts 8-bit index values into RGBA32 colors by looking up palette values directly inside 256-bit CPU vector registers.
+1. **Runtime CPUID + OS XCR0 Detection (`PMDoTSIMDCaps`)**:
+   - Queries CPUID leaves `0`, `1`, and `7` once on first use and checks OS `XSAVE` + `XCR0` (`_xgetbv`) XMM/YMM register state before enabling `AVX2`, `SSE4.1`, `SSSE3`, or `SSE2` paths, with an exact scalar fallback on non-SIMD/non-AVX2 hosts.
+2. **Indexed Palette Expansion (AVX2 Gather + Scalar Fallback)**:
+   - Uses `_mm256_i32gather_epi32` to expand **8 pixels simultaneously** from 8-bit indexed buffers into RGBA32.
+3. **Channel Swizzling BGRA -> RGBA (AVX2 / SSSE3 / Scalar)**:
+   - Uses 32-byte AVX2 or 16-byte SSSE3 `_mm_shuffle_epi8` byte-permutation masks to swap Blue and Red channels per clock cycle.
+4. **Vectorized Alpha Premultiplication & RGBA8 Palette Swap**:
+   - Uses AVX2 / SSE4.1 packed 16-bit integer scaling with an exact `/255` scalar tail, plus fixed RGBA8 `process_image_palette_swap()` color replacement.
+5. **Sub-Rectangle Blitting**:
+   - Performs low-overhead row-wise memory copy (`std::memcpy`) to composite active sprite layers on screen in real time.
 
-2. **Channel Swizzling BGRA -> RGBA (SSE4.1)**:
-   - Employs `_mm_shuffle_epi8` with a 16-byte byte-permutation mask to swap Blue and Red channel positions across 4-pixel SIMD chunks per clock cycle.
+### B. 128 MB Copy-On-Write Undo, Frame-Coalesced Upload & Live 2D Sync (`EditorAsepriteWorkspace`)
 
-3. **Vectorized Alpha Premultiplication**:
-   - Scales R, G, B channel values according to Alpha channel weights (0 to 255) using a packed 16-bit SIMD integer multiplier loop prior to GPU texture upload.
-
-4. **Sub-Rectangle Blitting**:
-   - Performs low-overhead line-by-line memory copy (`std::memcpy`) operations to composite active sprite layers on screen in real time.
+1. **128 MiB Copy-On-Write (COW) Delta Undo**:
+   - Caps undo history at `MAX_UNDO_STEPS = 64` and `MAX_UNDO_BYTES = 128 MiB`, detaching only mutated page `Ref<Image>` buffers while retaining unchanged layers/frames by reference.
+2. **Frame-Coalesced GPU Texture Upload**:
+   - Marks `canvas_texture_dirty` during brush/tool strokes and uploads to `ImageTexture` once per editor frame instead of on every pointer event.
+3. **Open Existing PNG & `[HOT-RELOAD]` Live 2D Scene Sync**:
+   - Toolbar `[Open PNG...]` opens existing project PNG sprites directly on the canvas; saving exports back to `res://` and triggers `[HOT-RELOAD]` resource reimport so 2D scenes and the `Live 2D` preview dock update immediately.
 
 ---
 
