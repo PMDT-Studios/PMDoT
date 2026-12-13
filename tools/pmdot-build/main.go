@@ -310,6 +310,21 @@ func ensureGodotSharpAssemblies(godotDir, plat string) {
 		return
 	}
 
+	glueDir := filepath.Join(godotDir, "modules", "mono", "glue")
+	propsPath := filepath.Join(glueDir, "GodotSharp", "GodotSharp", "Generated", "GeneratedIncludes.props")
+	if _, err := os.Stat(propsPath); err != nil {
+		fmt.Println("[pmdot-build] Generating Mono C# glue...")
+		glueCmd := exec.Command(targetBin, "--headless", "--generate-mono-glue", glueDir)
+		glueCmd.Dir = godotDir
+		if glueOut, gErr := glueCmd.CombinedOutput(); gErr != nil {
+			fmt.Fprintf(os.Stderr, "[pmdot-build] WARNING: Failed to generate Mono glue: %v\n", gErr)
+			if len(glueOut) > 0 {
+				fmt.Fprintf(os.Stderr, "%s\n", strings.TrimSpace(string(glueOut)))
+			}
+			return
+		}
+	}
+
 	fmt.Println("[pmdot-build] Building GodotSharp .NET assemblies...")
 	cmd := exec.Command(pyExe, buildScript, "--godot-output-dir", binDir)
 	cmd.Dir = godotDir
@@ -691,6 +706,7 @@ func main() {
 	cmd.Env = buildEnv
 	if err := runSConsCompact(cmd, verbose); err != nil {
 		fmt.Fprintf(os.Stderr, "[pmdot-build] FAILED after %.1fs: %v\n", time.Since(buildStart).Seconds(), err)
+		releaseLock()
 		os.Exit(1)
 	}
 	buildElapsed := time.Since(buildStart)
