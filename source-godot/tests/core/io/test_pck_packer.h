@@ -88,18 +88,36 @@ TEST_CASE("[PCKPacker] Pack a PCK file with some files and directories") {
 			"Starting a PCK file should return an OK error code.");
 
 	const String base_dir = OS::get_singleton()->get_executable_path().get_base_dir();
+	const String tmp_icon_png = TestUtils::get_temp_path("pck_test_icon.png");
+	const String tmp_icon_svg = TestUtils::get_temp_path("pck_test_icon.svg");
+	const String tmp_logo_png = TestUtils::get_temp_path("pck_test_logo.png");
+	{
+		Vector<uint8_t> buf;
+		buf.resize(8192);
+		buf.fill(0x41);
+		Ref<FileAccess> wf = FileAccess::open(tmp_icon_png, FileAccess::WRITE);
+		wf->store_buffer(buf.ptr(), buf.size());
+		buf.resize(4096);
+		buf.fill(0x42);
+		wf = FileAccess::open(tmp_icon_svg, FileAccess::WRITE);
+		wf->store_buffer(buf.ptr(), buf.size());
+		buf.resize(15360);
+		buf.fill(0x43);
+		wf = FileAccess::open(tmp_logo_png, FileAccess::WRITE);
+		wf->store_buffer(buf.ptr(), buf.size());
+	}
 
 	CHECK_MESSAGE(
 			pck_packer.add_file("version.py", base_dir.path_join("../version.py"), "version.py") == OK,
 			"Adding a file to the PCK should return an OK error code.");
 	CHECK_MESSAGE(
-			pck_packer.add_file("some/directories with spaces/to/create/icon.png", base_dir.path_join("../icon.png")) == OK,
+			pck_packer.add_file("some/directories with spaces/to/create/icon.png", tmp_icon_png) == OK,
 			"Adding a file to a new subdirectory in the PCK should return an OK error code.");
 	CHECK_MESSAGE(
-			pck_packer.add_file("some/directories with spaces/to/create/icon.svg", base_dir.path_join("../icon.svg")) == OK,
+			pck_packer.add_file("some/directories with spaces/to/create/icon.svg", tmp_icon_svg) == OK,
 			"Adding a file to an existing subdirectory in the PCK should return an OK error code.");
 	CHECK_MESSAGE(
-			pck_packer.add_file("some/directories with spaces/to/create/icon.png", base_dir.path_join("../logo.png")) == OK,
+			pck_packer.add_file("some/directories with spaces/to/create/icon.png", tmp_logo_png) == OK,
 			"Overriding a non-flushed file to an existing subdirectory in the PCK should return an OK error code.");
 	CHECK_MESSAGE(
 			pck_packer.flush() == OK,

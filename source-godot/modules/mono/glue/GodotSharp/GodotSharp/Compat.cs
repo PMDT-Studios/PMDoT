@@ -8,6 +8,7 @@ using System.ComponentModel;
 namespace Godot;
 
 #pragma warning disable CS1734 // XML comment on 'X' has a paramref tag for 'Y', but there is no parameter by that name.
+#pragma warning disable CS1591 // Missing XML comment on legacy compatibility enums.
 // TODO: This is currently disabled because of https://github.com/dotnet/roslyn/issues/52904
 #pragma warning disable IDE0040 // Add accessibility modifiers.
 
