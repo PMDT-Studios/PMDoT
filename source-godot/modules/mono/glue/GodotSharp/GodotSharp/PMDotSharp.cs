@@ -4,6 +4,8 @@
 using System;
 using System.Runtime.InteropServices;
 
+#pragma warning disable CS1591
+
 namespace PMDoT
 {
     /// <summary>

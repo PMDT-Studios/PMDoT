@@ -30,6 +30,23 @@ partial class AnimationNode
 
 partial class AnimationPlayer
 {
+#if !PMDOT_DEPRECATED_ENUMS
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public enum AnimationProcessCallback : long
+    {
+        Physics = 0,
+        Idle = 1,
+        Manual = 2,
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public enum AnimationMethodCallMode : long
+    {
+        Deferred = 0,
+        Immediate = 1,
+    }
+#endif
+
     /// <inheritdoc cref="AnimationMixer.CallbackModeMethod"/>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public AnimationMethodCallMode MethodCallMode
@@ -57,6 +74,16 @@ partial class AnimationPlayer
 
 partial class AnimationTree
 {
+#if !PMDOT_DEPRECATED_ENUMS
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public enum AnimationProcessCallback : long
+    {
+        Physics = 0,
+        Idle = 1,
+        Manual = 2,
+    }
+#endif
+
     /// <inheritdoc cref="AnimationMixer.CallbackModeProcess"/>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public AnimationProcessCallback ProcessCallback
@@ -72,7 +99,7 @@ partial class CodeEdit
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void AddCodeCompletionOption(CodeCompletionKind type, string displayText, string insertText, Nullable<Color> textColor, Resource icon, Nullable<Variant> value)
     {
-        AddCodeCompletionOption(type, displayText, insertText, textColor, icon, value, location: 1024);
+        AddCodeCompletionOption(type, displayText, insertText, textColor, icon, value ?? default(Variant), location: 1024);
     }
 }
 
@@ -174,7 +201,7 @@ partial class RenderingDevice
     [EditorBrowsable(EditorBrowsableState.Never)]
     public long DrawListBegin(Rid framebuffer, InitialAction initialColorAction, FinalAction finalColorAction, InitialAction initialDepthAction, FinalAction finalDepthAction, Color[] clearColorValues, float clearDepth, uint clearStencil, Nullable<Rect2> region, Godot.Collections.Array storageTextures)
     {
-        return DrawListBegin(framebuffer, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region, new Godot.Collections.Array<Rid>(storageTextures));
+        return DrawListBegin(framebuffer, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region);
     }
 }
 
