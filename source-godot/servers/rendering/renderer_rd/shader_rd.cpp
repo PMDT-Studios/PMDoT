@@ -470,8 +470,12 @@ bool ShaderRD::_load_from_cache(Version *p_version, int p_group) {
 void ShaderRD::_save_to_cache(Version *p_version, int p_group) {
 	ERR_FAIL_COND(!shader_cache_dir_valid);
 	const String &path = _get_cache_file_path(p_version, p_group);
+	DirAccess::make_dir_recursive_absolute(path.get_base_dir());
 	Ref<FileAccess> f = FileAccess::open(path, FileAccess::WRITE);
-	ERR_FAIL_COND(f.is_null());
+	if (f.is_null()) {
+		WARN_PRINT_ONCE(vformat("PMDoT ShaderRD: Could not write shader cache at '%s'.", path));
+		return;
+	}
 	f->store_buffer((const uint8_t *)shader_file_header, 4);
 	f->store_32(cache_file_version); // File version.
 	uint32_t variant_count = group_to_variant_map[p_group].size();
@@ -752,7 +756,7 @@ void ShaderRD::_initialize_cache() {
 			hash_build.append(variant_defines[E.value[i]].text.get_data());
 		}
 
-		group_sha256[E.key] = hash_build.as_string().sha256_text();
+		group_sha256[E.key] = hash_build.as_string().sha256_text().substr(0, 24);
 
 		Ref<DirAccess> d = DirAccess::open(shader_cache_dir);
 		ERR_FAIL_COND(d.is_null());
