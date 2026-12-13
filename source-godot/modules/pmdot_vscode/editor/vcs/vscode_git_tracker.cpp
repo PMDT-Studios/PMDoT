@@ -99,22 +99,27 @@ Dictionary VSCodeGitTracker::_collect_status_params(const String &p_project_root
 Dictionary VSCodeGitTracker::_collect_graph_params(const String &p_project_root) {
 	List<String> args;
 	args.push_back("log");
+	args.push_back("--all");
+	args.push_back("--topo-order");
 	args.push_back("-n");
-	args.push_back("25");
-	args.push_back("--pretty=format:%h|%p|%an|%ar|%s");
+	args.push_back("120");
+	args.push_back("--pretty=format:%h%x1f%p%x1f%D%x1f%an%x1f%ar%x1f%s");
 	String out = _run_git_in_dir(p_project_root, args);
 
 	Array commits;
+	const String sep = String::chr(0x1f);
 	PackedStringArray lines = out.split("\n", false);
 	for (const String &line : lines) {
-		PackedStringArray cols = line.split("|");
-		if (cols.size() >= 5) {
+		String clean_line = line.trim_suffix("\r");
+		PackedStringArray cols = clean_line.split(sep);
+		if (cols.size() >= 6) {
 			Dictionary c;
 			c["hash"] = cols[0];
 			c["parents"] = cols[1];
-			c["author"] = cols[2];
-			c["date"] = cols[3];
-			c["message"] = cols[4];
+			c["refs"] = cols[2];
+			c["author"] = cols[3];
+			c["date"] = cols[4];
+			c["message"] = cols[5];
 			commits.push_back(c);
 		}
 	}
