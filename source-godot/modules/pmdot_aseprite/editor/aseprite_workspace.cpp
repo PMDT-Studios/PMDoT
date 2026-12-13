@@ -543,8 +543,8 @@ void EditorAsepriteWorkspace::initialize_workspace(int p_width, int p_height) {
 		_update_process_mode();
 	}
 
-	canvas_width = p_width;
-	canvas_height = p_height;
+	canvas_width = CLAMP(p_width, 1, 8192);
+	canvas_height = CLAMP(p_height, 1, 8192);
 
 	pages.clear();
 	Ref<Image> first_page = Image::create_empty(canvas_width, canvas_height, false, Image::FORMAT_RGBA8);
@@ -699,16 +699,20 @@ void EditorAsepriteWorkspace::update_canvas_texture() {
 int64_t EditorAsepriteWorkspace::_compute_undo_bytes() const {
 	HashSet<const Image *> seen;
 	int64_t total_bytes = 0;
-	for (int s = 0; s < undo_stack.size(); ++s) {
-		const Vector<Ref<Image>> &backup = undo_stack[s].pages_backup;
-		for (int i = 0; i < backup.size(); ++i) {
-			const Ref<Image> &img = backup[i];
-			if (img.is_valid() && !seen.has(img.ptr())) {
-				seen.insert(img.ptr());
-				total_bytes += (int64_t)img->get_width() * (int64_t)img->get_height() * 4LL;
+	auto accumulate_stack = [&seen, &total_bytes](const Vector<WorkspaceUndoState> &p_stack) {
+		for (int s = 0; s < p_stack.size(); ++s) {
+			const Vector<Ref<Image>> &backup = p_stack[s].pages_backup;
+			for (int i = 0; i < backup.size(); ++i) {
+				const Ref<Image> &img = backup[i];
+				if (img.is_valid() && !seen.has(img.ptr())) {
+					seen.insert(img.ptr());
+					total_bytes += (int64_t)img->get_width() * (int64_t)img->get_height() * 4LL;
+				}
 			}
 		}
-	}
+	};
+	accumulate_stack(undo_stack);
+	accumulate_stack(redo_stack);
 	return total_bytes;
 }
 
@@ -716,8 +720,17 @@ void EditorAsepriteWorkspace::_enforce_undo_budget() {
 	while (undo_stack.size() > MAX_UNDO_STEPS) {
 		undo_stack.remove_at(0);
 	}
-	while (undo_stack.size() > MIN_UNDO_STEPS && _compute_undo_bytes() > MAX_UNDO_BYTES) {
-		undo_stack.remove_at(0);
+	while (redo_stack.size() > MAX_UNDO_STEPS) {
+		redo_stack.remove_at(0);
+	}
+	while (_compute_undo_bytes() > MAX_UNDO_BYTES) {
+		if (undo_stack.size() > MIN_UNDO_STEPS) {
+			undo_stack.remove_at(0);
+		} else if (!redo_stack.is_empty()) {
+			redo_stack.remove_at(0);
+		} else {
+			break;
+		}
 	}
 }
 
@@ -771,6 +784,7 @@ void EditorAsepriteWorkspace::_undo() {
 
 	WorkspaceUndoState prev = undo_stack[undo_stack.size() - 1];
 	undo_stack.remove_at(undo_stack.size() - 1);
+	_enforce_undo_budget();
 
 	canvas_width = prev.width;
 	canvas_height = prev.height;
@@ -893,8 +907,10 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 		if(mb->get_button_index() == MouseButton::LEFT){
 			if(is_animation == true) return;
 			if (mb->is_pressed()) {
-				_save_undo_state();
-				is_drawing = true;
+				if (current_tool != TOOL_PICKER) {
+					_save_undo_state();
+				}
+				is_drawing = (current_tool == TOOL_PENCIL || current_tool == TOOL_ERASER);
 				Vector2 local_pos = canvas_texture_rect->get_local_mouse_position();
 				int px = Math::floor(local_pos.x / zoom_level);
 				int py = Math::floor(local_pos.y / zoom_level);
@@ -903,7 +919,9 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 
 				_apply_tool_at(px, py);
 				last_mouse_px = Vector2i(px, py);
-				request_canvas_texture_update();
+				if (current_tool != TOOL_PICKER) {
+					request_canvas_texture_update();
+				}
 			} else {
 				is_drawing = false;
 				last_mouse_px = Vector2i(-1, -1);
@@ -992,12 +1010,14 @@ void EditorAsepriteWorkspace::_draw_brush_at(int p_x, int p_y, Color p_color) {
 		return;
 	}
 
+	const int img_w = canvas_image->get_width();
+	const int img_h = canvas_image->get_height();
 	const int size = MAX(1, (int)brush_size_spin->get_value());
 	if (canvas_image->get_format() == Image::FORMAT_RGBA8) {
 		uint32_t *pixels = reinterpret_cast<uint32_t *>(canvas_image->ptrw());
 		const uint32_t rgba = PMDoTPixelSIMD::pack_rgba8(p_color);
 		// Preserve top-left anchor behavior for even/odd sizes by centering on p_x + size/2.
-		PMDoTPixelSIMD::draw_brush_rect_rgba8(pixels, canvas_width, canvas_height, p_x + size / 2, p_y + size / 2, size, rgba);
+		PMDoTPixelSIMD::draw_brush_rect_rgba8(pixels, img_w, img_h, p_x + size / 2, p_y + size / 2, size, rgba);
 		return;
 	}
 
@@ -1005,7 +1025,7 @@ void EditorAsepriteWorkspace::_draw_brush_at(int p_x, int p_y, Color p_color) {
 		for (int dy = 0; dy < size; ++dy) {
 			const int target_x = p_x + dx;
 			const int target_y = p_y + dy;
-			if (target_x >= 0 && target_x < canvas_width && target_y >= 0 && target_y < canvas_height) {
+			if (target_x >= 0 && target_x < img_w && target_y >= 0 && target_y < img_h) {
 				canvas_image->set_pixel(target_x, target_y, p_color);
 			}
 		}
@@ -1020,7 +1040,7 @@ void EditorAsepriteWorkspace::_flood_fill(int p_x, int p_y, Color p_target, Colo
 		uint32_t *pixels = reinterpret_cast<uint32_t *>(canvas_image->ptrw());
 		const uint32_t target_rgba = PMDoTPixelSIMD::pack_rgba8(p_target);
 		const uint32_t repl_rgba = PMDoTPixelSIMD::pack_rgba8(p_replacement);
-		PMDoTPixelSIMD::flood_fill_scanline_rgba8(pixels, canvas_width, canvas_height, p_x, p_y, target_rgba, repl_rgba);
+		PMDoTPixelSIMD::flood_fill_scanline_rgba8(pixels, canvas_image->get_width(), canvas_image->get_height(), p_x, p_y, target_rgba, repl_rgba);
 	}
 }
 
@@ -1155,6 +1175,17 @@ void EditorAsepriteWorkspace::_select_page(int p_index) {
 void EditorAsepriteWorkspace::_update_pages_ui() {
 	if (!page_buttons_hb) return;
 
+	// Fast path: reuse existing page buttons in-place (eliminates 24-60 FPS UI allocation churn during playback).
+	if (page_buttons_hb->get_child_count() == pages.size()) {
+		for (int i = 0; i < pages.size(); ++i) {
+			Button *pb = Object::cast_to<Button>(page_buttons_hb->get_child(i));
+			if (pb) {
+				pb->set_flat(i != current_page_index);
+			}
+		}
+		return;
+	}
+
 	while (page_buttons_hb->get_child_count() > 0) {
 		Node *child = page_buttons_hb->get_child(0);
 		page_buttons_hb->remove_child(child);
@@ -1164,11 +1195,7 @@ void EditorAsepriteWorkspace::_update_pages_ui() {
 	for (int i = 0; i < pages.size(); ++i) {
 		Button *pb = memnew(Button);
 		pb->set_text(vformat(" Page %d ", i + 1));
-		if (i == current_page_index) {
-			pb->set_flat(false);
-		} else {
-			pb->set_flat(true);
-		}
+		pb->set_flat(i != current_page_index);
 		page_buttons_hb->add_child(pb);
 		pb->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_select_page).bind(i));
 	}
@@ -1282,11 +1309,14 @@ void EditorAsepriteWorkspace::_on_export_pressed() {
 	String main_export_path = dir_path + sname + ".png";
 	Error err = canvas_image->save_png(main_export_path);
 
-	if (pages.size() > 1) {
+	if (err == OK && pages.size() > 1) {
 		for (int i = 0; i < pages.size(); ++i) {
 			if (pages[i].is_valid()) {
 				String page_path = dir_path + sname + vformat("_page_%d.png", i + 1);
-				pages[i]->save_png(page_path);
+				Error page_err = pages[i]->save_png(page_path);
+				if (page_err != OK) {
+					err = page_err;
+				}
 			}
 		}
 	}

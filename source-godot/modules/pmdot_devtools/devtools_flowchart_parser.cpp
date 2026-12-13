@@ -3,6 +3,7 @@
 #include "core/variant/variant.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
+#include "core/templates/local_vector.h"
 
 namespace {
 
@@ -48,24 +49,27 @@ StrippedSource strip_comments_and_strings(const String &p_source) {
 
 	bool in_block_comment = false;
 	bool in_raw_string = false;
+	bool in_verbatim_string = false;
 	String raw_delim;
+	LocalVector<char32_t> clean_buf;
 
 	for (int line_idx = 0; line_idx < out.raw_lines.size(); line_idx++) {
 		const String &line = out.raw_lines[line_idx];
 		int len = line.length();
-		String clean;
+		clean_buf.clear();
+		clean_buf.reserve(len + 1);
 		bool in_line_comment = false;
 		bool in_string = false;
 		bool in_char = false;
-		bool in_verbatim_string = false;
 
-		// Blank out preprocessor lines at line start (when not inside block comment/raw string).
+		// Blank out preprocessor lines at line start (when not inside block comment/raw/verbatim string).
 		String stripped = line.strip_edges();
-		if (!in_block_comment && !in_raw_string && stripped.begins_with("#")) {
+		if (!in_block_comment && !in_raw_string && !in_verbatim_string && stripped.begins_with("#")) {
+			clean_buf.resize(len);
 			for (int k = 0; k < len; k++) {
-				clean += " ";
+				clean_buf[k] = ' ';
 			}
-			out.clean_lines.write[line_idx] = clean;
+			out.clean_lines.write[line_idx] = String(clean_buf.ptr(), clean_buf.size());
 			continue;
 		}
 
@@ -74,17 +78,18 @@ StrippedSource strip_comments_and_strings(const String &p_source) {
 			char32_t next = (i + 1 < len) ? line[i + 1] : 0;
 
 			if (in_line_comment) {
-				clean += " ";
+				clean_buf.push_back(' ');
 				continue;
 			}
 
 			if (in_block_comment) {
 				if (c == '*' && next == '/') {
-					clean += "  ";
+					clean_buf.push_back(' ');
+					clean_buf.push_back(' ');
 					i++;
 					in_block_comment = false;
 				} else {
-					clean += " ";
+					clean_buf.push_back(' ');
 				}
 				continue;
 			}
@@ -94,7 +99,7 @@ StrippedSource strip_comments_and_strings(const String &p_source) {
 					String candidate = ")" + raw_delim + "\"";
 					if (i + candidate.length() <= len && line.substr(i, candidate.length()) == candidate) {
 						for (int k = 0; k < candidate.length(); k++) {
-							clean += " ";
+							clean_buf.push_back(' ');
 						}
 						i += candidate.length() - 1;
 						in_raw_string = false;
@@ -102,45 +107,48 @@ StrippedSource strip_comments_and_strings(const String &p_source) {
 						continue;
 					}
 				}
-				clean += " ";
+				clean_buf.push_back(' ');
 				continue;
 			}
 
 			if (in_verbatim_string) {
 				if (c == '"' && next == '"') {
-					clean += "  ";
+					clean_buf.push_back(' ');
+					clean_buf.push_back(' ');
 					i++;
 				} else if (c == '"') {
-					clean += "\"";
+					clean_buf.push_back('"');
 					in_verbatim_string = false;
 				} else {
-					clean += " ";
+					clean_buf.push_back(' ');
 				}
 				continue;
 			}
 
 			if (in_string) {
 				if (c == '\\' && i + 1 < len) {
-					clean += "  ";
+					clean_buf.push_back(' ');
+					clean_buf.push_back(' ');
 					i++;
 				} else if (c == '"') {
-					clean += "\"";
+					clean_buf.push_back('"');
 					in_string = false;
 				} else {
-					clean += " ";
+					clean_buf.push_back(' ');
 				}
 				continue;
 			}
 
 			if (in_char) {
 				if (c == '\\' && i + 1 < len) {
-					clean += "  ";
+					clean_buf.push_back(' ');
+					clean_buf.push_back(' ');
 					i++;
 				} else if (c == '\'') {
-					clean += "'";
+					clean_buf.push_back('\'');
 					in_char = false;
 				} else {
-					clean += " ";
+					clean_buf.push_back(' ');
 				}
 				continue;
 			}
@@ -151,7 +159,7 @@ StrippedSource strip_comments_and_strings(const String &p_source) {
 				if (open_p >= 0 && open_p - (i + 2) <= 16) {
 					raw_delim = line.substr(i + 2, open_p - (i + 2));
 					for (int k = i; k <= open_p; k++) {
-						clean += " ";
+						clean_buf.push_back(' ');
 					}
 					i = open_p;
 					in_raw_string = true;
@@ -161,63 +169,67 @@ StrippedSource strip_comments_and_strings(const String &p_source) {
 
 			// Detect C# verbatim string @"..." or $@"...".
 			if (c == '@' && next == '"') {
-				clean += " \"";
+				clean_buf.push_back(' ');
+				clean_buf.push_back('"');
 				i++;
 				in_verbatim_string = true;
 				continue;
 			}
 
 			if (c == '/' && next == '/') {
-				clean += "  ";
+				clean_buf.push_back(' ');
+				clean_buf.push_back(' ');
 				i++;
 				in_line_comment = true;
 				continue;
 			}
 
 			if (c == '/' && next == '*') {
-				clean += "  ";
+				clean_buf.push_back(' ');
+				clean_buf.push_back(' ');
 				i++;
 				in_block_comment = true;
 				continue;
 			}
 
 			if (c == '"') {
-				clean += "\"";
+				clean_buf.push_back('"');
 				in_string = true;
 				continue;
 			}
 
 			if (c == '\'') {
-				clean += "'";
+				clean_buf.push_back('\'');
 				in_char = true;
 				continue;
 			}
 
-			clean += c;
+			clean_buf.push_back(c);
 		}
 
-		out.clean_lines.write[line_idx] = clean;
+		out.clean_lines.write[line_idx] = clean_buf.is_empty() ? String() : String(clean_buf.ptr(), clean_buf.size());
 	}
 
 	return out;
 }
 
 String collapse_whitespace(const String &p_text) {
-	String out;
+	LocalVector<char32_t> buf;
+	buf.reserve(p_text.length());
 	bool prev_space = false;
 	for (int i = 0; i < p_text.length(); i++) {
 		char32_t c = p_text[i];
 		if (is_whitespace_char(c)) {
-			if (!prev_space && !out.is_empty()) {
-				out += " ";
+			if (!prev_space && !buf.is_empty()) {
+				buf.push_back(' ');
 			}
 			prev_space = true;
 		} else {
-			out += c;
+			buf.push_back(c);
 			prev_space = false;
 		}
 	}
-	return out.strip_edges();
+	return (buf.is_empty() ? String() : String(buf.ptr(), buf.size())).strip_edges();
 }
 
 bool try_parse_method_header(const String &p_header_clean, const String &p_header_raw, String &r_name, String &r_signature) {
@@ -414,10 +426,16 @@ Vector<FlowToken> tokenize_range(const StrippedSource &p_src, int p_start_line_1
 }
 
 class FlowchartBuilder {
+	static constexpr int MAX_FLOW_NODES = 256;
+	static constexpr int MAX_FLOW_EDGES = 512;
+	static constexpr int MAX_RECURSION_DEPTH = 32;
+
 	const Vector<FlowToken> &tokens;
 	int pos = 0;
+	int recursion_depth = 0;
 
 	PMDoTFlowchartParser::FlowchartGraph graph;
+	HashSet<uint64_t> edge_keys;
 
 	struct PortRef {
 		int node_id = 0;
@@ -432,6 +450,9 @@ class FlowchartBuilder {
 	}
 
 	int add_node(PMDoTFlowchartParser::FlowNodeKind p_kind, const String &p_title, const String &p_detail, int p_line) {
+		if (graph.nodes.size() >= MAX_FLOW_NODES) {
+			return graph.nodes.is_empty() ? 0 : (graph.nodes.size() - 1);
+		}
 		PMDoTFlowchartParser::FlowNode node;
 		node.id = graph.nodes.size();
 		node.kind = p_kind;
@@ -443,12 +464,17 @@ class FlowchartBuilder {
 	}
 
 	void add_edge(int p_from, int p_from_port, int p_to, int p_to_port, const String &p_label = String()) {
-		for (int i = 0; i < graph.edges.size(); i++) {
-			const auto &e = graph.edges[i];
-			if (e.from_id == p_from && e.from_port == p_from_port && e.to_id == p_to && e.to_port == p_to_port) {
-				return;
-			}
+		if (graph.edges.size() >= MAX_FLOW_EDGES) {
+			return;
 		}
+		const uint64_t key = (static_cast<uint64_t>(p_from & 0xFFFF) << 48) |
+				(static_cast<uint64_t>(p_from_port & 0xFFFF) << 32) |
+				(static_cast<uint64_t>(p_to & 0xFFFF) << 16) |
+				static_cast<uint64_t>(p_to_port & 0xFFFF);
+		if (edge_keys.has(key)) {
+			return;
+		}
+		edge_keys.insert(key);
 		PMDoTFlowchartParser::FlowEdge edge;
 		edge.from_id = p_from;
 		edge.from_port = p_from_port;
@@ -555,135 +581,160 @@ class FlowchartBuilder {
 		r_first_line = 0;
 	}
 
+	void skip_to_statement_end() {
+		int paren_depth = 0;
+		int brace_depth = 0;
+		while (!at_end()) {
+			const FlowToken &cur = peek();
+			if (cur.type == FlowToken::TOK_LPAREN) {
+				paren_depth++;
+			} else if (cur.type == FlowToken::TOK_RPAREN && paren_depth > 0) {
+				paren_depth--;
+			} else if (cur.type == FlowToken::TOK_LBRACE) {
+				brace_depth++;
+			} else if (cur.type == FlowToken::TOK_RBRACE) {
+				if (brace_depth == 0) {
+					break;
+				}
+				brace_depth--;
+			} else if (cur.type == FlowToken::TOK_SEMI && paren_depth == 0 && brace_depth == 0) {
+				break;
+			}
+			pos++;
+		}
+	}
+
+	Vector<PortRef> parse_if_stmt(const Vector<PortRef> &p_incoming, int p_kw_line) {
+		pos++; // consume 'if'
+		String cond = read_paren_expr();
+		int branch_id = add_node(PMDoTFlowchartParser::FLOW_BRANCH, "if", cond, p_kw_line);
+		connect_all(p_incoming, branch_id, 0);
+
+		Vector<PortRef> true_in;
+		true_in.push_back(PortRef{ branch_id, 0 });
+		Vector<PortRef> then_exits = parse_block_or_single(true_in, peek().type != FlowToken::TOK_LBRACE);
+
+		Vector<PortRef> else_exits;
+		if (!at_end() && peek().type == FlowToken::TOK_WORD && peek().text == "else") {
+			pos++; // consume 'else'
+			Vector<PortRef> false_in;
+			false_in.push_back(PortRef{ branch_id, 1 });
+			else_exits = parse_block_or_single(false_in, peek().type != FlowToken::TOK_LBRACE);
+		} else {
+			else_exits.push_back(PortRef{ branch_id, 1 });
+		}
+
+		for (int i = 0; i < else_exits.size(); i++) {
+			then_exits.push_back(else_exits[i]);
+		}
+		return then_exits;
+	}
+
+	Vector<PortRef> parse_loop_stmt(const Vector<PortRef> &p_incoming, const String &p_kw, int p_kw_line) {
+		pos++;
+		String hdr = read_paren_expr();
+		int loop_id = add_node(PMDoTFlowchartParser::FLOW_LOOP, p_kw, hdr, p_kw_line);
+		connect_all(p_incoming, loop_id, 0);
+
+		Vector<PortRef> body_in;
+		body_in.push_back(PortRef{ loop_id, 0 });
+		Vector<PortRef> body_exits = parse_block_or_single(body_in, peek().type != FlowToken::TOK_LBRACE);
+		connect_all(body_exits, loop_id, 0, "loop");
+
+		Vector<PortRef> out;
+		out.push_back(PortRef{ loop_id, 1 });
+		return out;
+	}
+
+	Vector<PortRef> parse_do_while_stmt(const Vector<PortRef> &p_incoming, int p_kw_line) {
+		pos++;
+		int first_body_node = graph.nodes.size();
+		Vector<PortRef> body_exits = parse_block_or_single(p_incoming, peek().type != FlowToken::TOK_LBRACE);
+		String cond;
+		if (!at_end() && peek().type == FlowToken::TOK_WORD && peek().text == "while") {
+			pos++;
+			cond = read_paren_expr();
+			if (!at_end() && peek().type == FlowToken::TOK_SEMI) {
+				pos++;
+			}
+		}
+		int loop_id = add_node(PMDoTFlowchartParser::FLOW_LOOP, "do-while", cond, p_kw_line);
+		connect_all(body_exits, loop_id, 0);
+		if (first_body_node < loop_id) {
+			add_edge(loop_id, 0, first_body_node, 0, "loop");
+		}
+		Vector<PortRef> out;
+		out.push_back(PortRef{ loop_id, 1 });
+		return out;
+	}
+
+	Vector<PortRef> parse_return_stmt(const Vector<PortRef> &p_incoming, const String &p_kw, int p_kw_line) {
+		int start = pos;
+		skip_to_statement_end();
+		String raw_ret = join_raw_tokens(start, pos);
+		if (!at_end() && peek().type == FlowToken::TOK_SEMI) {
+			pos++;
+		}
+		if (raw_ret.length() > 64) {
+			raw_ret = raw_ret.substr(0, 61) + "...";
+		}
+		int ret_id = add_node(PMDoTFlowchartParser::FLOW_RETURN, p_kw, raw_ret, p_kw_line);
+		connect_all(p_incoming, ret_id, 0);
+		return Vector<PortRef>();
+	}
+
 	Vector<PortRef> parse_block_or_single(const Vector<PortRef> &p_incoming, bool p_single_stmt) {
 		Vector<PortRef> incoming = p_incoming;
+		if (recursion_depth >= MAX_RECURSION_DEPTH || graph.nodes.size() >= MAX_FLOW_NODES) {
+			if (!p_single_stmt && !at_end() && peek().type == FlowToken::TOK_LBRACE) {
+				skip_brace_block();
+			} else if (!at_end()) {
+				skip_to_statement_end();
+				if (!at_end() && peek().type == FlowToken::TOK_SEMI) {
+					pos++;
+				}
+			}
+			return incoming;
+		}
+		recursion_depth++;
+
 		Vector<String> pending_calls;
 		int pending_first_line = 0;
 
 		if (!p_single_stmt) {
 			if (at_end() || peek().type != FlowToken::TOK_LBRACE) {
+				recursion_depth--;
 				return incoming;
 			}
 			pos++; // consume '{'
 		}
 
-		while (!at_end()) {
+		while (!at_end() && graph.nodes.size() < MAX_FLOW_NODES) {
 			if (!p_single_stmt && peek().type == FlowToken::TOK_RBRACE) {
 				pos++; // consume '}'
 				break;
 			}
 
 			const FlowToken &tok = peek();
-
 			if (tok.type == FlowToken::TOK_SEMI) {
 				pos++;
-				if (p_single_stmt) {
-					break;
-				}
-				continue;
-			}
-
-			if (tok.type == FlowToken::TOK_LBRACE) {
+			} else if (tok.type == FlowToken::TOK_LBRACE) {
 				flush_pending_calls(pending_calls, pending_first_line, incoming);
 				incoming = parse_block_or_single(incoming, false);
-				if (p_single_stmt) {
-					break;
-				}
-				continue;
-			}
-
-			if (tok.type == FlowToken::TOK_WORD && tok.text == "if") {
+			} else if (tok.type == FlowToken::TOK_WORD && tok.text == "if") {
+				flush_pending_calls(pending_calls, pending_first_line, incoming);
+				incoming = parse_if_stmt(incoming, tok.line);
+			} else if (tok.type == FlowToken::TOK_WORD && (tok.text == "for" || tok.text == "foreach" || tok.text == "while")) {
+				flush_pending_calls(pending_calls, pending_first_line, incoming);
+				incoming = parse_loop_stmt(incoming, tok.text, tok.line);
+			} else if (tok.type == FlowToken::TOK_WORD && tok.text == "do") {
+				flush_pending_calls(pending_calls, pending_first_line, incoming);
+				incoming = parse_do_while_stmt(incoming, tok.line);
+			} else if (tok.type == FlowToken::TOK_WORD && tok.text == "switch") {
 				flush_pending_calls(pending_calls, pending_first_line, incoming);
 				int kw_line = tok.line;
 				pos++;
-				String cond = read_paren_expr();
-				int branch_id = add_node(PMDoTFlowchartParser::FLOW_BRANCH, "if", cond, kw_line);
-				connect_all(incoming, branch_id, 0);
-
-				Vector<PortRef> true_in;
-				true_in.push_back(PortRef{ branch_id, 0 });
-				bool single_then = (peek().type != FlowToken::TOK_LBRACE);
-				Vector<PortRef> then_exits = parse_block_or_single(true_in, single_then);
-
-				Vector<PortRef> else_exits;
-				if (!at_end() && peek().type == FlowToken::TOK_WORD && peek().text == "else") {
-					pos++; // consume 'else'
-					Vector<PortRef> false_in;
-					false_in.push_back(PortRef{ branch_id, 1 });
-					bool single_else = (peek().type != FlowToken::TOK_LBRACE);
-					else_exits = parse_block_or_single(false_in, single_else);
-				} else {
-					else_exits.push_back(PortRef{ branch_id, 1 });
-				}
-
-				incoming = then_exits;
-				for (int i = 0; i < else_exits.size(); i++) {
-					incoming.push_back(else_exits[i]);
-				}
-
-				if (p_single_stmt) {
-					break;
-				}
-				continue;
-			}
-
-			if (tok.type == FlowToken::TOK_WORD && (tok.text == "for" || tok.text == "foreach" || tok.text == "while")) {
-				flush_pending_calls(pending_calls, pending_first_line, incoming);
-				int kw_line = tok.line;
-				String kw = tok.text;
-				pos++;
-				String hdr = read_paren_expr();
-				int loop_id = add_node(PMDoTFlowchartParser::FLOW_LOOP, kw, hdr, kw_line);
-				connect_all(incoming, loop_id, 0);
-
-				Vector<PortRef> body_in;
-				body_in.push_back(PortRef{ loop_id, 0 });
-				bool single_body = (peek().type != FlowToken::TOK_LBRACE);
-				Vector<PortRef> body_exits = parse_block_or_single(body_in, single_body);
-				connect_all(body_exits, loop_id, 0, "loop");
-
-				incoming.clear();
-				incoming.push_back(PortRef{ loop_id, 1 });
-
-				if (p_single_stmt) {
-					break;
-				}
-				continue;
-			}
-
-			if (tok.type == FlowToken::TOK_WORD && tok.text == "do") {
-				flush_pending_calls(pending_calls, pending_first_line, incoming);
-				int kw_line = tok.line;
-				pos++;
-				bool single_body = (peek().type != FlowToken::TOK_LBRACE);
-				Vector<PortRef> body_exits = parse_block_or_single(incoming, single_body);
-				String cond;
-				if (!at_end() && peek().type == FlowToken::TOK_WORD && peek().text == "while") {
-					pos++;
-					cond = read_paren_expr();
-					if (!at_end() && peek().type == FlowToken::TOK_SEMI) {
-						pos++;
-					}
-				}
-				int loop_id = add_node(PMDoTFlowchartParser::FLOW_LOOP, "do-while", cond, kw_line);
-				connect_all(body_exits, loop_id, 0);
-				if (!incoming.is_empty()) {
-					add_edge(loop_id, 0, incoming[0].node_id, 0, "loop");
-				}
-				incoming.clear();
-				incoming.push_back(PortRef{ loop_id, 1 });
-				if (p_single_stmt) {
-					break;
-				}
-				continue;
-			}
-
-			if (tok.type == FlowToken::TOK_WORD && tok.text == "switch") {
-				flush_pending_calls(pending_calls, pending_first_line, incoming);
-				int kw_line = tok.line;
-				pos++;
-				String expr = read_paren_expr();
-				int sw_id = add_node(PMDoTFlowchartParser::FLOW_BRANCH, "switch", expr, kw_line);
+				int sw_id = add_node(PMDoTFlowchartParser::FLOW_BRANCH, "switch", read_paren_expr(), kw_line);
 				connect_all(incoming, sw_id, 0);
 				if (!at_end() && peek().type == FlowToken::TOK_LBRACE) {
 					skip_brace_block();
@@ -691,87 +742,25 @@ class FlowchartBuilder {
 				incoming.clear();
 				incoming.push_back(PortRef{ sw_id, 0 });
 				incoming.push_back(PortRef{ sw_id, 1 });
-				if (p_single_stmt) {
-					break;
-				}
-				continue;
-			}
-
-			if (tok.type == FlowToken::TOK_WORD && (tok.text == "return" || tok.text == "throw")) {
+			} else if (tok.type == FlowToken::TOK_WORD && (tok.text == "return" || tok.text == "throw")) {
 				flush_pending_calls(pending_calls, pending_first_line, incoming);
-				int kw_line = tok.line;
-				String kw = tok.text;
-				int start = pos;
-				int paren_depth = 0;
-				int brace_depth = 0;
-				while (!at_end()) {
-					if (peek().type == FlowToken::TOK_LPAREN) {
-						paren_depth++;
-					} else if (peek().type == FlowToken::TOK_RPAREN && paren_depth > 0) {
-						paren_depth--;
-					} else if (peek().type == FlowToken::TOK_LBRACE) {
-						brace_depth++;
-					} else if (peek().type == FlowToken::TOK_RBRACE) {
-						if (brace_depth == 0) {
-							break;
-						}
-						brace_depth--;
-					} else if (peek().type == FlowToken::TOK_SEMI && paren_depth == 0 && brace_depth == 0) {
-						break;
-					}
-					pos++;
-				}
-				String raw_ret = join_raw_tokens(start, pos);
+				incoming = parse_return_stmt(incoming, tok.text, tok.line);
+			} else {
+				int stmt_start = pos;
+				int stmt_line = tok.line;
+				skip_to_statement_end();
+				String stmt_text = join_raw_tokens(stmt_start, pos);
 				if (!at_end() && peek().type == FlowToken::TOK_SEMI) {
 					pos++;
 				}
-				if (raw_ret.length() > 64) {
-					raw_ret = raw_ret.substr(0, 61) + "...";
-				}
-				int ret_id = add_node(PMDoTFlowchartParser::FLOW_RETURN, kw, raw_ret, kw_line);
-				connect_all(incoming, ret_id, 0);
-				incoming.clear();
-				if (p_single_stmt) {
-					break;
-				}
-				continue;
-			}
-
-			// Regular statement up to ';' (tracking nested parens/braces such as lambdas).
-			int stmt_start = pos;
-			int stmt_line = tok.line;
-			int paren_depth = 0;
-			int brace_depth = 0;
-			while (!at_end()) {
-				const FlowToken &cur = peek();
-				if (cur.type == FlowToken::TOK_LPAREN) {
-					paren_depth++;
-				} else if (cur.type == FlowToken::TOK_RPAREN && paren_depth > 0) {
-					paren_depth--;
-				} else if (cur.type == FlowToken::TOK_LBRACE) {
-					brace_depth++;
-				} else if (cur.type == FlowToken::TOK_RBRACE) {
-					if (brace_depth == 0) {
-						break;
+				if (!stmt_text.is_empty()) {
+					if (pending_calls.is_empty()) {
+						pending_first_line = stmt_line;
 					}
-					brace_depth--;
-				} else if (cur.type == FlowToken::TOK_SEMI && paren_depth == 0 && brace_depth == 0) {
-					break;
-				}
-				pos++;
-			}
-
-			String stmt_text = join_raw_tokens(stmt_start, pos);
-			if (!at_end() && peek().type == FlowToken::TOK_SEMI) {
-				pos++;
-			}
-			if (!stmt_text.is_empty()) {
-				if (pending_calls.is_empty()) {
-					pending_first_line = stmt_line;
-				}
-				pending_calls.push_back(stmt_text);
-				if (pending_calls.size() >= 3) {
-					flush_pending_calls(pending_calls, pending_first_line, incoming);
+					pending_calls.push_back(stmt_text);
+					if (pending_calls.size() >= 3) {
+						flush_pending_calls(pending_calls, pending_first_line, incoming);
+					}
 				}
 			}
 
@@ -781,41 +770,62 @@ class FlowchartBuilder {
 		}
 
 		flush_pending_calls(pending_calls, pending_first_line, incoming);
+		recursion_depth--;
 		return incoming;
 	}
 
 	void assign_grid_positions() {
-		if (graph.nodes.is_empty()) {
+		const int n = graph.nodes.size();
+		if (n == 0) {
 			return;
 		}
 
-		// Longest-path DAG layering (ignoring loop back-edges) from node 0.
+		// O(V + E) Kahn's topological longest-path DAG layering (ignoring loop back-edges).
 		Vector<int> col;
-		col.resize(graph.nodes.size());
-		for (int i = 0; i < col.size(); i++) {
+		Vector<int> in_deg;
+		Vector<Vector<int>> adj;
+		col.resize(n);
+		in_deg.resize(n);
+		adj.resize(n);
+		for (int i = 0; i < n; i++) {
 			col.write[i] = 0;
+			in_deg.write[i] = 0;
 		}
 
-		// Forward edges only (skip edges labeled "loop" or pointing to an earlier node id).
-		for (int pass = 0; pass < graph.nodes.size(); pass++) {
-			bool changed = false;
-			for (int i = 0; i < graph.edges.size(); i++) {
-				const auto &e = graph.edges[i];
-				if (e.label == "loop" || e.to_id <= e.from_id) {
-					continue;
-				}
-				if (col[e.to_id] < col[e.from_id] + 1) {
-					col.write[e.to_id] = col[e.from_id] + 1;
-					changed = true;
-				}
+		for (int i = 0; i < graph.edges.size(); i++) {
+			const auto &e = graph.edges[i];
+			if (e.label == "loop" || e.to_id <= e.from_id || e.from_id < 0 || e.to_id >= n) {
+				continue;
 			}
-			if (!changed) {
-				break;
+			adj.write[e.from_id].push_back(e.to_id);
+			in_deg.write[e.to_id] = in_deg[e.to_id] + 1;
+		}
+
+		Vector<int> queue;
+		for (int i = 0; i < n; i++) {
+			if (in_deg[i] == 0) {
+				queue.push_back(i);
+			}
+		}
+
+		int q_head = 0;
+		while (q_head < queue.size()) {
+			int u = queue[q_head++];
+			const Vector<int> &neighbors = adj[u];
+			for (int j = 0; j < neighbors.size(); j++) {
+				int v = neighbors[j];
+				if (col[v] < col[u] + 1) {
+					col.write[v] = col[u] + 1;
+				}
+				in_deg.write[v] = in_deg[v] - 1;
+				if (in_deg[v] == 0) {
+					queue.push_back(v);
+				}
 			}
 		}
 
 		HashMap<int, int> next_row_in_col;
-		for (int i = 0; i < graph.nodes.size(); i++) {
+		for (int i = 0; i < n; i++) {
 			int c = col[i];
 			int r = next_row_in_col.has(c) ? next_row_in_col[c] : 0;
 			graph.nodes.write[i].col = c;

@@ -109,6 +109,98 @@ void PMDoTGitGraphCanvas::_draw_pill(const Ref<Font> &p_font, int p_font_size, f
 	r_x += w + 5.0f * EDSCALE;
 }
 
+void PMDoTGitGraphCanvas::_draw_lane_edges(const GitCommitLayoutRow &p_row, float p_y0, float p_y_mid, float p_y1, float p_left_pad, float p_lane_w, Vector<Point2> &r_bezier_scratch) {
+	for (int l = 0; l < p_row.pass_through_lanes.size(); l++) {
+		int c_idx = p_row.pass_through_lanes[l];
+		if (c_idx >= 0) {
+			float lx = p_left_pad + l * p_lane_w;
+			draw_line(Vector2(lx, p_y0), Vector2(lx, p_y1), PMDoTDevToolsUI::lane_color_for_index(c_idx), 2.0f * EDSCALE, true);
+		}
+	}
+
+	float cx = p_left_pad + p_row.lane * p_lane_w;
+	Color node_col = PMDoTDevToolsUI::lane_color_for_index(p_row.color_idx);
+	if (p_row.has_incoming_line) {
+		draw_line(Vector2(cx, p_y0), Vector2(cx, p_y_mid), node_col, 2.0f * EDSCALE, true);
+	}
+
+	constexpr int BEZIER_STEPS = 10;
+	if (r_bezier_scratch.size() != BEZIER_STEPS + 1) {
+		r_bezier_scratch.resize(BEZIER_STEPS + 1);
+	}
+	for (int e = 0; e < p_row.edges_to_parents.size(); e++) {
+		const GitLaneEdge &edge = p_row.edges_to_parents[e];
+		float fx = p_left_pad + edge.from_lane * p_lane_w;
+		float tx = p_left_pad + edge.to_lane * p_lane_w;
+		Color ecol = PMDoTDevToolsUI::lane_color_for_index(edge.color_idx);
+		if (edge.from_lane == edge.to_lane) {
+			draw_line(Vector2(fx, p_y_mid), Vector2(tx, p_y1), ecol, 2.0f * EDSCALE, true);
+			continue;
+		}
+		Vector2 p0(fx, p_y_mid);
+		Vector2 p1(fx, p_y_mid + (p_y1 - p_y_mid) * 0.65f);
+		Vector2 p2(tx, p_y_mid + (p_y1 - p_y_mid) * 0.35f);
+		Vector2 p3(tx, p_y1);
+		for (int s = 0; s <= BEZIER_STEPS; s++) {
+			float t = float(s) / float(BEZIER_STEPS);
+			float u = 1.0f - t;
+			r_bezier_scratch.write[s] = u * u * u * p0 + 3.0f * u * u * t * p1 + 3.0f * u * t * t * p2 + t * t * t * p3;
+		}
+		draw_polyline(r_bezier_scratch, ecol, 2.0f * EDSCALE, true);
+	}
+}
+
+void PMDoTGitGraphCanvas::_draw_row_labels(const Ref<Font> &p_font, int p_font_size, int p_small_font_size, const GitCommitLayoutRow &p_row, float p_y_mid, float p_graph_area_w, float p_width, float p_right_meta_w) {
+	float x_cursor = p_graph_area_w;
+	const Vector<GitRefBadge> &refs = p_row.parsed_refs;
+	for (int r = 0; r < refs.size(); r++) {
+		const GitRefBadge &rb = refs[r];
+		Color bg = PMDoTThemeTokens::bg_card();
+		Color border = PMDoTThemeTokens::border_hover();
+		Color fg = PMDoTThemeTokens::text_primary();
+		String label = rb.label;
+		if (rb.is_head) {
+			bg = PMDoTThemeTokens::purple_bg_hover();
+			border = PMDoTThemeTokens::primary_purple();
+			fg = PMDoTThemeTokens::primary_purple_light();
+			label = (rb.label == "HEAD") ? "HEAD" : ("HEAD -> " + rb.label);
+		} else if (rb.is_tag) {
+			bg = Color(PMDoTThemeTokens::warning_amber(), 0.14f);
+			border = PMDoTThemeTokens::warning_amber();
+			fg = PMDoTThemeTokens::warning_amber();
+		} else if (rb.is_remote) {
+			bg = Color(PMDoTThemeTokens::semantic_info(), 0.12f);
+			border = Color(PMDoTThemeTokens::semantic_info(), 0.65f);
+			fg = PMDoTThemeTokens::semantic_info();
+		}
+		_draw_pill(p_font, p_small_font_size, x_cursor, p_y_mid, label, bg, border, fg);
+	}
+
+	const ConventionalCommitInfo &cc = p_row.parsed_subject;
+	String subject_text = p_row.record.subject;
+	if (cc.valid) {
+		Color ccol = _get_conventional_badge_color(cc.type);
+		String badge_lbl = cc.type;
+		if (!cc.scope.is_empty()) {
+			badge_lbl += "(" + cc.scope + ")";
+		}
+		if (cc.breaking) {
+			badge_lbl += "!";
+		}
+		_draw_pill(p_font, p_small_font_size, x_cursor, p_y_mid, badge_lbl, Color(ccol, 0.16f), Color(ccol, 0.7f), ccol);
+		subject_text = cc.description;
+	}
+
+	float subject_max_w = MAX(60.0f * EDSCALE, p_width - x_cursor - p_right_meta_w - 10.0f * EDSCALE);
+	float baseline = p_y_mid + p_font->get_ascent(p_font_size) * 0.38f;
+	draw_string(p_font, Vector2(x_cursor, baseline), subject_text, HORIZONTAL_ALIGNMENT_LEFT, subject_max_w, p_font_size, PMDoTThemeTokens::text_primary());
+
+	String short_hash = p_row.record.hash.substr(0, MIN(7, p_row.record.hash.length()));
+	String meta = p_row.record.author + " • " + p_row.record.rel_date + " • " + short_hash;
+	float meta_x = MAX(x_cursor + subject_max_w + 8.0f * EDSCALE, p_width - p_right_meta_w);
+	draw_string(p_font, Vector2(meta_x, baseline), meta, HORIZONTAL_ALIGNMENT_RIGHT, p_right_meta_w - 10.0f * EDSCALE, p_small_font_size, PMDoTThemeTokens::text_muted());
+}
+
 void PMDoTGitGraphCanvas::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_MOUSE_EXIT: {
@@ -135,13 +227,25 @@ void PMDoTGitGraphCanvas::_notification(int p_what) {
 				return;
 			}
 
+			// Viewport row culling when hosted inside ScrollContainer (renders only visible rows).
+			int first_v = 0;
+			int last_v = visible_indices.size() - 1;
+			if (ScrollContainer *sc = Object::cast_to<ScrollContainer>(get_parent())) {
+				float scroll_y = static_cast<float>(sc->get_v_scroll());
+				float view_h = sc->get_size().y;
+				if (view_h > 0.0f && row_h > 0.0f) {
+					first_v = MAX(0, int(scroll_y / row_h) - 1);
+					last_v = MIN(visible_indices.size() - 1, int((scroll_y + view_h) / row_h) + 1);
+				}
+			}
+
 			int lane_cols = filtered_mode ? 1 : MAX(1, max_lanes);
 			float graph_area_w = left_pad + lane_cols * lane_w + 10.0f * EDSCALE;
 			float right_meta_w = 210.0f * EDSCALE;
+			Vector<Point2> bezier_scratch;
 
-			for (int v = 0; v < visible_indices.size(); v++) {
-				int idx = visible_indices[v];
-				const GitCommitLayoutRow &row = rows[idx];
+			for (int v = first_v; v <= last_v; v++) {
+				const GitCommitLayoutRow &row = rows[visible_indices[v]];
 				float y0 = v * row_h;
 				float y_mid = y0 + row_h * 0.5f;
 				float y1 = y0 + row_h;
@@ -151,61 +255,19 @@ void PMDoTGitGraphCanvas::_notification(int p_what) {
 				} else if (v == hovered_row) {
 					draw_rect(Rect2(0, y0, width, row_h), PMDoTThemeTokens::bg_hover(), true);
 				}
-
-				// Subtle row separator.
 				draw_line(Vector2(0, y1 - 1.0f), Vector2(width, y1 - 1.0f), Color(PMDoTThemeTokens::border_hairline(), 0.45f), 1.0f);
 
-				// Draw git lane lines & curves (in full topological mode).
 				if (!filtered_mode) {
-					for (int l = 0; l < row.pass_through_lanes.size(); l++) {
-						int c_idx = row.pass_through_lanes[l];
-						if (c_idx >= 0) {
-							float lx = left_pad + l * lane_w;
-							draw_line(Vector2(lx, y0), Vector2(lx, y1), PMDoTDevToolsUI::lane_color_for_index(c_idx), 2.0f * EDSCALE, true);
-						}
-					}
-
-					float cx = left_pad + row.lane * lane_w;
-					Color node_col = PMDoTDevToolsUI::lane_color_for_index(row.color_idx);
-
-					if (row.has_incoming_line) {
-						draw_line(Vector2(cx, y0), Vector2(cx, y_mid), node_col, 2.0f * EDSCALE, true);
-					}
-
-					for (int e = 0; e < row.edges_to_parents.size(); e++) {
-						const GitLaneEdge &edge = row.edges_to_parents[e];
-						float fx = left_pad + edge.from_lane * lane_w;
-						float tx = left_pad + edge.to_lane * lane_w;
-						Color ecol = PMDoTDevToolsUI::lane_color_for_index(edge.color_idx);
-						if (edge.from_lane == edge.to_lane) {
-							draw_line(Vector2(fx, y_mid), Vector2(tx, y1), ecol, 2.0f * EDSCALE, true);
-						} else {
-							Vector<Point2> pts;
-							const int steps = 10;
-							pts.resize(steps + 1);
-							Vector2 p0(fx, y_mid);
-							Vector2 p1(fx, y_mid + (y1 - y_mid) * 0.65f);
-							Vector2 p2(tx, y_mid + (y1 - y_mid) * 0.35f);
-							Vector2 p3(tx, y1);
-							for (int s = 0; s <= steps; s++) {
-								float t = float(s) / float(steps);
-								float u = 1.0f - t;
-								pts.write[s] = u * u * u * p0 + 3.0f * u * u * t * p1 + 3.0f * u * t * t * p2 + t * t * t * p3;
-							}
-							draw_polyline(pts, ecol, 2.0f * EDSCALE, true);
-						}
-					}
+					_draw_lane_edges(row, y0, y_mid, y1, left_pad, lane_w, bezier_scratch);
 				}
 
-				// Draw commit dot.
 				int dot_lane = filtered_mode ? 0 : row.lane;
 				float dot_x = left_pad + dot_lane * lane_w;
 				Color dot_col = PMDoTDevToolsUI::lane_color_for_index(row.color_idx);
 				float radius = (row.record.parents.size() > 1 ? 5.2f : 4.4f) * EDSCALE;
-				Vector<GitRefBadge> refs = PMDoTGitLaneEngine::parse_refs(row.record.refs);
 				bool has_head = false;
-				for (int r = 0; r < refs.size(); r++) {
-					if (refs[r].is_head) {
+				for (int r = 0; r < row.parsed_refs.size(); r++) {
+					if (row.parsed_refs[r].is_head) {
 						has_head = true;
 						break;
 					}
@@ -218,59 +280,8 @@ void PMDoTGitGraphCanvas::_notification(int p_what) {
 					draw_circle(Vector2(dot_x, y_mid), radius * 0.48f, PMDoTThemeTokens::bg_base());
 				}
 
-				// Draw ref pills + Conventional Commit badge + subject + author/time.
 				if (font.is_valid()) {
-					float x_cursor = graph_area_w;
-					for (int r = 0; r < refs.size(); r++) {
-						const GitRefBadge &rb = refs[r];
-						Color bg = PMDoTThemeTokens::bg_card();
-						Color border = PMDoTThemeTokens::border_hover();
-						Color fg = PMDoTThemeTokens::text_primary();
-						String label = rb.label;
-						if (rb.is_head) {
-							bg = PMDoTThemeTokens::purple_bg_hover();
-							border = PMDoTThemeTokens::primary_purple();
-							fg = PMDoTThemeTokens::primary_purple_light();
-							label = "HEAD -> " + rb.label;
-							if (rb.label == "HEAD") {
-								label = "HEAD";
-							}
-						} else if (rb.is_tag) {
-							bg = Color(PMDoTThemeTokens::warning_amber(), 0.14f);
-							border = PMDoTThemeTokens::warning_amber();
-							fg = PMDoTThemeTokens::warning_amber();
-						} else if (rb.is_remote) {
-							bg = Color(PMDoTThemeTokens::semantic_info(), 0.12f);
-							border = Color(PMDoTThemeTokens::semantic_info(), 0.65f);
-							fg = PMDoTThemeTokens::semantic_info();
-						}
-						_draw_pill(font, small_font_size, x_cursor, y_mid, label, bg, border, fg);
-					}
-
-					ConventionalCommitInfo cc = PMDoTGitLaneEngine::parse_conventional_subject(row.record.subject);
-					String subject_text = row.record.subject;
-					if (cc.valid) {
-						Color ccol = _get_conventional_badge_color(cc.type);
-						String badge_lbl = cc.type;
-						if (!cc.scope.is_empty()) {
-							badge_lbl += "(" + cc.scope + ")";
-						}
-						if (cc.breaking) {
-							badge_lbl += "!";
-						}
-						_draw_pill(font, small_font_size, x_cursor, y_mid, badge_lbl, Color(ccol, 0.16f), Color(ccol, 0.7f), ccol);
-						subject_text = cc.description;
-					}
-
-					float subject_max_w = MAX(60.0f * EDSCALE, width - x_cursor - right_meta_w - 10.0f * EDSCALE);
-					float baseline = y_mid + font->get_ascent(font_size) * 0.38f;
-					draw_string(font, Vector2(x_cursor, baseline), subject_text, HORIZONTAL_ALIGNMENT_LEFT, subject_max_w, font_size, PMDoTThemeTokens::text_primary());
-
-					// Author + relative time + short hash on right.
-					String short_hash = row.record.hash.substr(0, MIN(7, row.record.hash.length()));
-					String meta = row.record.author + " • " + row.record.rel_date + " • " + short_hash;
-					float meta_x = MAX(x_cursor + subject_max_w + 8.0f * EDSCALE, width - right_meta_w);
-					draw_string(font, Vector2(meta_x, baseline), meta, HORIZONTAL_ALIGNMENT_RIGHT, right_meta_w - 10.0f * EDSCALE, small_font_size, PMDoTThemeTokens::text_muted());
+					_draw_row_labels(font, font_size, small_font_size, row, y_mid, graph_area_w, width, right_meta_w);
 				}
 			}
 		} break;
@@ -540,14 +551,16 @@ void PMDoTGitGraphPanel::_on_refresh_pressed() {
 }
 
 void PMDoTGitGraphPanel::_on_commit_selected(const String &p_hash) {
-	if (p_hash.is_empty() || !commit_detail_view) {
+	if (p_hash.is_empty() || !commit_detail_view || !p_hash.is_valid_hex_number(false)) {
 		return;
 	}
+	const uint64_t req_id = detail_request_seq->fetch_add(1) + 1;
 	commit_detail_view->set_text("Carregando detalhes de " + p_hash.substr(0, 7) + "...");
 	String root = _get_project_root();
 	std::shared_ptr<std::atomic<bool>> token = alive_token;
-	PMDoTDevToolsUI::run_async([this, root, p_hash, token]() {
-		if (!*token) {
+	std::shared_ptr<std::atomic<uint64_t>> seq = detail_request_seq;
+	PMDoTDevToolsUI::run_async([this, root, p_hash, token, seq, req_id]() {
+		if (!*token || seq->load() != req_id) {
 			return;
 		}
 		List<String> args;
@@ -557,11 +570,11 @@ void PMDoTGitGraphPanel::_on_commit_selected(const String &p_hash) {
 		args.push_back(p_hash);
 		int code = 0;
 		String out = _run_git_in_dir(root, args, &code);
-		if (!*token) {
+		if (!*token || seq->load() != req_id) {
 			return;
 		}
-		PMDoTDevToolsUI::post_to_main_thread([this, token, out, code]() {
-			if (!*token || !commit_detail_view) {
+		PMDoTDevToolsUI::post_to_main_thread([this, token, seq, req_id, out, code]() {
+			if (!*token || !commit_detail_view || seq->load() != req_id) {
 				return;
 			}
 			commit_detail_view->set_text(code == 0 ? out.strip_edges() : "Não foi possível carregar detalhes do commit.");
@@ -586,7 +599,7 @@ void PMDoTGitGraphPanel::_on_composer_item_selected(int p_unused) {
 }
 
 void PMDoTGitGraphPanel::_on_changes_item_edited() {
-	if (!changes_tree) {
+	if (!changes_tree || git_write_busy) {
 		return;
 	}
 	TreeItem *edited = changes_tree->get_edited();
@@ -599,6 +612,7 @@ void PMDoTGitGraphPanel::_on_changes_item_edited() {
 		return;
 	}
 
+	git_write_busy = true;
 	String root = _get_project_root();
 	std::shared_ptr<std::atomic<bool>> token = alive_token;
 	PMDoTDevToolsUI::run_async([this, root, rel_path, want_stage, token]() {
@@ -616,13 +630,18 @@ void PMDoTGitGraphPanel::_on_changes_item_edited() {
 			args.push_back("--");
 			args.push_back(rel_path);
 		}
-		_run_git_in_dir(root, args);
+		int code = 0;
+		String out = _run_git_in_dir(root, args, &code);
 		if (!*token) {
 			return;
 		}
-		PMDoTDevToolsUI::post_to_main_thread([this, token]() {
+		PMDoTDevToolsUI::post_to_main_thread([this, token, code, out]() {
 			if (!*token) {
 				return;
+			}
+			git_write_busy = false;
+			if (code != 0 && composer_status_label) {
+				composer_status_label->set_text("Erro Git: " + out.strip_edges().substr(0, 80));
 			}
 			refresh_all();
 		});
@@ -631,6 +650,10 @@ void PMDoTGitGraphPanel::_on_changes_item_edited() {
 }
 
 void PMDoTGitGraphPanel::_on_stage_all_pressed() {
+	if (git_write_busy) {
+		return;
+	}
+	git_write_busy = true;
 	String root = _get_project_root();
 	std::shared_ptr<std::atomic<bool>> token = alive_token;
 	PMDoTDevToolsUI::run_async([this, root, token]() {
@@ -640,13 +663,18 @@ void PMDoTGitGraphPanel::_on_stage_all_pressed() {
 		List<String> args;
 		args.push_back("add");
 		args.push_back("-A");
-		_run_git_in_dir(root, args);
+		int code = 0;
+		String out = _run_git_in_dir(root, args, &code);
 		if (!*token) {
 			return;
 		}
-		PMDoTDevToolsUI::post_to_main_thread([this, token]() {
+		PMDoTDevToolsUI::post_to_main_thread([this, token, code, out]() {
 			if (!*token) {
 				return;
+			}
+			git_write_busy = false;
+			if (code != 0 && composer_status_label) {
+				composer_status_label->set_text("Erro Git: " + out.strip_edges().substr(0, 80));
 			}
 			refresh_all();
 		});

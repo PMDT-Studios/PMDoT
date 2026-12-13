@@ -31,6 +31,8 @@ class PMDoTGitGraphCanvas : public Control {
 	float _get_row_height() const;
 	Color _get_conventional_badge_color(const String &p_type) const;
 	void _draw_pill(const Ref<Font> &p_font, int p_font_size, float &r_x, float p_center_y, const String &p_text, const Color &p_bg, const Color &p_border, const Color &p_fg);
+	void _draw_lane_edges(const GitCommitLayoutRow &p_row, float p_y0, float p_y_mid, float p_y1, float p_left_pad, float p_lane_w, Vector<Point2> &r_bezier_scratch);
+	void _draw_row_labels(const Ref<Font> &p_font, int p_font_size, int p_small_font_size, const GitCommitLayoutRow &p_row, float p_y_mid, float p_graph_area_w, float p_width, float p_right_meta_w);
 
 protected:
 	void _notification(int p_what);
@@ -85,6 +87,8 @@ private:
 	String current_branch = "HEAD";
 	bool initial_loaded = false;
 	bool refreshing = false;
+	bool git_write_busy = false;
+	std::shared_ptr<std::atomic<uint64_t>> detail_request_seq = std::make_shared<std::atomic<uint64_t>>(0);
 
 	String _get_project_root() const;
 	static String _run_git_in_dir(const String &p_root, const List<String> &p_args, int *r_exit_code = nullptr);

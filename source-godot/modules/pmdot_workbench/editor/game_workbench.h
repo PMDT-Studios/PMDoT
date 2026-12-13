@@ -95,6 +95,9 @@ private:
 	Label *metric_orphans_val = nullptr;
 
 	double telemetry_accumulator = 0.0;
+	int last_exec_state = -1;
+	bool last_pause_disabled = false;
+	String last_playing_scene;
 
 	void _build_ui();
 	void _build_execution_card(VBoxContainer *p_root);

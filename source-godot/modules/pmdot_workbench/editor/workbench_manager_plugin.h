@@ -4,6 +4,7 @@
 #ifdef TOOLS_ENABLED
 
 #include "core/io/config_file.h"
+#include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "editor/plugins/editor_plugin.h"
 
@@ -38,6 +39,11 @@ private:
 	String current_workbench;
 	String last_screen_name;
 
+	struct CachedTscnDim {
+		uint64_t mtime = 0;
+		int flags = DIM_NONE;
+	};
+
 	Button *reveal_dim_button = nullptr;
 	bool force_show_2d = false;
 	bool force_show_3d = false;
@@ -45,6 +51,7 @@ private:
 	bool detected_has_3d = false;
 	bool signals_connected = false;
 	bool scan_queued = false;
+	mutable HashMap<String, CachedTscnDim> tscn_dim_cache;
 
 	HBoxContainer *_find_main_editor_buttons_hb() const;
 	Button *_find_main_screen_button(const String &p_name) const;

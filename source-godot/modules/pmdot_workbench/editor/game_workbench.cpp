@@ -672,9 +672,20 @@ void PMDoTGameWorkbench::_refresh_execution_state() {
 	bool playing = run_bar->is_playing();
 	Button *native_pause = run_bar->get_pause_button();
 	bool paused = playing && native_pause && native_pause->is_pressed();
+	bool pause_disabled = !playing || (native_pause && native_pause->is_disabled());
+	String scn = playing ? run_bar->get_playing_scene() : String();
+	int state = paused ? 2 : (playing ? 1 : 0);
+
+	// Skip redundant 60 Hz style/text overrides when execution state has not changed.
+	if (state == last_exec_state && pause_disabled == last_pause_disabled && scn == last_playing_scene) {
+		return;
+	}
+	last_exec_state = state;
+	last_pause_disabled = pause_disabled;
+	last_playing_scene = scn;
 
 	if (btn_pause) {
-		btn_pause->set_disabled(!playing || (native_pause && native_pause->is_disabled()));
+		btn_pause->set_disabled(pause_disabled);
 		btn_pause->set_text(paused ? String::utf8("\u25b6 Retomar [F7]") : String::utf8("\u23f8 Pausar [F7]"));
 	}
 	if (btn_stop) {
@@ -780,14 +791,14 @@ void PMDoTGameWorkbenchPlugin::_bind_methods() {
 }
 
 PMDoTGameWorkbenchPlugin::PMDoTGameWorkbenchPlugin() {
-	game_workbench = memnew(PMDoTGameWorkbench);
-	game_workbench->set_v_size_flags(Control::SIZE_EXPAND_FILL);
-	game_workbench->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	if (EditorNode::get_singleton() && EditorNode::get_singleton()->get_main_screen_control()) {
+		game_workbench = memnew(PMDoTGameWorkbench);
+		game_workbench->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+		game_workbench->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 		EditorNode::get_singleton()->get_main_screen_control()->add_child(game_workbench);
 		game_workbench->set_anchors_and_offsets_preset(Control::PRESET_FULL_RECT);
+		game_workbench->hide();
 	}
-	game_workbench->hide();
 }
 
 PMDoTGameWorkbenchPlugin::~PMDoTGameWorkbenchPlugin() {

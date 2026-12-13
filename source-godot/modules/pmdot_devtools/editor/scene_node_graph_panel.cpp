@@ -19,6 +19,7 @@
 #include "scene/gui/line_edit.h"
 #include "scene/gui/panel_container.h"
 #include "scene/main/canvas_item.h"
+#include "scene/main/timer.h"
 
 void PMDoTSceneNodeGraphPanel::_bind_methods() {
 }
@@ -57,7 +58,8 @@ void PMDoTSceneNodeGraphPanel::_collect_scene_entries(
 		Vector<TreeNodeEntry> &r_entries,
 		HashMap<Node *, int> &r_node_to_idx,
 		int &r_signal_count,
-		int &r_script_count) const {
+		int &r_script_count,
+		int &r_hidden_count) const {
 	if (!p_node) {
 		return;
 	}
@@ -91,7 +93,6 @@ void PMDoTSceneNodeGraphPanel::_collect_scene_entries(
 			se.signal_name = sig.name;
 			se.method_name = conn.callable.get_method();
 			entry.outgoing_signals.push_back(se);
-			r_signal_count++;
 
 			if (!p_filter.is_empty()) {
 				String sname = String(sig.name).to_lower();
@@ -115,19 +116,24 @@ void PMDoTSceneNodeGraphPanel::_collect_scene_entries(
 	}
 
 	if (matches) {
-		if (entry.script.is_valid()) {
-			r_script_count++;
+		if (r_entries.size() < MAX_VISIBLE_GRAPH_NODES) {
+			r_signal_count += entry.outgoing_signals.size();
+			if (entry.script.is_valid()) {
+				r_script_count++;
+			}
+			int idx = r_entries.size();
+			r_entries.push_back(entry);
+			r_node_to_idx[p_node] = idx;
+		} else {
+			r_hidden_count++;
 		}
-		int idx = r_entries.size();
-		r_entries.push_back(entry);
-		r_node_to_idx[p_node] = idx;
 	}
 
 	for (int i = 0; i < p_node->get_child_count(false); i++) {
 		Node *child = p_node->get_child(i, false);
 		// Include scene nodes & instanced subscene children owned by edited scene.
 		if (child->get_owner() != nullptr || p_node == EditorNode::get_singleton()->get_edited_scene()) {
-			_collect_scene_entries(child, p_node, p_depth + 1, p_filter, r_entries, r_node_to_idx, r_signal_count, r_script_count);
+			_collect_scene_entries(child, p_node, p_depth + 1, p_filter, r_entries, r_node_to_idx, r_signal_count, r_script_count, r_hidden_count);
 		}
 	}
 }
@@ -150,6 +156,110 @@ float PMDoTSceneNodeGraphPanel::_assign_subtree_y(int p_idx, const Vector<Vector
 	}
 	r_entries.write[p_idx].y_units = (first_y + last_y) * 0.5f;
 	return r_entries[p_idx].y_units;
+}
+
+void PMDoTSceneNodeGraphPanel::_apply_cached_node_style(GraphNode *p_gn, const Color &p_accent) {
+	if (!p_gn) {
+		return;
+	}
+	const uint32_t key = p_accent.to_rgba32();
+	CachedNodeStyles *cached = node_style_cache.getptr(key);
+	if (!cached) {
+		CachedNodeStyles styles;
+		styles.panel.instantiate();
+		styles.panel->set_bg_color(PMDoTThemeTokens::bg_card());
+		styles.panel->set_border_color(PMDoTThemeTokens::border_hairline());
+		styles.panel->set_border_width_all(1);
+		styles.panel->set_corner_radius_individual(0, 0, PMDoTThemeTokens::DEFAULT_CORNER_RADIUS, PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		styles.panel->set_content_margin_individual(10 * EDSCALE, 8 * EDSCALE, 10 * EDSCALE, 8 * EDSCALE);
+
+		styles.panel_selected = styles.panel->duplicate();
+		styles.panel_selected->set_border_color(p_accent);
+		styles.panel_selected->set_border_width_all(2);
+
+		styles.titlebar.instantiate();
+		styles.titlebar->set_bg_color(p_accent.lerp(PMDoTThemeTokens::bg_surface(), 0.72f));
+		styles.titlebar->set_border_color(p_accent);
+		styles.titlebar->set_border_width(SIDE_TOP, 3);
+		styles.titlebar->set_border_width(SIDE_LEFT, 1);
+		styles.titlebar->set_border_width(SIDE_RIGHT, 1);
+		styles.titlebar->set_border_width(SIDE_BOTTOM, 1);
+		styles.titlebar->set_corner_radius_individual(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS, PMDoTThemeTokens::DEFAULT_CORNER_RADIUS, 0, 0);
+		styles.titlebar->set_content_margin_individual(10 * EDSCALE, 5 * EDSCALE, 10 * EDSCALE, 5 * EDSCALE);
+
+		styles.titlebar_selected = styles.titlebar->duplicate();
+		styles.titlebar_selected->set_bg_color(p_accent.lerp(PMDoTThemeTokens::bg_selected(), 0.55f));
+		styles.titlebar_selected->set_border_width(SIDE_LEFT, 2);
+		styles.titlebar_selected->set_border_width(SIDE_RIGHT, 2);
+
+		node_style_cache[key] = styles;
+		cached = node_style_cache.getptr(key);
+	}
+
+	p_gn->add_theme_style_override("panel", cached->panel);
+	p_gn->add_theme_style_override("panel_selected", cached->panel_selected);
+	p_gn->add_theme_style_override("titlebar", cached->titlebar);
+	p_gn->add_theme_style_override("titlebar_selected", cached->titlebar_selected);
+	p_gn->add_theme_constant_override("separation", int(4 * EDSCALE));
+}
+
+GraphNode *PMDoTSceneNodeGraphPanel::_create_scene_graph_node(const TreeNodeEntry &p_entry, Node *p_root, bool p_show_scripts) {
+	GraphNode *gn = memnew(GraphNode);
+	gn->set_name(p_entry.graph_name);
+	gn->set_title(p_entry.node->get_name());
+	gn->set_position_offset(Vector2(p_entry.depth * 280.0f * EDSCALE, p_entry.y_units * 130.0f * EDSCALE));
+	gn->set_custom_minimum_size(Size2(220.0f * EDSCALE, 0));
+
+	_apply_cached_node_style(gn, _get_node_family_color(p_entry.node));
+
+	VBoxContainer *slot0_box = memnew(VBoxContainer);
+	gn->add_child(slot0_box);
+
+	Label *cls_lbl = memnew(Label);
+	cls_lbl->set_text(p_entry.node->get_class());
+	cls_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::text_secondary());
+	slot0_box->add_child(cls_lbl);
+
+	if (!p_entry.node->get_scene_file_path().is_empty() && p_entry.node != p_root) {
+		Label *sub_lbl = memnew(Label);
+		sub_lbl->set_text("⬡ " + p_entry.node->get_scene_file_path().get_file());
+		sub_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::semantic_info());
+		slot0_box->add_child(sub_lbl);
+	}
+	gn->set_slot(0, true, 0, PMDoTThemeTokens::primary_purple_light(), true, 0, PMDoTThemeTokens::primary_purple_light());
+
+	HBoxContainer *slot1_box = memnew(HBoxContainer);
+	slot1_box->set_h_size_flags(SIZE_EXPAND_FILL);
+	gn->add_child(slot1_box);
+
+	if (p_show_scripts && p_entry.script.is_valid()) {
+		if (script_btn_normal_style.is_null()) {
+			script_btn_normal_style = PMDoTDevToolsUI::make_flat_style(PMDoTThemeTokens::purple_bg_hover(), PMDoTThemeTokens::primary_purple(), 4, 1, 6, 3);
+			script_btn_hover_style = PMDoTDevToolsUI::make_flat_style(PMDoTThemeTokens::purple_bg_hover_pressed(), PMDoTThemeTokens::primary_purple_hover(), 4, 1, 6, 3);
+		}
+		Button *scr_btn = memnew(Button);
+		String scr_name = p_entry.script->get_path().is_empty() ? "Script (embutido)" : p_entry.script->get_path().get_file();
+		scr_btn->set_text("📜 " + scr_name);
+		scr_btn->set_h_size_flags(SIZE_EXPAND_FILL);
+		scr_btn->set_tooltip_text("Abrir script no Code: " + p_entry.script->get_path());
+		scr_btn->add_theme_style_override("normal", script_btn_normal_style);
+		scr_btn->add_theme_style_override("hover", script_btn_hover_style);
+		scr_btn->connect("pressed", callable_mp(this, &PMDoTSceneNodeGraphPanel::_on_script_button_pressed).bind(p_entry.script));
+		slot1_box->add_child(scr_btn);
+	} else {
+		Label *sig_lbl = memnew(Label);
+		if (p_entry.outgoing_signals.size() > 0) {
+			sig_lbl->set_text(vformat("⚡ %d sinais", p_entry.outgoing_signals.size()));
+			sig_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::warning_amber());
+		} else {
+			sig_lbl->set_text("Sinais");
+			sig_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::text_muted());
+		}
+		slot1_box->add_child(sig_lbl);
+	}
+
+	gn->set_slot(1, true, 1, PMDoTThemeTokens::accent_green(), true, 1, PMDoTThemeTokens::warning_amber());
+	return gn;
 }
 
 void PMDoTSceneNodeGraphPanel::rebuild_graph() {
@@ -184,10 +294,15 @@ void PMDoTSceneNodeGraphPanel::rebuild_graph() {
 	HashMap<Node *, int> node_to_idx;
 	int signal_count = 0;
 	int script_count = 0;
-	_collect_scene_entries(root, nullptr, 0, filter, entries, node_to_idx, signal_count, script_count);
+	int hidden_count = 0;
+	_collect_scene_entries(root, nullptr, 0, filter, entries, node_to_idx, signal_count, script_count, hidden_count);
 
 	if (stats_label) {
-		stats_label->set_text(vformat("%d nós • %d sinais • %d scripts", entries.size(), signal_count, script_count));
+		String stats = vformat("%d nós • %d sinais • %d scripts", entries.size(), signal_count, script_count);
+		if (hidden_count > 0) {
+			stats += vformat(" (+%d ocultos)", hidden_count);
+		}
+		stats_label->set_text(stats);
 	}
 
 	if (entries.is_empty()) {
@@ -214,62 +329,7 @@ void PMDoTSceneNodeGraphPanel::rebuild_graph() {
 
 	for (int i = 0; i < entries.size(); i++) {
 		const TreeNodeEntry &e = entries[i];
-		GraphNode *gn = memnew(GraphNode);
-		gn->set_name(e.graph_name);
-		gn->set_title(e.node->get_name());
-		gn->set_position_offset(Vector2(e.depth * 280.0f * EDSCALE, e.y_units * 130.0f * EDSCALE));
-		gn->set_custom_minimum_size(Size2(220.0f * EDSCALE, 0));
-
-		Color accent = _get_node_family_color(e.node);
-		PMDoTDevToolsUI::style_graph_node(gn, accent);
-
-		// Slot 0: Class type + optional subscene badge (Port 0 = Hierarchy).
-		VBoxContainer *slot0_box = memnew(VBoxContainer);
-		gn->add_child(slot0_box);
-
-		Label *cls_lbl = memnew(Label);
-		cls_lbl->set_text(e.node->get_class());
-		cls_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::text_secondary());
-		slot0_box->add_child(cls_lbl);
-
-		if (!e.node->get_scene_file_path().is_empty() && e.node != root) {
-			Label *sub_lbl = memnew(Label);
-			sub_lbl->set_text("⬡ " + e.node->get_scene_file_path().get_file());
-			sub_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::semantic_info());
-			slot0_box->add_child(sub_lbl);
-		}
-
-		gn->set_slot(0, true, 0, PMDoTThemeTokens::primary_purple_light(), true, 0, PMDoTThemeTokens::primary_purple_light());
-
-		// Slot 1: Attached script jump button and/or signal summary (Port 1 = Signals).
-		HBoxContainer *slot1_box = memnew(HBoxContainer);
-		slot1_box->set_h_size_flags(SIZE_EXPAND_FILL);
-		gn->add_child(slot1_box);
-
-		if (show_scripts && e.script.is_valid()) {
-			Button *scr_btn = memnew(Button);
-			String scr_name = e.script->get_path().is_empty() ? "Script (embutido)" : e.script->get_path().get_file();
-			scr_btn->set_text("📜 " + scr_name);
-			scr_btn->set_h_size_flags(SIZE_EXPAND_FILL);
-			scr_btn->set_tooltip_text("Abrir script no Code: " + e.script->get_path());
-			scr_btn->add_theme_style_override("normal", PMDoTDevToolsUI::make_flat_style(PMDoTThemeTokens::purple_bg_hover(), PMDoTThemeTokens::primary_purple(), 4, 1, 6, 3));
-			scr_btn->add_theme_style_override("hover", PMDoTDevToolsUI::make_flat_style(PMDoTThemeTokens::purple_bg_hover_pressed(), PMDoTThemeTokens::primary_purple_hover(), 4, 1, 6, 3));
-			scr_btn->connect("pressed", callable_mp(this, &PMDoTSceneNodeGraphPanel::_on_script_button_pressed).bind(e.script));
-			slot1_box->add_child(scr_btn);
-		} else {
-			Label *sig_lbl = memnew(Label);
-			if (e.outgoing_signals.size() > 0) {
-				sig_lbl->set_text(vformat("⚡ %d sinais", e.outgoing_signals.size()));
-				sig_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::warning_amber());
-			} else {
-				sig_lbl->set_text("Sinais");
-				sig_lbl->add_theme_color_override("font_color", PMDoTThemeTokens::text_muted());
-			}
-			slot1_box->add_child(sig_lbl);
-		}
-
-		gn->set_slot(1, true, 1, PMDoTThemeTokens::accent_green(), true, 1, PMDoTThemeTokens::warning_amber());
-
+		GraphNode *gn = _create_scene_graph_node(e, root, show_scripts);
 		graph_edit->add_child(gn);
 		graph_to_scene_node[e.graph_name] = e.node->get_instance_id();
 	}
@@ -307,7 +367,11 @@ void PMDoTSceneNodeGraphPanel::_on_refresh_pressed() {
 
 void PMDoTSceneNodeGraphPanel::_on_filter_changed(const String &p_text) {
 	(void)p_text;
-	rebuild_graph();
+	if (filter_debounce_timer) {
+		filter_debounce_timer->start(0.18);
+	} else {
+		rebuild_graph();
+	}
 }
 
 void PMDoTSceneNodeGraphPanel::_on_toggle_changed(bool p_pressed) {
@@ -397,6 +461,12 @@ PMDoTSceneNodeGraphPanel::PMDoTSceneNodeGraphPanel() {
 	PMDoTDevToolsUI::style_graph_edit(graph_edit);
 	graph_edit->connect("node_selected", callable_mp(this, &PMDoTSceneNodeGraphPanel::_on_graph_node_selected));
 	add_child(graph_edit);
+
+	filter_debounce_timer = memnew(Timer);
+	filter_debounce_timer->set_one_shot(true);
+	filter_debounce_timer->set_wait_time(0.18);
+	filter_debounce_timer->connect("timeout", callable_mp(this, &PMDoTSceneNodeGraphPanel::rebuild_graph));
+	add_child(filter_debounce_timer);
 }
 
 #endif // TOOLS_ENABLED

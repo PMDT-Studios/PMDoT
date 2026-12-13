@@ -40,10 +40,9 @@ PMDoTWorkbenchPlugin::PMDoTWorkbenchPlugin() {
 	ED_SHORTCUT("pmdot/workbench_pixel", TTR("Bancada Pixel (Aseprite)"), KeyModifierMask::ALT | Key::KEY_3);
 	ED_SHORTCUT("pmdot/workbench_game", TTR("Bancada Game (QA)"), KeyModifierMask::ALT | Key::KEY_4);
 
-	live_preview_dock = memnew(PMDoTLiveScenePreviewDock);
-	live_preview_dock->set_name("PMDoTLivePreview");
-
 	if (EditorDockManager::get_singleton()) {
+		live_preview_dock = memnew(PMDoTLiveScenePreviewDock);
+		live_preview_dock->set_name("PMDoTLivePreview");
 		EditorDockManager::get_singleton()->add_dock(
 				live_preview_dock,
 				TTR("Live 2D"),
@@ -425,16 +424,26 @@ void PMDoTWorkbenchPlugin::_scan_filesystem_dimensions(EditorFileSystemDirectory
 		}
 		r_budget--;
 
-		Ref<FileAccess> fa = FileAccess::open(path, FileAccess::READ);
-		if (fa.is_null()) {
-			continue;
+		const uint64_t mtime = FileAccess::get_modified_time(path);
+		int flags = DIM_NONE;
+		const CachedTscnDim *cached = tscn_dim_cache.getptr(path);
+		if (cached && cached->mtime == mtime && mtime != 0) {
+			flags = cached->flags;
+		} else {
+			Ref<FileAccess> fa = FileAccess::open(path, FileAccess::READ);
+			if (fa.is_null()) {
+				continue;
+			}
+			String header;
+			for (int line_idx = 0; line_idx < 24 && !fa->eof_reached(); line_idx++) {
+				header += fa->get_line() + "\n";
+			}
+			flags = classify_tscn_header(header);
+			if (tscn_dim_cache.size() >= 1024) {
+				tscn_dim_cache.clear();
+			}
+			tscn_dim_cache[path] = CachedTscnDim{ mtime, flags };
 		}
-
-		String header;
-		for (int line_idx = 0; line_idx < 24 && !fa->eof_reached(); line_idx++) {
-			header += fa->get_line() + "\n";
-		}
-		int flags = classify_tscn_header(header);
 		if (flags & DIM_2D) {
 			r_has_2d = true;
 		}
@@ -485,14 +494,6 @@ void PMDoTWorkbenchPlugin::_refresh_adaptive_visibility() {
 	if (EditorFileSystem::get_singleton() && EditorFileSystem::get_singleton()->get_filesystem()) {
 		int budget = 256;
 		_scan_filesystem_dimensions(EditorFileSystem::get_singleton()->get_filesystem(), has_2d, has_3d, budget);
-	}
-
-	// 3. Check renderer method hint only when no scenes exist yet? Keep both visible if empty project.
-	if (!has_2d && !has_3d && ProjectSettings::get_singleton()) {
-		String rendering_method = String(GLOBAL_GET("rendering/renderer/rendering_method")).to_lower();
-		if (rendering_method == "gl_compatibility") {
-			// Empty compatibility project keeps both 2D and 3D available until scenes are created.
-		}
 	}
 
 	// Automatically clear manual override if project now natively contains that dimension.
