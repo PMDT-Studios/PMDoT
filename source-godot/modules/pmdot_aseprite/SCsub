@@ -10,6 +10,17 @@ if env_pmdot.get('is_msvc', False) or env_pmdot.get('MSVC_VERSION', None):
 else:
     env_pmdot.Append(CCFLAGS=['-O3', '-mavx2', '-msse4.1'])
 
+import os
+
+# Optional Rust core staticlib (when built via `cargo build --release` in tools/pmdot-rust-core)
+_rust_inc = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "include"))
+_rust_lib_win = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "pmdot_rust_core.lib"))
+_rust_lib_unix = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "libpmdot_rust_core.a"))
+if os.path.isfile(_rust_lib_win) or os.path.isfile(_rust_lib_unix):
+    env_pmdot.Prepend(CPPPATH=[_rust_inc])
+    env_pmdot.Append(CPPDEFINES=["PMDOT_RUST_CORE_ENABLED"])
+    env.Append(LIBS=[File(_rust_lib_win if os.path.isfile(_rust_lib_win) else _rust_lib_unix)])
+
 # Module source files
 sources = [
     "register_types.cpp",

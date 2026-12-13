@@ -2,8 +2,17 @@
 
 Import("env")
 
+import os
+
 env_devtools = env.Clone()
 env_devtools.Prepend(CPPPATH=["#modules/pmdot_devtools"])
+
+_rust_inc = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "include"))
+_rust_lib_win = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "pmdot_rust_core.lib"))
+_rust_lib_unix = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "libpmdot_rust_core.a"))
+if os.path.isfile(_rust_lib_win) or os.path.isfile(_rust_lib_unix):
+    env_devtools.Prepend(CPPPATH=[_rust_inc])
+    env_devtools.Append(CPPDEFINES=["PMDOT_RUST_CORE_ENABLED"])
 
 sources = [
     "register_types.cpp",
