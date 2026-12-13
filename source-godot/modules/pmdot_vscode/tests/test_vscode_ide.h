@@ -12,6 +12,8 @@ namespace TestVSCodeIDE {
 
 TEST_CASE("[PMDoT][VSCode] Language detection") {
 	CHECK(VSCodeBridge::detect_language_id("res://scripts/Player.cs") == "csharp");
+	CHECK(VSCodeBridge::detect_language_id("res://Game.csproj") == "xml");
+	CHECK(VSCodeBridge::detect_language_id("res://shaders/Effect.gdshader") == "glsl");
 	CHECK(VSCodeBridge::detect_language_id("res://src/engine.cpp") == "cpp");
 	CHECK(VSCodeBridge::detect_language_id("res://src/engine.h") == "cpp");
 	CHECK(VSCodeBridge::detect_language_id("res://scripts/Main.java") == "java");

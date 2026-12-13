@@ -84,6 +84,53 @@ ResourceUID::ID ResourceUID::text_to_id(const String &p_text) const {
 	return ID(uid & 0x7FFFFFFFFFFFFFFF);
 }
 
+String ResourceUID::ensure_path(const String &p_path_or_uid) const {
+	if (!p_path_or_uid.begins_with("uid://")) {
+		return p_path_or_uid;
+	}
+	ID id = text_to_id(p_path_or_uid);
+	if (id != INVALID_ID && has_id(id)) {
+		return get_id_path(id);
+	}
+	return p_path_or_uid;
+}
+
+void ResourceUID::_collect_uid_sidecars(const String &p_dir, Vector<Pair<ID, String>> &r_found, int p_depth) const {
+	if (p_depth > 32) {
+		return;
+	}
+	Ref<DirAccess> da = DirAccess::open(p_dir);
+	if (da.is_null()) {
+		return;
+	}
+	da->list_dir_begin();
+	String name = da->get_next();
+	while (!name.is_empty()) {
+		if (name.begins_with(".") || name == "bin" || name == "obj" || name == "node_modules") {
+			name = da->get_next();
+			continue;
+		}
+		String full = p_dir.ends_with("/") ? (p_dir + name) : (p_dir + "/" + name);
+		if (da->current_is_dir()) {
+			_collect_uid_sidecars(full, r_found, p_depth + 1);
+		} else if (name.ends_with(".uid") && name.length() > 4) {
+			String target = full.substr(0, full.length() - 4);
+			if (da->file_exists(target)) {
+				Ref<FileAccess> sf = FileAccess::open(full, FileAccess::READ);
+				if (sf.is_valid()) {
+					String line = sf->get_line().strip_edges();
+					ID id = text_to_id(line);
+					if (id != INVALID_ID) {
+						r_found.push_back(Pair<ID, String>(id, target));
+					}
+				}
+			}
+		}
+		name = da->get_next();
+	}
+	da->list_dir_end();
+}
+
 ResourceUID::ID ResourceUID::create_id() {
 	while (true) {
 		ID id = INVALID_ID;
@@ -170,34 +217,56 @@ Error ResourceUID::save_to_cache() {
 }
 
 Error ResourceUID::load_from_cache(bool p_reset) {
-	Ref<FileAccess> f = FileAccess::open(get_cache_file(), FileAccess::READ);
-	if (f.is_null()) {
-		return ERR_CANT_OPEN;
+	Error cache_err = OK;
+	{
+		Ref<FileAccess> f = FileAccess::open(get_cache_file(), FileAccess::READ);
+		MutexLock l(mutex);
+		if (p_reset) {
+			unique_ids.clear();
+			cache_entries = 0;
+		}
+		if (f.is_null()) {
+			cache_err = ERR_CANT_OPEN;
+		} else {
+			uint32_t entry_count = f->get_32();
+			for (uint32_t i = 0; i < entry_count; i++) {
+				int64_t id = f->get_64();
+				int32_t len = f->get_32();
+				Cache c;
+				c.cs.resize(len + 1);
+				ERR_FAIL_COND_V(c.cs.size() != len + 1, ERR_FILE_CORRUPT); // out of memory
+				c.cs[len] = 0;
+				int32_t rl = f->get_buffer((uint8_t *)c.cs.ptrw(), len);
+				ERR_FAIL_COND_V(rl != len, ERR_FILE_CORRUPT);
+
+				c.saved_to_cache = true;
+				unique_ids[id] = c;
+			}
+			cache_entries = entry_count;
+			changed = false;
+		}
 	}
 
-	MutexLock l(mutex);
-	if (p_reset) {
-		unique_ids.clear();
+	// Support Godot 4.4+ *.uid sidecar files (e.g. *.cs.uid, *.gdshader.uid) when a project is loaded.
+	if (ProjectSettings::get_singleton() && !ProjectSettings::get_singleton()->get_resource_path().is_empty()) {
+		Vector<Pair<ID, String>> sidecars;
+		_collect_uid_sidecars("res://", sidecars, 0);
+		if (!sidecars.is_empty()) {
+			MutexLock l(mutex);
+			for (const Pair<ID, String> &entry : sidecars) {
+				if (!unique_ids.has(entry.first)) {
+					Cache c;
+					c.cs = entry.second.utf8();
+					c.saved_to_cache = false;
+					unique_ids[entry.first] = c;
+					changed = true;
+				}
+			}
+			cache_err = OK;
+		}
 	}
 
-	uint32_t entry_count = f->get_32();
-	for (uint32_t i = 0; i < entry_count; i++) {
-		int64_t id = f->get_64();
-		int32_t len = f->get_32();
-		Cache c;
-		c.cs.resize(len + 1);
-		ERR_FAIL_COND_V(c.cs.size() != len + 1, ERR_FILE_CORRUPT); // out of memory
-		c.cs[len] = 0;
-		int32_t rl = f->get_buffer((uint8_t *)c.cs.ptrw(), len);
-		ERR_FAIL_COND_V(rl != len, ERR_FILE_CORRUPT);
-
-		c.saved_to_cache = true;
-		unique_ids[id] = c;
-	}
-
-	cache_entries = entry_count;
-	changed = false;
-	return OK;
+	return cache_err;
 }
 
 Error ResourceUID::update_cache() {

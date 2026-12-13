@@ -4,6 +4,8 @@
 
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
+#include "core/templates/hash_map.h"
+#include "core/templates/vector.h"
 #include "editor/editor_file_system.h"
 #include "vscode_async_helper.h"
 
@@ -12,7 +14,7 @@ VSCodeBridge::~VSCodeBridge() {
 }
 
 void VSCodeBridge::_send_payload(const String &p_method, const Dictionary &p_params) {
-	if (!backend || !backend->is_ready()) {
+	if (!backend) {
 		return;
 	}
 	Dictionary msg;
@@ -57,8 +59,11 @@ void VSCodeBridge::set_custom_handler(CustomMessageHandler p_handler) {
 
 String VSCodeBridge::detect_language_id(const String &p_path) {
 	String ext = p_path.get_extension().to_lower();
-	if (ext == "cs" || ext == "csproj") {
-		return ext == "csproj" ? "xml" : "csharp";
+	if (ext == "cs") {
+		return "csharp";
+	}
+	if (ext == "csproj" || ext == "xml" || ext == "props" || ext == "targets") {
+		return "xml";
 	}
 	if (ext == "cpp" || ext == "cc" || ext == "cxx" || ext == "h" || ext == "hpp" || ext == "c") {
 		return "cpp";
@@ -72,7 +77,7 @@ String VSCodeBridge::detect_language_id(const String &p_path) {
 	if (ext == "json") {
 		return "json";
 	}
-	if (ext == "glsl" || ext == "gdshader") {
+	if (ext == "glsl" || ext == "gdshader" || ext == "shader") {
 		return "glsl";
 	}
 	return "plaintext";
@@ -82,7 +87,9 @@ bool VSCodeBridge::_is_supported_code_file(const String &p_ext) {
 	String e = p_ext.to_lower();
 	return e == "cs" || e == "csproj" || e == "sln" ||
 			e == "cpp" || e == "cc" || e == "cxx" || e == "h" || e == "hpp" || e == "c" ||
-			e == "java" || e == "md" || e == "json" || e == "glsl" || e == "txt";
+			e == "java" || e == "md" || e == "json" ||
+			e == "glsl" || e == "gdshader" || e == "shader" ||
+			e == "txt" || e == "cfg" || e == "xml" || e == "props" || e == "targets";
 }
 
 String VSCodeBridge::_build_template(const String &p_res_path) {
@@ -173,16 +180,8 @@ void VSCodeBridge::_scan_dir_recursive(const String &p_dir, Array &r_files) cons
 }
 
 void VSCodeBridge::refresh_project_tree() {
-	EditorFileSystem *efs = EditorFileSystem::get_singleton();
-	if (efs && efs->get_filesystem() && !efs->is_scanning()) {
-		Array files;
-		_collect_efs_recursive(efs->get_filesystem(), files);
-		Dictionary params;
-		params["files"] = files;
-		_send_payload("project_tree", params);
-		return;
-	}
-
+	// Always perform a direct recursive res:// scan off the main thread so non-resource code files
+	// (.csproj, .sln, .gdshader, .md, etc.) and newly opened projects before EFS finishes scanning are always found.
 	std::shared_ptr<std::atomic<bool>> token = alive_token;
 	VSCodeAsync::run_async([this, token]() {
 		if (!*token) {
@@ -193,12 +192,26 @@ void VSCodeBridge::refresh_project_tree() {
 		if (!*token) {
 			return;
 		}
-		VSCodeAsync::post_to_main_thread([this, token, files]() {
+		Vector<String> keys;
+		keys.resize(files.size());
+		HashMap<String, Dictionary> by_path;
+		for (int i = 0; i < files.size(); i++) {
+			Dictionary d = files[i];
+			String p = d.get("path", "");
+			keys.write[i] = p;
+			by_path[p] = d;
+		}
+		keys.sort();
+		Array sorted_files;
+		for (const String &k : keys) {
+			sorted_files.push_back(by_path[k]);
+		}
+		VSCodeAsync::post_to_main_thread([this, token, sorted_files]() {
 			if (!*token) {
 				return;
 			}
 			Dictionary params;
-			params["files"] = files;
+			params["files"] = sorted_files;
 			_send_payload("project_tree", params);
 		});
 	},
@@ -214,23 +227,14 @@ void VSCodeBridge::search_in_files(const String &p_query) {
 		return;
 	}
 
-	Array cached_files;
-	bool use_efs = false;
-	EditorFileSystem *efs = EditorFileSystem::get_singleton();
-	if (efs && efs->get_filesystem() && !efs->is_scanning()) {
-		_collect_efs_recursive(efs->get_filesystem(), cached_files);
-		use_efs = true;
-	}
-
 	String query = p_query;
 	std::shared_ptr<std::atomic<bool>> token = alive_token;
-	VSCodeAsync::run_async([this, query, cached_files, use_efs, token]() mutable {
+	VSCodeAsync::run_async([this, query, token]() {
 		if (!*token) {
 			return;
 		}
-		if (!use_efs) {
-			_scan_dir_recursive_into("res://", cached_files, token.get());
-		}
+		Array cached_files;
+		_scan_dir_recursive_into("res://", cached_files, token.get());
 		if (!*token) {
 			return;
 		}
@@ -316,7 +320,7 @@ bool VSCodeBridge::open_file(const String &p_res_path) {
 	active_file_path = p_res_path;
 	dirty = false;
 
-	if (!backend || !backend->is_ready() || !js_ready) {
+	if (!backend || !js_ready) {
 		pending_open_path = p_res_path;
 		return true;
 	}

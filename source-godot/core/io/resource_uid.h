@@ -34,6 +34,8 @@
 #include "core/object/ref_counted.h"
 #include "core/string/string_name.h"
 #include "core/templates/hash_map.h"
+#include "core/templates/pair.h"
+#include "core/templates/vector.h"
 
 class ResourceUID : public Object {
 	GDCLASS(ResourceUID, Object)
@@ -59,12 +61,15 @@ private:
 	uint32_t cache_entries = 0;
 	bool changed = false;
 
+	void _collect_uid_sidecars(const String &p_dir, Vector<Pair<ID, String>> &r_found, int p_depth = 0) const;
+
 protected:
 	static void _bind_methods();
 
 public:
 	String id_to_text(ID p_id) const;
 	ID text_to_id(const String &p_text) const;
+	String ensure_path(const String &p_path_or_uid) const;
 
 	ID create_id();
 	bool has_id(ID p_id) const;

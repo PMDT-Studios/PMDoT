@@ -3496,13 +3496,14 @@ int Main::start() {
 				List<Node *> to_add;
 				for (const KeyValue<StringName, ProjectSettings::AutoloadInfo> &E : autoloads) {
 					const ProjectSettings::AutoloadInfo &info = E.value;
+					String resolved_path = ResourceUID::get_singleton()->ensure_path(info.path);
 
 					Node *n = nullptr;
-					if (ResourceLoader::get_resource_type(info.path) == "PackedScene") {
+					if (ResourceLoader::get_resource_type(resolved_path) == "PackedScene") {
 						// Cache the scene reference before loading it (for cyclic references)
 						Ref<PackedScene> scn;
 						scn.instantiate();
-						scn->set_path(info.path);
+						scn->set_path(resolved_path);
 						scn->reload_from_file();
 						ERR_CONTINUE_MSG(!scn.is_valid(), vformat("Failed to instantiate an autoload, can't load from path: %s.", info.path));
 
@@ -3510,7 +3511,7 @@ int Main::start() {
 							n = scn->instantiate();
 						}
 					} else {
-						Ref<Resource> res = ResourceLoader::load(info.path);
+						Ref<Resource> res = ResourceLoader::load(resolved_path);
 						ERR_CONTINUE_MSG(res.is_null(), vformat("Failed to instantiate an autoload, can't load from path: %s.", info.path));
 
 						Ref<Script> script_res = res;

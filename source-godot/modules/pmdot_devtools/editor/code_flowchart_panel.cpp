@@ -4,6 +4,7 @@
 
 #include "devtools_ui_helpers.h"
 
+#include "core/io/dir_access.h"
 #include "core/io/file_access.h"
 #include "core/io/resource_loader.h"
 #include "editor/editor_file_system.h"
@@ -59,6 +60,35 @@ void PMDoTCodeFlowchartPanel::_collect_scripts_recursive(EditorFileSystemDirecto
 	}
 }
 
+void PMDoTCodeFlowchartPanel::_scan_dir_scripts_recursive(const String &p_dir, Vector<String> &r_paths, int p_depth) const {
+	if (p_depth > 32) {
+		return;
+	}
+	Ref<DirAccess> da = DirAccess::open(p_dir);
+	if (da.is_null()) {
+		return;
+	}
+	da->list_dir_begin();
+	String name = da->get_next();
+	while (!name.is_empty()) {
+		if (name.begins_with(".") || name == "bin" || name == "obj" || name == "node_modules") {
+			name = da->get_next();
+			continue;
+		}
+		String full = p_dir.ends_with("/") ? (p_dir + name) : (p_dir + "/" + name);
+		if (da->current_is_dir()) {
+			_scan_dir_scripts_recursive(full, r_paths, p_depth + 1);
+		} else {
+			String ext = name.get_extension().to_lower();
+			if (ext == "cs" || ext == "cpp" || ext == "cc" || ext == "cxx" || ext == "h" || ext == "hpp") {
+				r_paths.push_back(full);
+			}
+		}
+		name = da->get_next();
+	}
+	da->list_dir_end();
+}
+
 Color PMDoTCodeFlowchartPanel::_get_flow_kind_color(PMDoTFlowchartParser::FlowNodeKind p_kind) const {
 	switch (p_kind) {
 		case PMDoTFlowchartParser::FLOW_ENTRY:
@@ -87,6 +117,9 @@ void PMDoTCodeFlowchartPanel::refresh_scripts() {
 	EditorFileSystem *efs = EditorFileSystem::get_singleton();
 	if (efs && efs->get_filesystem()) {
 		_collect_scripts_recursive(efs->get_filesystem(), script_paths);
+	}
+	if (script_paths.is_empty()) {
+		_scan_dir_scripts_recursive("res://", script_paths, 0);
 	}
 	script_paths.sort();
 

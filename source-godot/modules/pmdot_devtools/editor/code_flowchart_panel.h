@@ -33,6 +33,7 @@ class PMDoTCodeFlowchartPanel : public VBoxContainer {
 	bool fs_signal_connected = false;
 
 	void _collect_scripts_recursive(EditorFileSystemDirectory *p_dir, Vector<String> &r_paths) const;
+	void _scan_dir_scripts_recursive(const String &p_dir, Vector<String> &r_paths, int p_depth = 0) const;
 	Color _get_flow_kind_color(PMDoTFlowchartParser::FlowNodeKind p_kind) const;
 	void _rebuild_method_list();
 	void _rebuild_flowchart_graph();

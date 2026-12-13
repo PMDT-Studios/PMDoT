@@ -224,20 +224,57 @@
   function renderExplorer(container) {
     if (!container) return;
     container.innerHTML = "";
+    if (!state.files || state.files.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.padding = "12px";
+      empty.style.color = "#858585";
+      empty.innerHTML = `<div>No code files found.</div>`;
+      const btn = document.createElement("button");
+      btn.className = "icon-btn";
+      btn.style.marginTop = "8px";
+      btn.textContent = "Refresh";
+      btn.addEventListener("click", () => postToGodot("request_tree", {}));
+      empty.appendChild(btn);
+      container.appendChild(empty);
+      return;
+    }
+
+    const groups = new Map();
     state.files.forEach((f) => {
-      const item = document.createElement("div");
-      item.className = "tree-item" + (f.path === state.currentPath ? " active" : "");
-      item.title = f.path;
-      const icon = state.getFileIcon ? state.getFileIcon(f.language) : "";
-      item.innerHTML = `${icon}<span>${escapeHtml(f.name)}</span>`;
-      item.addEventListener("click", () => {
-        if (state.openTabs.has(f.path)) {
-          switchTab(f.path);
-        } else {
-          postToGodot("open_file_req", { path: f.path });
-        }
+      const rel = String(f.path || "").replace(/^res:\/\//, "");
+      const idx = rel.lastIndexOf("/");
+      const folder = idx >= 0 ? rel.slice(0, idx) : "(root)";
+      if (!groups.has(folder)) groups.set(folder, []);
+      groups.get(folder).push(f);
+    });
+
+    groups.forEach((items, folder) => {
+      const header = document.createElement("div");
+      header.style.padding = "6px 10px 2px 10px";
+      header.style.fontSize = "11px";
+      header.style.fontWeight = "600";
+      header.style.color = "#788296";
+      header.style.textTransform = "uppercase";
+      header.style.letterSpacing = "0.4px";
+      header.textContent = folder;
+      container.appendChild(header);
+
+      items.forEach((f) => {
+        const item = document.createElement("div");
+        item.className = "tree-item" + (f.path === state.currentPath ? " active" : "");
+        item.style.paddingLeft = "18px";
+        item.title = f.path;
+        const icon = state.getFileIcon ? state.getFileIcon(f.language) : "";
+        item.innerHTML = `${icon}<span>${escapeHtml(f.name)}</span>`;
+        item.addEventListener("click", () => {
+          if (state.openTabs.has(f.path)) {
+            switchTab(f.path);
+          } else {
+            postToGodot("open_file_req", { path: f.path });
+          }
+        });
+        container.appendChild(item);
       });
-      container.appendChild(item);
     });
   }
 
@@ -373,7 +410,7 @@
             const el = document.createElement("div");
             el.className = "tree-item";
             const icon = state.getFileIcon ? state.getFileIcon(f.language) : "";
-            el.innerHTML = `${icon}<span>${f.path}</span>`;
+            el.innerHTML = `${icon}<span>${escapeHtml(f.path)}</span>`;
             el.addEventListener("click", () => {
               overlay.style.display = "none";
               postToGodot("open_file_req", { path: f.path });

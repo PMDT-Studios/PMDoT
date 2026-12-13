@@ -5,6 +5,7 @@
 #include "core/io/dir_access.h"
 #include "core/object/callable_method_pointer.h"
 #include "core/object/script_language.h"
+#include "editor/editor_file_system.h"
 #include "editor/editor_node.h"
 #include "scene/gui/label.h"
 #include "scene/main/window.h"
@@ -15,6 +16,12 @@ void VSCodeEditorDock::_bind_methods() {
 
 void VSCodeEditorDock::_notification(int p_what) {
 	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			if (!fs_signal_connected && EditorFileSystem::get_singleton()) {
+				EditorFileSystem::get_singleton()->connect("filesystem_changed", callable_mp(this, &VSCodeEditorDock::_on_filesystem_changed), CONNECT_DEFERRED);
+				fs_signal_connected = true;
+			}
+		} break;
 		case NOTIFICATION_READY: {
 			set_process(false);
 		} break;
@@ -31,12 +38,19 @@ void VSCodeEditorDock::_notification(int p_what) {
 			if (vis) {
 				_ensure_backend_initialized();
 				callable_mp(this, &VSCodeEditorDock::_sync_bounds).call_deferred();
+				if (backend && bridge.is_js_ready()) {
+					bridge.refresh_project_tree();
+				}
 			}
 			if (backend) {
 				backend->set_visible(vis);
 			}
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
+			if (fs_signal_connected && EditorFileSystem::get_singleton()) {
+				EditorFileSystem::get_singleton()->disconnect("filesystem_changed", callable_mp(this, &VSCodeEditorDock::_on_filesystem_changed));
+				fs_signal_connected = false;
+			}
 			set_process(false);
 			bridge.detach();
 			git_tracker.detach();
@@ -45,6 +59,12 @@ void VSCodeEditorDock::_notification(int p_what) {
 				backend->shutdown();
 			}
 		} break;
+	}
+}
+
+void VSCodeEditorDock::_on_filesystem_changed() {
+	if (backend && bridge.is_js_ready()) {
+		bridge.refresh_project_tree();
 	}
 }
 

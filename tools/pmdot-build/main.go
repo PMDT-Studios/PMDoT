@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -439,13 +440,46 @@ func isTerminal(f *os.File) bool {
 	return (fi.Mode() & os.ModeCharDevice) != 0
 }
 
+func isProcessAlive(pid int) bool {
+	if pid <= 0 {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		out, err := exec.Command("tasklist", "/FI", fmt.Sprintf("PID eq %d", pid), "/NH", "/FO", "CSV").Output()
+		if err != nil {
+			return true // Assume alive if tasklist unavailable.
+		}
+		return strings.Contains(string(out), fmt.Sprintf("\"%d\"", pid))
+	}
+	return exec.Command("kill", "-0", strconv.Itoa(pid)).Run() == nil
+}
+
+func parseLockPID(content string) int {
+	for _, tok := range strings.Fields(content) {
+		if strings.HasPrefix(tok, "pid=") {
+			if pid, err := strconv.Atoi(strings.TrimPrefix(tok, "pid=")); err == nil {
+				return pid
+			}
+		}
+	}
+	return 0
+}
+
 func acquireBuildLock(cacheDir string) (func(), error) {
 	_ = os.MkdirAll(cacheDir, 0o755)
 	lockPath := filepath.Join(cacheDir, "build.lock")
 	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
-		// Check if lock is stale (> 4 hours old) or report active build PID.
+		// Reclaim lock automatically if > 4h old or if the recorded PID is no longer alive.
+		stale := false
 		if info, sErr := os.Stat(lockPath); sErr == nil && time.Since(info.ModTime()) > 4*time.Hour {
+			stale = true
+		} else if pidBytes, rErr := os.ReadFile(lockPath); rErr == nil {
+			if pid := parseLockPID(string(pidBytes)); pid > 0 && !isProcessAlive(pid) {
+				stale = true
+			}
+		}
+		if stale {
 			_ = os.Remove(lockPath)
 			f, err = os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 		}

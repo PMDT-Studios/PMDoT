@@ -34,9 +34,11 @@ private:
 	VSCodeGitTracker git_tracker;
 	VSCodeDevExHub devex_hub;
 	bool prewarmed = false;
+	bool fs_signal_connected = false;
 
 	void _ensure_backend_initialized();
 	void _sync_bounds();
+	void _on_filesystem_changed();
 
 protected:
 	static void _bind_methods();

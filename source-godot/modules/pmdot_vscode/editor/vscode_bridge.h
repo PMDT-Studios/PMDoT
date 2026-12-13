@@ -59,6 +59,7 @@ public:
 	static String detect_language_id(const String &p_path);
 	String get_active_file_path() const { return active_file_path; }
 	bool is_dirty() const { return dirty; }
+	bool is_js_ready() const { return js_ready; }
 };
 
 #endif // TOOLS_ENABLED
