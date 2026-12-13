@@ -1,6 +1,7 @@
 #ifndef ASEPRITE_WORKSPACE_H
 #define ASEPRITE_WORKSPACE_H
 
+#include "core/templates/hash_map.h"
 #include "scene/gui/box_container.h"
 
 class Button;
@@ -69,6 +70,7 @@ private:
 
 	bool is_drawing = false;
 	bool is_animation = false;
+	bool canvas_texture_dirty = false;
 	int animation_index = 0;
 	float frame_duration_ms = 0.0;
 	float time_accumulator = 0.0;
@@ -105,8 +107,13 @@ private:
 		Vector<Ref<Image>> pages_backup;
 	};
 
+	static constexpr int64_t MAX_UNDO_BYTES = 128LL * 1024 * 1024;
+	static constexpr int MAX_UNDO_STEPS = 64;
+	static constexpr int MIN_UNDO_STEPS = 5;
+
 	Vector<WorkspaceUndoState> undo_stack;
 	Vector<WorkspaceUndoState> redo_stack;
+	HashMap<const void *, Ref<Texture2D>> icon_cache;
 
 	enum ToolType {
 		TOOL_PENCIL,
@@ -143,9 +150,12 @@ protected:
 	void _update_canvas_page(int p_index);
 	void _on_play_animation_pressed();
 
-	void _save_undo_state();
+	void _save_undo_state(bool p_all_pages = false);
+	int64_t _compute_undo_bytes() const;
+	void _enforce_undo_budget();
 	void _undo();
 	void _redo();
+	void _update_process_mode();
 
 	void _on_zoom_in();
 	void _on_zoom_out();
@@ -168,6 +178,7 @@ public:
 	~EditorAsepriteWorkspace();
 
 	void initialize_workspace(int p_width = 64, int p_height = 64);
+	void request_canvas_texture_update();
 	void update_canvas_texture();
 };
 

@@ -7,6 +7,7 @@
 #include "core/object/class_db.h"
 #include "core/os/keyboard.h"
 #include "core/string/print_string.h"
+#include "core/templates/hash_set.h"
 #include "scene/gui/button.h"
 #include "scene/gui/center_container.h"
 #include "scene/gui/color_picker.h"
@@ -29,6 +30,7 @@
 #include "editor/editor_file_system.h"
 #include "editor/editor_node.h"
 #include "editor/gui/editor_file_dialog.h"
+#include "editor/themes/editor_scale.h"
 #include "editor/themes/pmdot_theme_tokens.h"
 #endif
 
@@ -391,7 +393,7 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 
 	initialize_workspace(64, 64);
 	_update_tool_buttons();
-	set_process(true);
+	_update_process_mode();
 }
 
 EditorAsepriteWorkspace::~EditorAsepriteWorkspace() {}
@@ -403,7 +405,13 @@ void EditorAsepriteWorkspace::_bind_methods() {
 
 void EditorAsepriteWorkspace::_notification(int p_what) {
 	switch (p_what) {
+		case NOTIFICATION_VISIBILITY_CHANGED: {
+			_update_process_mode();
+		} break;
 		case NOTIFICATION_PROCESS: {
+			if (canvas_texture_dirty) {
+				update_canvas_texture();
+			}
 			if (!is_animation || pages.size() <= 1 || frame_duration_ms <= 0.0) {
 				return;
 			}
@@ -420,6 +428,10 @@ void EditorAsepriteWorkspace::_notification(int p_what) {
 			}
 		} break;
 	}
+}
+
+void EditorAsepriteWorkspace::_update_process_mode() {
+	set_process(is_visible_in_tree() && (is_animation || canvas_texture_dirty));
 }
 
 void EditorAsepriteWorkspace::_create_checkerboard_texture() {
@@ -442,16 +454,32 @@ void EditorAsepriteWorkspace::_create_checkerboard_texture() {
 }
 
 Ref<Texture2D> EditorAsepriteWorkspace::_load_svg_icon(const char *p_svg) {
+	if (!p_svg) {
+		return Ref<Texture2D>();
+	}
+	if (const Ref<Texture2D> *cached = icon_cache.getptr(static_cast<const void *>(p_svg))) {
+		return *cached;
+	}
+
+	float scale = 1.0f;
+#ifdef TOOLS_ENABLED
+	scale = EDSCALE > 0.0f ? EDSCALE : 1.0f;
+#endif
+
 	Ref<Image> image;
 	image.instantiate();
 
-	Error err = image->load_svg_from_string(String::utf8(p_svg));
+	Error err = image->load_svg_from_string(String::utf8(p_svg), scale);
 	if (err != OK) {
 		ERR_PRINT("Failed to parse embedded SVG");
 		return Ref<Texture2D>();
 	}
 
-	return ImageTexture::create_from_image(image);
+	Ref<Texture2D> tex = ImageTexture::create_from_image(image);
+	if (tex.is_valid()) {
+		icon_cache.insert(static_cast<const void *>(p_svg), tex);
+	}
+	return tex;
 }
 
 void EditorAsepriteWorkspace::_update_canvas_rect_size() {
@@ -495,6 +523,14 @@ void EditorAsepriteWorkspace::_setup_palette() {
 }
 
 void EditorAsepriteWorkspace::initialize_workspace(int p_width, int p_height) {
+	if (is_animation) {
+		is_animation = false;
+		if (btn_play_animation) {
+			btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::PLAY));
+		}
+		_update_process_mode();
+	}
+
 	canvas_width = p_width;
 	canvas_height = p_height;
 
@@ -522,27 +558,79 @@ void EditorAsepriteWorkspace::initialize_workspace(int p_width, int p_height) {
 	}
 }
 
+void EditorAsepriteWorkspace::request_canvas_texture_update() {
+	canvas_texture_dirty = true;
+	_update_process_mode();
+}
+
 void EditorAsepriteWorkspace::update_canvas_texture() {
 	if (canvas_image.is_valid() && canvas_texture.is_valid()) {
-		canvas_texture->update(canvas_image);
+		if (canvas_texture->get_width() != canvas_image->get_width() ||
+				canvas_texture->get_height() != canvas_image->get_height() ||
+				canvas_texture->get_format() != canvas_image->get_format()) {
+			canvas_texture->set_image(canvas_image);
+		} else {
+			canvas_texture->update(canvas_image);
+		}
+	}
+	canvas_texture_dirty = false;
+	_update_process_mode();
+}
+
+int64_t EditorAsepriteWorkspace::_compute_undo_bytes() const {
+	HashSet<const Image *> seen;
+	int64_t total_bytes = 0;
+	for (int s = 0; s < undo_stack.size(); ++s) {
+		const Vector<Ref<Image>> &backup = undo_stack[s].pages_backup;
+		for (int i = 0; i < backup.size(); ++i) {
+			const Ref<Image> &img = backup[i];
+			if (img.is_valid() && !seen.has(img.ptr())) {
+				seen.insert(img.ptr());
+				total_bytes += (int64_t)img->get_width() * (int64_t)img->get_height() * 4LL;
+			}
+		}
+	}
+	return total_bytes;
+}
+
+void EditorAsepriteWorkspace::_enforce_undo_budget() {
+	while (undo_stack.size() > MAX_UNDO_STEPS) {
+		undo_stack.remove_at(0);
+	}
+	while (undo_stack.size() > MIN_UNDO_STEPS && _compute_undo_bytes() > MAX_UNDO_BYTES) {
+		undo_stack.remove_at(0);
 	}
 }
 
-void EditorAsepriteWorkspace::_save_undo_state() {
+void EditorAsepriteWorkspace::_save_undo_state(bool p_all_pages) {
 	WorkspaceUndoState state;
 	state.width = canvas_width;
 	state.height = canvas_height;
 	state.page_index = current_page_index;
 	for (int i = 0; i < pages.size(); ++i) {
 		if (pages[i].is_valid()) {
-			state.pages_backup.push_back(pages[i]->duplicate());
+			state.pages_backup.push_back(pages[i]);
 		}
 	}
 	undo_stack.push_back(state);
-	if (undo_stack.size() > 50) {
-		undo_stack.remove_at(0);
-	}
 	redo_stack.clear();
+
+	// Copy-On-Write: detach only the page(s) about to be mutated while snapshots keep original Refs intact.
+	if (p_all_pages) {
+		for (int i = 0; i < pages.size(); ++i) {
+			if (pages[i].is_valid()) {
+				pages.write[i] = pages[i]->duplicate();
+			}
+		}
+	} else if (current_page_index >= 0 && current_page_index < pages.size() && pages[current_page_index].is_valid()) {
+		pages.write[current_page_index] = pages[current_page_index]->duplicate();
+	}
+
+	if (current_page_index >= 0 && current_page_index < pages.size()) {
+		canvas_image = pages[current_page_index];
+	}
+
+	_enforce_undo_budget();
 }
 
 void EditorAsepriteWorkspace::_undo() {
@@ -557,7 +645,7 @@ void EditorAsepriteWorkspace::_undo() {
 	curr.page_index = current_page_index;
 	for (int i = 0; i < pages.size(); ++i) {
 		if (pages[i].is_valid()) {
-			curr.pages_backup.push_back(pages[i]->duplicate());
+			curr.pages_backup.push_back(pages[i]);
 		}
 	}
 	redo_stack.push_back(curr);
@@ -567,9 +655,11 @@ void EditorAsepriteWorkspace::_undo() {
 
 	canvas_width = prev.width;
 	canvas_height = prev.height;
-	pages.clear();
-	for (int i = 0; i < prev.pages_backup.size(); ++i) {
-		pages.push_back(prev.pages_backup[i]->duplicate());
+	pages = prev.pages_backup;
+	if (pages.is_empty()) {
+		Ref<Image> blank = Image::create_empty(canvas_width, canvas_height, false, Image::FORMAT_RGBA8);
+		blank->fill(Color(0, 0, 0, 0));
+		pages.push_back(blank);
 	}
 	current_page_index = CLAMP(prev.page_index, 0, (int)pages.size() - 1);
 	canvas_image = pages[current_page_index];
@@ -596,19 +686,22 @@ void EditorAsepriteWorkspace::_redo() {
 	curr.page_index = current_page_index;
 	for (int i = 0; i < pages.size(); ++i) {
 		if (pages[i].is_valid()) {
-			curr.pages_backup.push_back(pages[i]->duplicate());
+			curr.pages_backup.push_back(pages[i]);
 		}
 	}
 	undo_stack.push_back(curr);
+	_enforce_undo_budget();
 
 	WorkspaceUndoState next = redo_stack[redo_stack.size() - 1];
 	redo_stack.remove_at(redo_stack.size() - 1);
 
 	canvas_width = next.width;
 	canvas_height = next.height;
-	pages.clear();
-	for (int i = 0; i < next.pages_backup.size(); ++i) {
-		pages.push_back(next.pages_backup[i]->duplicate());
+	pages = next.pages_backup;
+	if (pages.is_empty()) {
+		Ref<Image> blank = Image::create_empty(canvas_width, canvas_height, false, Image::FORMAT_RGBA8);
+		blank->fill(Color(0, 0, 0, 0));
+		pages.push_back(blank);
 	}
 	current_page_index = CLAMP(next.page_index, 0, (int)pages.size() - 1);
 	canvas_image = pages[current_page_index];
@@ -652,9 +745,6 @@ void EditorAsepriteWorkspace::unhandled_key_input(const Ref<InputEvent> &p_event
 	}
 }
 
-void _gui_input(const Ref<InputEvent> &p_event){
-
-}
 void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) {
 	Ref<InputEventMouseButton> mb = p_event;
 	Ref<InputEventMouseMotion> mm = p_event;
@@ -673,7 +763,7 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 
 				_apply_tool_at(px, py);
 				last_mouse_px = Vector2i(px, py);
-				update_canvas_texture();
+				request_canvas_texture_update();
 			} else {
 				is_drawing = false;
 				last_mouse_px = Vector2i(-1, -1);
@@ -683,10 +773,10 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 
 		if(mb->is_pressed()){
 			if (mb->get_button_index() == MouseButton::WHEEL_UP) {
-                _on_zoom_in();
-            } else if (mb->get_button_index() == MouseButton::WHEEL_DOWN) {
-                _on_zoom_out();
-            }
+				_on_zoom_in();
+			} else if (mb->get_button_index() == MouseButton::WHEEL_DOWN) {
+				_on_zoom_out();
+			}
 		}
 
 		return;
@@ -711,7 +801,7 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 				_apply_tool_at(px, py);
 			}
 			last_mouse_px = Vector2i(px, py);
-			update_canvas_texture();
+			request_canvas_texture_update();
 		}
 	}
 }
@@ -840,6 +930,7 @@ void EditorAsepriteWorkspace::_on_play_animation_pressed(){
 	if(is_animation){
 		is_animation = false;
 		btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::PLAY));
+		_update_process_mode();
 		return;
 	}
 
@@ -852,7 +943,7 @@ void EditorAsepriteWorkspace::_on_play_animation_pressed(){
 
 	if(pages.size() == 1){
 		animation_status_label->set_text("No frames available.");
-        return;
+		return;
 	}
 
 	int fps = fps_text.to_int();
@@ -861,7 +952,7 @@ void EditorAsepriteWorkspace::_on_play_animation_pressed(){
 	is_drawing = false;
 	animation_status_label->set_text("");
 	btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::STOP));
-
+	_update_process_mode();
 }
 
 void EditorAsepriteWorkspace::_on_add_page_pressed() {
@@ -968,7 +1059,7 @@ void EditorAsepriteWorkspace::_on_export_dir_selected(const String &p_dir) {
 
 void EditorAsepriteWorkspace::_resize_canvas(int p_new_width, int p_new_height, bool p_scale) {
 	if (p_new_width <= 0 || p_new_height <= 0) return;
-	_save_undo_state();
+	_save_undo_state(true);
 
 	canvas_width = p_new_width;
 	canvas_height = p_new_height;
@@ -1008,7 +1099,7 @@ void EditorAsepriteWorkspace::_on_resize_pressed() {
 void EditorAsepriteWorkspace::_on_new_canvas_pressed() {
 	int w = (int)canvas_w_spin->get_value();
 	int h = (int)canvas_h_spin->get_value();
-	_save_undo_state();
+	_save_undo_state(true);
 	initialize_workspace(w, h);
 	if (status_label) status_label->set_text(vformat(" New Canvas Created (%dx%d) ", w, h));
 }
