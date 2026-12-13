@@ -41,6 +41,7 @@ type Manifest map[string]map[string]FileEntry
 type BuildState struct {
 	Timestamp       string            `json:"timestamp"`
 	Platform        string            `json:"platform"`
+	Profile         string            `json:"profile"`
 	DurationSeconds float64           `json:"duration_seconds"`
 	SccacheActive   bool              `json:"sccache_active"`
 	ScuBuild        bool              `json:"scu_build"`
@@ -255,6 +256,70 @@ func loadManifest(path string) Manifest {
 	}
 	_ = json.Unmarshal(data, &m)
 	return m
+}
+
+func loadBuildState(path string) BuildState {
+	var st BuildState
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return st
+	}
+	_ = json.Unmarshal(data, &st)
+	return st
+}
+
+func findPython() string {
+	candidates := []string{"python3", "python"}
+	if runtime.GOOS == "windows" {
+		candidates = []string{"python", "python3"}
+	}
+	for _, name := range candidates {
+		if p, err := exec.LookPath(name); err == nil && p != "" {
+			return p
+		}
+	}
+	return ""
+}
+
+func ensureGodotSharpAssemblies(godotDir, plat string) {
+	targetBin := findTargetBinary(godotDir, plat)
+	if targetBin == "" || !strings.Contains(filepath.Base(targetBin), ".mono.") {
+		return
+	}
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		return
+	}
+
+	binDir := filepath.Join(godotDir, "bin")
+	pluginsDll := filepath.Join(binDir, "GodotSharp", "Api", "Debug", "GodotPlugins.dll")
+	if _, err := os.Stat(pluginsDll); err == nil {
+		return
+	}
+
+	pyExe := findPython()
+	if pyExe == "" {
+		fmt.Fprintln(os.Stderr, "[pmdot-build] WARNING: Python not found in PATH; skipping GodotSharp .NET assemblies build.")
+		return
+	}
+
+	buildScript := filepath.Join(godotDir, "modules", "mono", "build_scripts", "build_assemblies.py")
+	if _, err := os.Stat(buildScript); err != nil {
+		fmt.Fprintf(os.Stderr, "[pmdot-build] WARNING: Mono assembly build script not found at %s\n", buildScript)
+		return
+	}
+
+	fmt.Println("[pmdot-build] Building GodotSharp .NET assemblies...")
+	cmd := exec.Command(pyExe, buildScript, "--godot-output-dir", binDir)
+	cmd.Dir = godotDir
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[pmdot-build] WARNING: Failed to build GodotSharp .NET assemblies: %v\n", err)
+		if len(out) > 0 {
+			fmt.Fprintf(os.Stderr, "%s\n", strings.TrimSpace(string(out)))
+		}
+		return
+	}
+	fmt.Println("[pmdot-build] GodotSharp .NET assemblies built successfully.")
 }
 
 func saveJSON(path string, v any) {
@@ -483,24 +548,52 @@ func main() {
 	scu := false
 	scanOnly := false
 	verbose := false
+	profile := ""
 	var extraSconsArgs []string
-	for _, arg := range os.Args[1:] {
-		switch arg {
-		case "--force":
+	cliArgs := os.Args[1:]
+	for i := 0; i < len(cliArgs); i++ {
+		arg := cliArgs[i]
+		switch {
+		case arg == "--force":
 			force = true
-		case "--scu", "--ci":
+		case arg == "--scu" || arg == "--ci":
 			scu = true
-		case "--scan-only":
+		case arg == "--scan-only":
 			scanOnly = true
-		case "--verbose", "-v":
+		case arg == "--verbose" || arg == "-v":
 			verbose = true
+		case arg == "--profile":
+			if i+1 >= len(cliArgs) {
+				fmt.Fprintln(os.Stderr, "[pmdot-build] ERROR: --profile requires a value (daily, dev, release)")
+				os.Exit(1)
+			}
+			i++
+			profile = strings.TrimSpace(cliArgs[i])
+		case strings.HasPrefix(arg, "--profile="):
+			profile = strings.TrimSpace(strings.TrimPrefix(arg, "--profile="))
 		default:
 			extraSconsArgs = append(extraSconsArgs, arg)
 		}
 	}
 
+	if profile != "" {
+		switch profile {
+		case "daily", "dev", "release":
+		default:
+			fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: invalid profile %q (valid: daily, dev, release)\n", profile)
+			os.Exit(1)
+		}
+		profileFile := filepath.Join(godotDir, "profiles", profile+".py")
+		if _, err := os.Stat(profileFile); err != nil {
+			fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: profile file missing: %s\n", profileFile)
+			os.Exit(1)
+		}
+	}
+
 	plat := detectPlatform()
 	prevManifest := loadManifest(manifestPath)
+	prevState := loadBuildState(statePath)
+	profileChanged := prevState.Profile != profile
 	binPath := findTargetBinary(godotDir, plat)
 
 	scanStart := time.Now()
@@ -544,17 +637,25 @@ func main() {
 	scanElapsed := time.Since(scanStart)
 
 	if scanOnly {
-		fmt.Printf("[pmdot-build] Scan: %dms | changed: %v\n", scanElapsed.Milliseconds(), changedNames)
+		fmt.Printf("[pmdot-build] Scan: %dms | changed: %v | profile_changed: %v\n",
+			scanElapsed.Milliseconds(), changedNames, profileChanged)
 		return
 	}
 
-	if len(changedNames) == 0 && !force {
+	if len(changedNames) == 0 && !force && !profileChanged {
 		fmt.Printf("[pmdot-build] UP TO DATE (0 changes, scanned in %dms). Binary: %s\n",
 			scanElapsed.Milliseconds(), filepath.Base(binPath))
 		return
 	}
 
-	fmt.Printf("[pmdot-build] Scan: %dms | Changed: %s\n", scanElapsed.Milliseconds(), strings.Join(changedNames, ", "))
+	if len(changedNames) > 0 {
+		fmt.Printf("[pmdot-build] Scan: %dms | Changed: %s\n", scanElapsed.Milliseconds(), strings.Join(changedNames, ", "))
+	} else if profileChanged {
+		fmt.Printf("[pmdot-build] Scan: %dms | Profile changed (%q -> %q)\n",
+			scanElapsed.Milliseconds(), prevState.Profile, profile)
+	} else {
+		fmt.Printf("[pmdot-build] Scan: %dms | Forced rebuild\n", scanElapsed.Milliseconds())
+	}
 
 	releaseLock, lockErr := acquireBuildLock(cacheDir)
 	if lockErr != nil {
@@ -572,6 +673,10 @@ func main() {
 		fmt.Sprintf("platform=%s", plat),
 		"target=editor",
 		fmt.Sprintf("-j%d", runtime.NumCPU()),
+	}
+	if profile != "" {
+		args = append(args, fmt.Sprintf("profile=profiles/%s.py", profile))
+		fmt.Printf("[pmdot-build] Profile: %s (profiles/%s.py)\n", profile, profile)
 	}
 	if scu {
 		args = append(args, "scu_build=yes", "scu_limit=8")
@@ -592,10 +697,13 @@ func main() {
 		printSccacheSummary(sccachePath, buildEnv)
 	}
 
+	ensureGodotSharpAssemblies(godotDir, plat)
+
 	saveJSON(manifestPath, currManifest)
 	saveJSON(statePath, BuildState{
 		Timestamp:       time.Now().Format("2006-01-02 15:04:05"),
 		Platform:        plat,
+		Profile:         profile,
 		DurationSeconds: buildElapsed.Seconds(),
 		SccacheActive:   sccacheActive,
 		ScuBuild:        scu,

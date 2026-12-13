@@ -2,15 +2,16 @@
 # Loaded automatically by SCons. Any option here can be overridden via CLI arguments
 # (e.g. `scons scu_build=yes` for clean/CI builds or `scons debug_symbols=yes`).
 
+import os
 import shutil
 import sys
 
-# Core dev build profile (fast incremental iteration: /Od, no debug symbols, no LTO)
+# Core daily build defaults (fast optimized runtime + readable stack traces + sccache-friendly)
 production = "no"
 dev_build = "no"          # Keeps standard .editor.x86_64.obj artifacts and avoids 1024-file SCU stalls
-optimize = "none"         # /Od / -O0 compiles 3-4x faster than /O2 in local development
-debug_symbols = "no"      # Enable on demand (e.g. debug_symbols=yes)
-lto = "none"              # LTO is strictly disabled for dev builds
+optimize = "speed_trace"  # /O2 / -O2 gives full runtime speed while preserving stack traces & fast sccache rebuilds
+debug_symbols = "no"      # Enable on demand (e.g. --profile dev or debug_symbols=yes)
+lto = "none"              # LTO is strictly disabled for daily/dev builds
 deprecated = "no"
 disable_exceptions = "no"
 
@@ -23,7 +24,11 @@ scu_limit = "8"
 custom_modules = "modules/pmdot_aseprite,modules/pmdot_vscode"
 
 # Enable C# / .NET support automatically when dotnet SDK is available
-if shutil.which("dotnet"):
+_custom_dir = os.path.dirname(__file__) if "__file__" in globals() else os.getcwd()
+if shutil.which("dotnet") and (
+    os.path.isdir(os.path.join(_custom_dir, "bin", "GodotSharp"))
+    or os.environ.get("PMDOT_ENABLE_MONO", "1") == "1"
+):
     module_mono_enabled = "yes"
 
 # Toolchain & fast linker auto-detection (cross-platform safe)
