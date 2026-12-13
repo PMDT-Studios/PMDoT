@@ -2,7 +2,7 @@
 
 #include "vscode_test_runner.h"
 
-#include "../vscode_async.h"
+#include "../vscode_async_helper.h"
 #include "core/io/dir_access.h"
 #include "core/io/json.h"
 #include "core/os/os.h"
