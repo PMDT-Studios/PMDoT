@@ -13,11 +13,13 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -375,6 +377,17 @@ func findSccache() string {
 	return ""
 }
 
+func setEnvOverride(env []string, key, value string) []string {
+	prefix := key + "="
+	for i, entry := range env {
+		if strings.HasPrefix(entry, prefix) {
+			env[i] = prefix + value
+			return env
+		}
+	}
+	return append(env, prefix+value)
+}
+
 func configureSccache(cacheDir string) ([]string, string, bool) {
 	sccachePath := findSccache()
 	if sccachePath == "" {
@@ -387,13 +400,32 @@ func configureSccache(cacheDir string) ([]string, string, bool) {
 	}
 	_ = os.MkdirAll(sccacheDir, 0o755)
 
-	env := append(os.Environ(),
-		"PMDOT_SCCACHE_BIN="+sccachePath,
-		"SCCACHE_DIR="+sccacheDir,
-		"SCCACHE_CACHE_SIZE=30G",
-		"SCCACHE_DIRECT=true",
-	)
+	env := append([]string(nil), os.Environ()...)
+	env = setEnvOverride(env, "PMDOT_SCCACHE_BIN", sccachePath)
+	env = setEnvOverride(env, "SCCACHE_DIR", sccacheDir)
+	env = setEnvOverride(env, "SCCACHE_CACHE_SIZE", "30G")
+	env = setEnvOverride(env, "SCCACHE_DIRECT", "true")
 	return env, sccachePath, true
+}
+
+// stripANSI removes ANSI CSI escape sequences so SCons lines colored in CI are parsed accurately.
+func stripANSI(s string) string {
+	if !strings.ContainsRune(s, '\x1b') {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\x1b' && i+1 < len(s) && s[i+1] == '[' {
+			i += 2
+			for i < len(s) && (s[i] < 0x40 || s[i] > 0x7E) {
+				i++
+			}
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
 
 func isTerminal(f *os.File) bool {
@@ -425,7 +457,56 @@ func acquireBuildLock(cacheDir string) (func(), error) {
 	}
 	_, _ = fmt.Fprintf(f, "pid=%d started=%s\n", os.Getpid(), time.Now().Format(time.RFC3339))
 	_ = f.Close()
-	return func() { _ = os.Remove(lockPath) }, nil
+
+	var once sync.Once
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	doneCh := make(chan struct{})
+	release := func() {
+		once.Do(func() {
+			signal.Stop(sigCh)
+			close(doneCh)
+			_ = os.Remove(lockPath)
+		})
+	}
+	go func() {
+		select {
+		case <-sigCh:
+			release()
+			os.Exit(130)
+		case <-doneCh:
+		}
+	}()
+
+	return release, nil
+}
+
+func ensureRustCoreBuilt(rootDir string, verbose bool) error {
+	rustDir := filepath.Join(rootDir, "tools", "pmdot-rust-core")
+	manifest := filepath.Join(rustDir, "Cargo.toml")
+	if _, err := os.Stat(manifest); err != nil {
+		return nil
+	}
+	cargoPath, err := exec.LookPath("cargo")
+	if err != nil {
+		fmt.Println("[pmdot-build] Rust: cargo not found on PATH (using C++ fallback kernels)")
+		return nil
+	}
+	start := time.Now()
+	cmd := exec.Command(cargoPath, "build", "--release", "--manifest-path", manifest)
+	if verbose {
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+	}
+	out, runErr := cmd.CombinedOutput()
+	if runErr != nil {
+		if !verbose && len(out) > 0 {
+			fmt.Fprint(os.Stderr, string(out))
+		}
+		return fmt.Errorf("cargo build --release failed: %w", runErr)
+	}
+	fmt.Printf("[pmdot-build] Rust: pmdot-rust-core staticlib ready (%.1fs)\n", time.Since(start).Seconds())
+	return nil
 }
 
 func runSConsCompact(cmd *exec.Cmd, verbose bool) error {
@@ -471,7 +552,8 @@ func runSConsCompact(cmd *exec.Cmd, verbose bool) error {
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
+		rawLine := strings.TrimSpace(sc.Text())
+		line := strings.TrimSpace(stripANSI(rawLine))
 		if line == "" {
 			continue
 		}
@@ -510,7 +592,7 @@ func runSConsCompact(cmd *exec.Cmd, verbose bool) error {
 			} else {
 				fmt.Printf("[pmdot-build] %s\n", line)
 			}
-		case strings.Contains(line, "error ") || strings.Contains(line, "error:") || strings.Contains(line, "warning:") || strings.Contains(line, "Error "):
+		case strings.Contains(line, "error ") || strings.Contains(line, "error:") || strings.Contains(line, "warning:") || strings.Contains(line, "Error ") || strings.HasPrefix(line, "ERROR:"):
 			if tty {
 				fmt.Printf("\r%s\x1b[K\n", line)
 			} else {
@@ -533,7 +615,9 @@ func runSConsCompact(cmd *exec.Cmd, verbose bool) error {
 }
 
 func printSccacheSummary(sccachePath string, env []string) {
-	out, err := exec.Command(sccachePath, "--show-stats").Output()
+	cmd := exec.Command(sccachePath, "--show-stats")
+	cmd.Env = env
+	out, err := cmd.Output()
 	if err != nil {
 		return
 	}
@@ -554,66 +638,52 @@ func printSccacheSummary(sccachePath string, env []string) {
 	}
 }
 
-func main() {
-	rootDir := findRootDir()
-	godotDir := filepath.Join(rootDir, "source-godot")
-	cacheDir := filepath.Join(rootDir, ".pmdot_cache")
-	manifestPath := filepath.Join(cacheDir, "go_build_manifest.json")
-	statePath := filepath.Join(cacheDir, "pmdot_build_state.json")
+type CLIOptions struct {
+	Force          bool
+	Scu            bool
+	ScanOnly       bool
+	Verbose        bool
+	NoRust         bool
+	Profile        string
+	ExtraSconsArgs []string
+}
 
-	force := false
-	scu := false
-	scanOnly := false
-	verbose := false
-	profile := ""
-	var extraSconsArgs []string
-	cliArgs := os.Args[1:]
+func parseCLIOptions(cliArgs []string) (CLIOptions, error) {
+	var opts CLIOptions
 	for i := 0; i < len(cliArgs); i++ {
 		arg := cliArgs[i]
 		switch {
+		case arg == "--":
+			continue
 		case arg == "--force":
-			force = true
+			opts.Force = true
 		case arg == "--scu" || arg == "--ci":
-			scu = true
+			opts.Scu = true
 		case arg == "--scan-only":
-			scanOnly = true
+			opts.ScanOnly = true
 		case arg == "--verbose" || arg == "-v":
-			verbose = true
+			opts.Verbose = true
+		case arg == "--no-rust":
+			opts.NoRust = true
 		case arg == "--profile":
 			if i+1 >= len(cliArgs) {
-				fmt.Fprintln(os.Stderr, "[pmdot-build] ERROR: --profile requires a value (daily, dev, release)")
-				os.Exit(1)
+				return opts, fmt.Errorf("--profile requires a value (daily, dev, release)")
 			}
 			i++
-			profile = strings.TrimSpace(cliArgs[i])
+			opts.Profile = strings.TrimSpace(cliArgs[i])
 		case strings.HasPrefix(arg, "--profile="):
-			profile = strings.TrimSpace(strings.TrimPrefix(arg, "--profile="))
+			opts.Profile = strings.TrimSpace(strings.TrimPrefix(arg, "--profile="))
 		default:
-			extraSconsArgs = append(extraSconsArgs, arg)
+			opts.ExtraSconsArgs = append(opts.ExtraSconsArgs, arg)
 		}
 	}
-
-	if profile != "" {
-		switch profile {
-		case "daily", "dev", "release":
-		default:
-			fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: invalid profile %q (valid: daily, dev, release)\n", profile)
-			os.Exit(1)
-		}
-		profileFile := filepath.Join(godotDir, "profiles", profile+".py")
-		if _, err := os.Stat(profileFile); err != nil {
-			fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: profile file missing: %s\n", profileFile)
-			os.Exit(1)
-		}
+	if opts.Profile != "" && opts.Profile != "daily" && opts.Profile != "dev" && opts.Profile != "release" {
+		return opts, fmt.Errorf("invalid profile %q (valid: daily, dev, release)", opts.Profile)
 	}
+	return opts, nil
+}
 
-	plat := detectPlatform()
-	prevManifest := loadManifest(manifestPath)
-	prevState := loadBuildState(statePath)
-	profileChanged := prevState.Profile != profile
-	binPath := findTargetBinary(godotDir, plat)
-
-	scanStart := time.Now()
+func scanAllSegments(godotDir string, prevManifest Manifest, force bool, binMissing bool) (Manifest, []string, map[string]string) {
 	currManifest := make(Manifest, len(segments))
 	var changedNames []string
 	layer1Hashes := make(map[string]string)
@@ -637,7 +707,7 @@ func main() {
 					changedCount++
 				}
 			}
-			isChanged := force || changedCount > 0 || (len(prevSeg) == 0 && len(files) > 0) || binPath == ""
+			isChanged := force || changedCount > 0 || (len(prevSeg) == 0 && len(files) > 0) || binMissing
 			mu.Lock()
 			currManifest[s.Key] = files
 			if s.Key == "godot_core" || s.Key == "godot_thirdparty" {
@@ -651,15 +721,47 @@ func main() {
 	}
 	wg.Wait()
 	sort.Strings(changedNames)
+	return currManifest, changedNames, layer1Hashes
+}
+
+func main() {
+	rootDir := findRootDir()
+	godotDir := filepath.Join(rootDir, "source-godot")
+	cacheDir := filepath.Join(rootDir, ".pmdot_cache")
+	manifestPath := filepath.Join(cacheDir, "go_build_manifest.json")
+	statePath := filepath.Join(cacheDir, "pmdot_build_state.json")
+
+	opts, parseErr := parseCLIOptions(os.Args[1:])
+	if parseErr != nil {
+		fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: %v\n", parseErr)
+		os.Exit(1)
+	}
+	if opts.Profile != "" {
+		profileFile := filepath.Join(godotDir, "profiles", opts.Profile+".py")
+		if _, err := os.Stat(profileFile); err != nil {
+			fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: profile file missing: %s\n", profileFile)
+			os.Exit(1)
+		}
+	}
+
+	plat := detectPlatform()
+	prevManifest := loadManifest(manifestPath)
+	prevState := loadBuildState(statePath)
+	profileChanged := prevState.Profile != opts.Profile
+	binPath := findTargetBinary(godotDir, plat)
+
+	scanStart := time.Now()
+	currManifest, changedNames, layer1Hashes := scanAllSegments(godotDir, prevManifest, opts.Force, binPath == "")
 	scanElapsed := time.Since(scanStart)
 
-	if scanOnly {
+	if opts.ScanOnly {
 		fmt.Printf("[pmdot-build] Scan: %dms | changed: %v | profile_changed: %v\n",
 			scanElapsed.Milliseconds(), changedNames, profileChanged)
 		return
 	}
 
-	if len(changedNames) == 0 && !force && !profileChanged {
+	if len(changedNames) == 0 && !opts.Force && !profileChanged && len(opts.ExtraSconsArgs) == 0 {
+		ensureGodotSharpAssemblies(godotDir, plat)
 		fmt.Printf("[pmdot-build] UP TO DATE (0 changes, scanned in %dms). Binary: %s\n",
 			scanElapsed.Milliseconds(), filepath.Base(binPath))
 		return
@@ -669,9 +771,9 @@ func main() {
 		fmt.Printf("[pmdot-build] Scan: %dms | Changed: %s\n", scanElapsed.Milliseconds(), strings.Join(changedNames, ", "))
 	} else if profileChanged {
 		fmt.Printf("[pmdot-build] Scan: %dms | Profile changed (%q -> %q)\n",
-			scanElapsed.Milliseconds(), prevState.Profile, profile)
+			scanElapsed.Milliseconds(), prevState.Profile, opts.Profile)
 	} else {
-		fmt.Printf("[pmdot-build] Scan: %dms | Forced rebuild\n", scanElapsed.Milliseconds())
+		fmt.Printf("[pmdot-build] Scan: %dms | Forced/flag rebuild\n", scanElapsed.Milliseconds())
 	}
 
 	releaseLock, lockErr := acquireBuildLock(cacheDir)
@@ -680,6 +782,14 @@ func main() {
 		os.Exit(1)
 	}
 	defer releaseLock()
+
+	if !opts.NoRust {
+		if err := ensureRustCoreBuilt(rootDir, opts.Verbose); err != nil {
+			fmt.Fprintf(os.Stderr, "[pmdot-build] ERROR: %v\n", err)
+			releaseLock()
+			os.Exit(1)
+		}
+	}
 
 	buildEnv, sccachePath, sccacheActive := configureSccache(cacheDir)
 	if sccacheActive {
@@ -691,20 +801,20 @@ func main() {
 		"target=editor",
 		fmt.Sprintf("-j%d", runtime.NumCPU()),
 	}
-	if profile != "" {
-		args = append(args, fmt.Sprintf("profile=profiles/%s.py", profile))
-		fmt.Printf("[pmdot-build] Profile: %s (profiles/%s.py)\n", profile, profile)
+	if opts.Profile != "" {
+		args = append(args, fmt.Sprintf("profile=profiles/%s.py", opts.Profile))
+		fmt.Printf("[pmdot-build] Profile: %s (profiles/%s.py)\n", opts.Profile, opts.Profile)
 	}
-	if scu {
+	if opts.Scu {
 		args = append(args, "scu_build=yes", "scu_limit=8")
 	}
-	args = append(args, extraSconsArgs...)
+	args = append(args, opts.ExtraSconsArgs...)
 
 	buildStart := time.Now()
 	cmd := exec.Command("scons", args...)
 	cmd.Dir = godotDir
 	cmd.Env = buildEnv
-	if err := runSConsCompact(cmd, verbose); err != nil {
+	if err := runSConsCompact(cmd, opts.Verbose); err != nil {
 		fmt.Fprintf(os.Stderr, "[pmdot-build] FAILED after %.1fs: %v\n", time.Since(buildStart).Seconds(), err)
 		releaseLock()
 		os.Exit(1)
@@ -721,10 +831,10 @@ func main() {
 	saveJSON(statePath, BuildState{
 		Timestamp:       time.Now().Format("2006-01-02 15:04:05"),
 		Platform:        plat,
-		Profile:         profile,
+		Profile:         opts.Profile,
 		DurationSeconds: buildElapsed.Seconds(),
 		SccacheActive:   sccacheActive,
-		ScuBuild:        scu,
+		ScuBuild:        opts.Scu,
 		Layer1Hashes:    layer1Hashes,
 	})
 	fmt.Printf("[pmdot-build] OK in %.1fs\n", buildElapsed.Seconds())

@@ -41,6 +41,7 @@ source-godot/bin/
 tools/pmdot-build/pmdot-build
 tools/pmdot-build/pmdot-build.exe
 tools/pmdot-rust-core/target/
+source-godot/modules/pmdot_aseprite/thirdparty/aseprite/
 source-godot/modules/mono/glue/GodotSharp/*/obj/
 source-godot/modules/mono/glue/GodotSharp/*/bin/
 source-godot/modules/mono/editor/Godot.NET.Sdk/*/obj/

@@ -15,6 +15,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Rust toolchain (pmdot-rust-core)
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Updating the system
         run: |
           sudo apt-get update
@@ -51,13 +54,30 @@ jobs:
           path: |
             .pmdot_cache
             source-godot/bin
+            tools/pmdot-rust-core/target
           key: pmdot-cache-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             pmdot-cache-${{ runner.os }}-
             pmdot-cache-
 
-      - name: Build PMDoT
-        run: python3 pmdot.py build --ci
+      - name: Run Go Build Orchestrator Unit Tests
+        run: |
+          cd tools/pmdot-build
+          go test -v -race ./...
+
+      - name: Run Rust Core Unit Tests
+        run: |
+          cargo test --manifest-path tools/pmdot-rust-core/Cargo.toml --verbose
+
+      - name: Build PMDoT (with Rust Core + C++ Unit Tests)
+        run: python3 pmdot.py build --ci tests=yes
+
+      - name: Run PMDoT C++ Unit Tests
+        run: |
+          BIN=$(find source-godot/bin -maxdepth 1 -type f -name 'godot.linuxbsd.editor.x86_64*' ! -name '*.console' | head -n 1)
+          echo "Running C++ doctest suite on: $BIN"
+          test -n "$BIN"
+          "$BIN" --headless --test --test-case="[PMDoT]*"
 
   notify:
     needs: run-build
