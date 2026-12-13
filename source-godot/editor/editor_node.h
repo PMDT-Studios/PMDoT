@@ -234,15 +234,8 @@ private:
 
 		HELP_SEARCH,
 		HELP_COMMAND_PALETTE,
-		HELP_DOCS,
-		HELP_FORUM,
-		HELP_REPORT_A_BUG,
 		HELP_COPY_SYSTEM_INFO,
-		HELP_SUGGEST_A_FEATURE,
-		HELP_SEND_DOCS_FEEDBACK,
-		HELP_COMMUNITY,
 		HELP_ABOUT,
-		HELP_SUPPORT_GODOT_DEVELOPMENT,
 
 		SET_RENDERER_NAME_SAVE_AND_RESTART,
 
@@ -335,6 +328,7 @@ private:
 	Control *left_menu_spacer = nullptr;
 	Control *right_menu_spacer = nullptr;
 	EditorTitleBar *title_bar = nullptr;
+	Button *command_palette_button = nullptr;
 	EditorRunBar *project_run_bar = nullptr;
 	VBoxContainer *main_screen_vbox = nullptr;
 	MenuBar *main_menu = nullptr;

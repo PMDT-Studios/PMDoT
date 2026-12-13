@@ -160,6 +160,7 @@
 #include "editor/surface_upgrade_tool.h"
 #include "editor/themes/editor_scale.h"
 #include "editor/themes/editor_theme_manager.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "editor/window_wrapper.h"
 
 #include <stdio.h>
@@ -520,7 +521,9 @@ void EditorNode::_update_theme(bool p_skip_creation) {
 		help_menu->set_item_icon(help_menu->get_item_index(HELP_SEARCH), theme->get_icon(SNAME("HelpSearch"), EditorStringName(EditorIcons)));
 		help_menu->set_item_icon(help_menu->get_item_index(HELP_COPY_SYSTEM_INFO), theme->get_icon(SNAME("ActionCopy"), EditorStringName(EditorIcons)));
 		help_menu->set_item_icon(help_menu->get_item_index(HELP_ABOUT), theme->get_icon(SNAME("PMDoT"), EditorStringName(EditorIcons)));
-		help_menu->set_item_icon(help_menu->get_item_index(HELP_SUPPORT_GODOT_DEVELOPMENT), theme->get_icon(SNAME("Heart"), EditorStringName(EditorIcons)));
+		if (command_palette_button) {
+			command_palette_button->set_icon(theme->get_icon(SNAME("Search"), EditorStringName(EditorIcons)));
+		}
 
 		if (EditorDebuggerNode::get_singleton()->is_visible()) {
 			bottom_panel->add_theme_style_override(SceneStringName(panel), theme->get_stylebox(SNAME("BottomPanelDebuggerOverride"), EditorStringName(EditorStyles)));
@@ -3048,33 +3051,12 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
 		case HELP_COMMAND_PALETTE: {
 			command_palette->open_popup();
 		} break;
-		case HELP_DOCS: {
-			OS::get_singleton()->shell_open(VERSION_DOCS_URL "/");
-		} break;
-		case HELP_FORUM: {
-			OS::get_singleton()->shell_open("https://forum.godotengine.org/");
-		} break;
-		case HELP_REPORT_A_BUG: {
-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot/issues");
-		} break;
 		case HELP_COPY_SYSTEM_INFO: {
 			String info = _get_system_info();
 			DisplayServer::get_singleton()->clipboard_set(info);
 		} break;
-		case HELP_SUGGEST_A_FEATURE: {
-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot-proposals#readme");
-		} break;
-		case HELP_SEND_DOCS_FEEDBACK: {
-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot-docs/issues");
-		} break;
-		case HELP_COMMUNITY: {
-			OS::get_singleton()->shell_open("https://godotengine.org/community");
-		} break;
 		case HELP_ABOUT: {
 			about->popup_centered(Size2(780, 500) * EDSCALE);
-		} break;
-		case HELP_SUPPORT_GODOT_DEVELOPMENT: {
-			OS::get_singleton()->shell_open("https://godotengine.org/donate");
 		} break;
 		case SET_RENDERER_NAME_SAVE_AND_RESTART: {
 			ProjectSettings::get_singleton()->set("rendering/renderer/rendering_method", renderer_request);
@@ -7167,27 +7149,50 @@ EditorNode::EditorNode() {
 	ED_SHORTCUT_OVERRIDE("editor/editor_help", "macos", KeyModifierMask::ALT | Key::SPACE);
 	help_menu->add_icon_shortcut(theme->get_icon(SNAME("HelpSearch"), EditorStringName(EditorIcons)), ED_GET_SHORTCUT("editor/editor_help"), HELP_SEARCH);
 	help_menu->add_separator();
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/online_docs", TTR("Online Documentation")), HELP_DOCS);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/forum", TTR("Forum")), HELP_FORUM);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/community", TTR("Community")), HELP_COMMUNITY);
-	help_menu->add_separator();
 	help_menu->add_icon_shortcut(theme->get_icon(SNAME("ActionCopy"), EditorStringName(EditorIcons)), ED_SHORTCUT_AND_COMMAND("editor/copy_system_info", TTR("Copy System Info")), HELP_COPY_SYSTEM_INFO);
 	help_menu->set_item_tooltip(-1, TTR("Copies the system info as a single-line text into the clipboard."));
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/report_a_bug", TTR("Report a Bug")), HELP_REPORT_A_BUG);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/suggest_a_feature", TTR("Suggest a Feature")), HELP_SUGGEST_A_FEATURE);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/send_docs_feedback", TTR("Send Docs Feedback")), HELP_SEND_DOCS_FEEDBACK);
 	help_menu->add_separator();
 	if (!global_menu || !OS::get_singleton()->has_feature("macos")) {
-		// On macOS  "Quit" and "About" options are in the "app" menu.
+		// On macOS "Quit" and "About" options are in the "app" menu.
 		help_menu->add_icon_shortcut(theme->get_icon(SNAME("PMDoT"), EditorStringName(EditorIcons)), ED_SHORTCUT_AND_COMMAND("editor/about", TTR("About PMDoT...")), HELP_ABOUT);
 	}
-	help_menu->add_icon_shortcut(theme->get_icon(SNAME("Heart"), EditorStringName(EditorIcons)), ED_SHORTCUT_AND_COMMAND("editor/support_development", TTR("Support Godot Development")), HELP_SUPPORT_GODOT_DEVELOPMENT);
 
-	// Spacer to center 2D / 3D / Script buttons.
+	// Spacer to center 2D / 3D / Code / Aseprite tabs.
 	Control *right_spacer = memnew(Control);
 	right_spacer->set_mouse_filter(Control::MOUSE_FILTER_PASS);
 	right_spacer->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	title_bar->add_child(right_spacer);
+
+	// Discoverable Command Palette search pill in the Top Bar (SPEC 3.2).
+	command_palette_button = memnew(Button);
+	command_palette_button->set_text(TTR("Search commands...  [Ctrl+Shift+P]"));
+	command_palette_button->set_icon(theme->get_icon(SNAME("Search"), EditorStringName(EditorIcons)));
+	command_palette_button->set_focus_mode(Control::FOCUS_NONE);
+	command_palette_button->set_tooltip_text(TTR("Open Command Palette (Ctrl+Shift+P)"));
+	command_palette_button->set_custom_minimum_size(Size2(220 * EDSCALE, 26 * EDSCALE));
+	{
+		Ref<StyleBoxFlat> cp_normal;
+		cp_normal.instantiate();
+		cp_normal->set_bg_color(PMDoTThemeTokens::bg_base());
+		cp_normal->set_border_width_all(1);
+		cp_normal->set_border_color(PMDoTThemeTokens::border_hairline());
+		cp_normal->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		cp_normal->set_content_margin_individual(10 * EDSCALE, 3 * EDSCALE, 10 * EDSCALE, 3 * EDSCALE);
+
+		Ref<StyleBoxFlat> cp_hover = cp_normal->duplicate();
+		cp_hover->set_bg_color(PMDoTThemeTokens::bg_hover());
+		cp_hover->set_border_color(PMDoTThemeTokens::primary_purple());
+
+		command_palette_button->add_theme_style_override(CoreStringName(normal), cp_normal);
+		command_palette_button->add_theme_style_override("hover", cp_hover);
+		command_palette_button->add_theme_style_override("pressed", cp_hover);
+		command_palette_button->add_theme_color_override(SceneStringName(font_color), PMDoTThemeTokens::text_secondary());
+		command_palette_button->add_theme_color_override("font_hover_color", PMDoTThemeTokens::text_primary());
+		command_palette_button->add_theme_color_override("icon_normal_color", PMDoTThemeTokens::text_muted());
+		command_palette_button->add_theme_color_override("icon_hover_color", PMDoTThemeTokens::primary_purple_light());
+	}
+	command_palette_button->connect(SceneStringName(pressed), callable_mp(this, &EditorNode::_menu_option).bind(HELP_COMMAND_PALETTE));
+	title_bar->add_child(command_palette_button);
 
 	project_run_bar = memnew(EditorRunBar);
 	title_bar->add_child(project_run_bar);
@@ -7224,16 +7229,20 @@ EditorNode::EditorNode() {
 		// As we are doing string comparisons, keep in standard case to prevent problems with capitals
 		// "vulkan" in particular uses lowercase "v" in the code, and uppercase in the UI.
 		PackedStringArray renderers = ProjectSettings::get_singleton()->get_custom_property_info().get(StringName("rendering/renderer/rendering_method")).hint_string.split(",", false);
+		int added_idx = 0;
 		for (int i = 0; i < renderers.size(); i++) {
 			String rendering_method = renderers[i];
-			_add_renderer_entry(rendering_method, false);
-			renderer->set_item_metadata(i, rendering_method);
-			// Lowercase for standard comparison.
-			rendering_method = rendering_method.to_lower();
-			if (current_renderer_ps == rendering_method) {
-				renderer->select(i);
-				renderer_current = i;
+			// PMDoT targets Desktop only: hide unsupported Mobile renderer.
+			if (rendering_method.to_lower() == "mobile" && current_renderer_ps != "mobile") {
+				continue;
 			}
+			_add_renderer_entry(rendering_method, false);
+			renderer->set_item_metadata(added_idx, rendering_method);
+			if (current_renderer_ps == rendering_method.to_lower()) {
+				renderer->select(added_idx);
+				renderer_current = added_idx;
+			}
+			added_idx++;
 		}
 	} else {
 		// It's an CLI-overridden rendering method.
