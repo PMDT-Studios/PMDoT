@@ -38,6 +38,7 @@
 #include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/themes/editor_scale.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "scene/gui/center_container.h"
 #include "scene/gui/separator.h"
 #include "scene/resources/font.h"
@@ -355,6 +356,15 @@ void EditorLog::_add_log_line(LogMessage &p_message, bool p_replace_previous) {
 
 	switch (p_message.type) {
 		case MSG_TYPE_STD: {
+			if (p_message.text.contains("[HOT-RELOAD]")) {
+				log->push_color(PMDoTThemeTokens::accent_green());
+			} else if (p_message.text.contains("[ERROR]") || p_message.text.contains("[FAIL]")) {
+				log->push_color(PMDoTThemeTokens::danger_red());
+			} else if (p_message.text.contains("[WARNING]") || p_message.text.contains("[WARN]")) {
+				log->push_color(PMDoTThemeTokens::warning_amber());
+			} else if (p_message.text.contains("[INFO]")) {
+				log->push_color(PMDoTThemeTokens::semantic_info());
+			}
 		} break;
 		case MSG_TYPE_STD_RICH: {
 		} break;
@@ -373,8 +383,14 @@ void EditorLog::_add_log_line(LogMessage &p_message, bool p_replace_previous) {
 			tool_button->set_icon(icon);
 		} break;
 		case MSG_TYPE_EDITOR: {
-			// Distinguish editor messages from messages printed by the project
-			log->push_color(theme_cache.message_color);
+			if (p_message.text.contains("[HOT-RELOAD]")) {
+				log->push_color(PMDoTThemeTokens::accent_green());
+			} else if (p_message.text.contains("[INFO]")) {
+				log->push_color(PMDoTThemeTokens::semantic_info());
+			} else {
+				// Distinguish editor messages from messages printed by the project
+				log->push_color(theme_cache.message_color);
+			}
 		} break;
 	}
 
@@ -552,7 +568,7 @@ EditorLog::EditorLog() {
 	vb_right->add_child(editor_filter->toggle_button);
 	type_filter_map.insert(MSG_TYPE_EDITOR, editor_filter);
 
-	add_message(VERSION_FULL_NAME " (c) 2007-present Juan Linietsky, Ariel Manzur & Godot Contributors.");
+	add_message("[INFO] " VERSION_FULL_NAME " ready.");
 
 	eh.errfunc = _error_handler;
 	eh.userdata = this;
