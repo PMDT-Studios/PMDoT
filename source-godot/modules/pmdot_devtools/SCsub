@@ -1,0 +1,22 @@
+# SCsub for pmdot_devtools module in PMDoT Engine
+
+Import("env")
+
+env_devtools = env.Clone()
+env_devtools.Prepend(CPPPATH=["#modules/pmdot_devtools"])
+
+sources = [
+    "register_types.cpp",
+    "devtools_git_lanes.cpp",
+    "devtools_flowchart_parser.cpp",
+]
+
+if env.editor_build:
+    sources += [
+        "editor/devtools_plugin.cpp",
+        "editor/git_graph_panel.cpp",
+        "editor/scene_node_graph_panel.cpp",
+        "editor/code_flowchart_panel.cpp",
+    ]
+
+env_devtools.add_source_files(env.modules_sources, sources)

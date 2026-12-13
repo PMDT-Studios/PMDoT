@@ -21,7 +21,7 @@ scu_build = "no"
 scu_limit = "8"
 
 # PMDoT native modules
-custom_modules = "modules/pmdot_aseprite,modules/pmdot_vscode,modules/pmdot_workbench"
+custom_modules = "modules/pmdot_aseprite,modules/pmdot_vscode,modules/pmdot_workbench,modules/pmdot_devtools"
 
 # Enable C# / .NET support automatically when dotnet SDK is available
 _custom_dir = os.path.dirname(__file__) if "__file__" in globals() else os.getcwd()
