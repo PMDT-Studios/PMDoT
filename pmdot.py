@@ -9,6 +9,7 @@ Commands:
   update, -u          Update PMDoT repositories and submodules to latest release
   build, -b           Build PMDoT Engine (incremental segmented build)
   run, -r             Launch the compiled PMDoT Engine editor
+  bench, -B           Show startup phase timings from latest startup_trace.json
   doctor, -d          Run diagnostic report on tools and SDKs
   clean, -c           Clean temporary build cache and logs
   --project create    Create a new Godot project with architecture pattern & pixel art preset
@@ -17,10 +18,12 @@ Commands:
 
 import sys
 import os
+import glob
 import platform
 import subprocess
 import shutil
 import json
+from datetime import datetime
 
 # Force UTF-8 stdout if possible on Windows
 if hasattr(sys.stdout, "reconfigure"):
@@ -708,28 +711,199 @@ def cmd_update():
     print_success("PMDoT source tree updated successfully!")
 
 
-def cmd_run():
+def find_editor_binary(bin_dir, os_name):
+    """Find the most recently modified PMDoT/Godot editor binary for the current OS."""
+    if not os.path.isdir(bin_dir):
+        return None
+
+    plat_map = {
+        "windows": "windows",
+        "linux": "linuxbsd",
+        "macos": "macos",
+    }
+    plat_token = plat_map.get(os_name, os_name)
+    prefixes = (f"pmdot.{plat_token}.editor", f"godot.{plat_token}.editor")
+    non_exec_exts = (".exp", ".lib", ".pdb", ".ilk", ".so", ".dll", ".dylib", ".debugsymbols", ".a", ".o")
+
+    candidates = []
+    for entry in os.listdir(bin_dir):
+        full_path = os.path.join(bin_dir, entry)
+        if not os.path.isfile(full_path):
+            continue
+        if not entry.startswith(prefixes):
+            continue
+        if ".console." in entry:
+            continue
+        if os_name == "windows":
+            if not entry.endswith(".exe"):
+                continue
+        else:
+            if entry.endswith(non_exec_exts) or not os.access(full_path, os.X_OK):
+                continue
+        candidates.append(full_path)
+
+    if not candidates:
+        return None
+    return max(candidates, key=os.path.getmtime)
+
+
+def cmd_run(extra_args=None):
     print_header("Launching PMDoT Engine Editor")
     os_name = get_os_platform()
-
     bin_dir = os.path.join(GODOT_DIR, "bin")
-    exec_name = None
+    exec_name = find_editor_binary(bin_dir, os_name)
 
-    if os_name == "windows":
-        exec_name = os.path.join(bin_dir, "godot.windows.editor.x86_64.exe")
-    elif os_name == "linux":
-        exec_name = os.path.join(bin_dir, "godot.linuxbsd.editor.x86_64")
-    elif os_name == "macos":
-        exec_name = os.path.join(bin_dir, "godot.macos.editor.x86_64")
-
-    if exec_name and os.path.exists(exec_name):
-        print(f"Running: {exec_name} --editor")
-        subprocess.run([exec_name, "--editor"])
-    else:
-        print_error(f"Executable not found: {exec_name}")
+    if not exec_name:
+        print_error(f"No compiled editor binary found in: {bin_dir}")
         print(
             "Run 'python pmdot.py build' or 'pmdot build' first to compile the engine."
         )
+        sys.exit(1)
+
+    args = list(extra_args) if extra_args else []
+    if args and args[0] == "--":
+        args = args[1:]
+
+    launch_args = []
+    if "--project-manager" not in args and "--test" not in args and "--editor" not in args:
+        launch_args.append("--editor")
+    launch_args.extend(args)
+
+    cmd = [exec_name] + launch_args
+    print(f"Running: {' '.join(cmd)}")
+    subprocess.run(cmd)
+
+
+def _find_latest_startup_trace():
+    """Search standard PMDoT/Godot user data directories for the newest startup_trace.json."""
+    patterns = []
+
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        for app in ("PMDoT", "Godot"):
+            patterns.append(os.path.join(appdata, app, "logs", "startup_trace.json"))
+            patterns.append(os.path.join(appdata, app, "app_userdata", "*", "logs", "startup_trace.json"))
+
+    xdg_data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    for app in ("pmdot", "PMDoT", "godot", "Godot"):
+        patterns.append(os.path.join(xdg_data, app, "logs", "startup_trace.json"))
+        patterns.append(os.path.join(xdg_data, app, "app_userdata", "*", "logs", "startup_trace.json"))
+
+    mac_support = os.path.expanduser("~/Library/Application Support")
+    for app in ("PMDoT", "Godot"):
+        patterns.append(os.path.join(mac_support, app, "logs", "startup_trace.json"))
+        patterns.append(os.path.join(mac_support, app, "app_userdata", "*", "logs", "startup_trace.json"))
+
+    found = set()
+    for pat in patterns:
+        for match in glob.glob(pat):
+            if os.path.isfile(match):
+                found.add(os.path.abspath(match))
+
+    if not found:
+        return None
+    return max(found, key=os.path.getmtime)
+
+
+def _extract_ram_mb(entry):
+    for key in ("ram_mb", "RAM MB", "memory_mb", "rss_mb"):
+        if key in entry and entry[key] is not None:
+            return entry[key]
+    for key in ("ram_bytes", "memory_bytes", "rss_bytes", "static_mem_bytes"):
+        if key in entry and entry[key] is not None:
+            return float(entry[key]) / (1024.0 * 1024.0)
+    return None
+
+
+def _fmt_num(val, decimals=1):
+    if val is None:
+        return "-"
+    try:
+        return f"{float(val):.{decimals}f}"
+    except (TypeError, ValueError):
+        return str(val)
+
+
+def cmd_bench():
+    print_header("PMDoT Startup Benchmark")
+    trace_path = _find_latest_startup_trace()
+    if not trace_path:
+        print_warning("No startup_trace.json found in PMDoT/Godot user data log directories.")
+        print_info("Launch the editor once to generate startup trace telemetry, then run 'pmdot bench'.")
+        return
+
+    mtime_str = datetime.fromtimestamp(os.path.getmtime(trace_path)).strftime("%Y-%m-%d %H:%M:%S")
+    print(f"Trace File: {Colors.BOLD}{trace_path}{Colors.END}")
+    print(f"Recorded:   {Colors.DIM}{mtime_str}{Colors.END}\n")
+
+    try:
+        with open(trace_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as e:
+        print_error(f"Failed to parse {trace_path}: {e}")
+        sys.exit(1)
+
+    total_ms = None
+    if isinstance(data, list):
+        phases = data
+    elif isinstance(data, dict):
+        phases = (
+            data.get("phases")
+            or data.get("events")
+            or data.get("steps")
+            or data.get("trace")
+            or []
+        )
+        total_ms = data.get("total_ms") or data.get("total_elapsed_ms") or data.get("startup_ms")
+    else:
+        print_error("Unexpected JSON structure in startup_trace.json.")
+        sys.exit(1)
+
+    if not phases:
+        print_warning("startup_trace.json contains no startup phase entries.")
+        return
+
+    rows = []
+    delta_sum = 0.0
+    last_elapsed = None
+    for entry in phases:
+        if not isinstance(entry, dict):
+            continue
+        phase = str(entry.get("phase") or entry.get("name") or entry.get("label") or "<unknown>")
+        delta = entry.get("delta_ms", entry.get("duration_ms", entry.get("delta")))
+        elapsed = entry.get("elapsed_ms", entry.get("total_ms", entry.get("elapsed")))
+        ram_mb = _extract_ram_mb(entry)
+
+        if delta is not None:
+            try:
+                delta_sum += float(delta)
+            except (TypeError, ValueError):
+                pass
+        if elapsed is not None:
+            last_elapsed = elapsed
+
+        rows.append((phase, _fmt_num(delta, 2), _fmt_num(elapsed, 2), _fmt_num(ram_mb, 1)))
+
+    phase_w = max([len("Phase")] + [len(r[0]) for r in rows])
+    delta_w = max([len("Delta (ms)")] + [len(r[1]) for r in rows])
+    elapsed_w = max([len("Elapsed (ms)")] + [len(r[2]) for r in rows])
+    ram_w = max([len("RAM (MB)")] + [len(r[3]) for r in rows])
+
+    header = f"  {'Phase':<{phase_w}}  {'Delta (ms)':>{delta_w}}  {'Elapsed (ms)':>{elapsed_w}}  {'RAM (MB)':>{ram_w}}"
+    sep = f"  {'-' * phase_w}  {'-' * delta_w}  {'-' * elapsed_w}  {'-' * ram_w}"
+    print(f"{Colors.BOLD}{header}{Colors.END}")
+    print(sep)
+    for phase, delta_s, elapsed_s, ram_s in rows:
+        print(f"  {phase:<{phase_w}}  {delta_s:>{delta_w}}  {elapsed_s:>{elapsed_w}}  {ram_s:>{ram_w}}")
+    print(sep)
+
+    if total_ms is None:
+        total_ms = last_elapsed if last_elapsed is not None else delta_sum
+    try:
+        total_val = float(total_ms)
+        print(f"\n  {Colors.GREEN}{Colors.BOLD}Total Startup Time: {total_val:.2f} ms ({total_val / 1000.0:.3f} s){Colors.END}")
+    except (TypeError, ValueError):
+        print(f"\n  {Colors.GREEN}{Colors.BOLD}Total Startup Time: {total_ms}{Colors.END}")
 
 
 def cmd_doctor():
@@ -796,6 +970,7 @@ def print_help():
 
     print(f"\n{Colors.BOLD}Build Commands:{Colors.END}")
     print("  build, -b                Build PMDoT Engine (incremental segmented)")
+    print("  build --profile <name>   Build using profile: daily (default), dev, or release")
     print("  build --force            Force full rebuild ignoring cache")
     print("  build --only <segments>  Rebuild only specific segments (comma-separated)")
     print("  clean, -c                Clean temporary build cache and logs")
@@ -805,8 +980,9 @@ def print_help():
     print("                           Create a new Godot project with scaffolding")
     print("  --project create help    Show detailed project creation help")
 
-    print(f"\n{Colors.BOLD}Run Commands:{Colors.END}")
-    print("  run, -r                  Launch the compiled PMDoT Engine editor")
+    print(f"\n{Colors.BOLD}Run & Benchmark Commands:{Colors.END}")
+    print("  run, -r [args...]        Launch the compiled PMDoT Engine editor (forwards CLI args)")
+    print("  bench, -B                Display startup phase timings from latest startup_trace.json")
 
     print(f"\n{Colors.BOLD}Help:{Colors.END}")
     print("  help, -h                 Show this help message")
@@ -814,11 +990,13 @@ def print_help():
     print(f"\n{Colors.BOLD}Examples:{Colors.END}")
     print(f"  {Colors.CYAN}pmdot install{Colors.END}")
     print(f"  {Colors.CYAN}pmdot build{Colors.END}")
+    print(f"  {Colors.CYAN}pmdot build --profile dev{Colors.END}")
     print(f"  {Colors.CYAN}pmdot build --force{Colors.END}")
     print(f"  {Colors.CYAN}pmdot build --only pmdot_aseprite,godot_editor{Colors.END}")
     print(f"  {Colors.CYAN}pmdot --project create 2d px320 mvc{Colors.END}")
     print(f"  {Colors.CYAN}pmdot --project create 2d-plat px640 feature --path D:\\MyGame{Colors.END}")
-    print(f"  {Colors.CYAN}pmdot run{Colors.END}")
+    print(f"  {Colors.CYAN}pmdot run --path D:\\MyGame{Colors.END}")
+    print(f"  {Colors.CYAN}pmdot bench{Colors.END}")
     print(f"\n  See {Colors.CYAN}architecture-guidelines/cli_reference.md{Colors.END} for full documentation.")
 
 
@@ -827,7 +1005,8 @@ def main():
         print_help()
         sys.exit(0)
 
-    arg = sys.argv[1].lower()
+    raw_arg = sys.argv[1]
+    arg = raw_arg.lower()
     extra = sys.argv[2:]
 
     # Handle --project flag
@@ -841,6 +1020,8 @@ def main():
         else:
             print_error(f"Unknown project subcommand: '{subcmd}'. Use 'create'.")
             sys.exit(1)
+    elif raw_arg == "-B" or arg == "bench":
+        cmd_bench()
     elif arg in ["install", "-i"]:
         cmd_install()
     elif arg in ["version", "-v"]:
@@ -850,7 +1031,7 @@ def main():
     elif arg in ["build", "-b"]:
         cmd_build(extra)
     elif arg in ["run", "-r"]:
-        cmd_run()
+        cmd_run(extra)
     elif arg in ["doctor", "-d"]:
         cmd_doctor()
     elif arg in ["clean", "-c"]:
