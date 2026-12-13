@@ -149,199 +149,199 @@ void register_server_types() {
 
 	shader_types = memnew(ShaderTypes);
 
-	GDREGISTER_CLASS(TextServerManager);
-	GDREGISTER_ABSTRACT_CLASS(TextServer);
-	GDREGISTER_CLASS(TextServerExtension);
-	GDREGISTER_CLASS(TextServerDummy);
+	PMREGISTER_CLASS(TextServerManager);
+	PMREGISTER_ABSTRACT_CLASS(TextServer);
+	PMREGISTER_CLASS(TextServerExtension);
+	PMREGISTER_CLASS(TextServerDummy);
 
-	GDREGISTER_NATIVE_STRUCT(Glyph, "int start = -1;int end = -1;uint8_t count = 0;uint8_t repeat = 1;uint16_t flags = 0;float x_off = 0.f;float y_off = 0.f;float advance = 0.f;RID font_rid;int font_size = 0;int32_t index = 0");
-	GDREGISTER_NATIVE_STRUCT(CaretInfo, "Rect2 leading_caret;Rect2 trailing_caret;TextServer::Direction leading_direction;TextServer::Direction trailing_direction");
+	PMREGISTER_NATIVE_STRUCT(Glyph, "int start = -1;int end = -1;uint8_t count = 0;uint8_t repeat = 1;uint16_t flags = 0;float x_off = 0.f;float y_off = 0.f;float advance = 0.f;RID font_rid;int font_size = 0;int32_t index = 0");
+	PMREGISTER_NATIVE_STRUCT(CaretInfo, "Rect2 leading_caret;Rect2 trailing_caret;TextServer::Direction leading_direction;TextServer::Direction trailing_direction");
 
 	Engine::get_singleton()->add_singleton(Engine::Singleton("TextServerManager", TextServerManager::get_singleton(), "TextServerManager"));
 
 	OS::get_singleton()->set_has_server_feature_callback(has_server_feature_callback);
 
-	GDREGISTER_ABSTRACT_CLASS(DisplayServer);
-	GDREGISTER_ABSTRACT_CLASS(RenderingServer);
-	GDREGISTER_CLASS(AudioServer);
+	PMREGISTER_ABSTRACT_CLASS(DisplayServer);
+	PMREGISTER_ABSTRACT_CLASS(RenderingServer);
+	PMREGISTER_CLASS(AudioServer);
 
-	GDREGISTER_CLASS(NativeMenu);
+	PMREGISTER_CLASS(NativeMenu);
 
-	GDREGISTER_CLASS(CameraServer);
+	PMREGISTER_CLASS(CameraServer);
 
-	GDREGISTER_ABSTRACT_CLASS(RenderingDevice);
+	PMREGISTER_ABSTRACT_CLASS(RenderingDevice);
 
-	GDREGISTER_CLASS(AudioStream);
-	GDREGISTER_CLASS(AudioStreamPlayback);
-	GDREGISTER_VIRTUAL_CLASS(AudioStreamPlaybackResampled);
-	GDREGISTER_CLASS(AudioStreamMicrophone);
-	GDREGISTER_CLASS(AudioStreamRandomizer);
-	GDREGISTER_CLASS(AudioSample);
-	GDREGISTER_CLASS(AudioSamplePlayback);
-	GDREGISTER_VIRTUAL_CLASS(AudioEffect);
-	GDREGISTER_VIRTUAL_CLASS(AudioEffectInstance);
-	GDREGISTER_CLASS(AudioEffectEQ);
-	GDREGISTER_CLASS(AudioEffectFilter);
-	GDREGISTER_CLASS(AudioBusLayout);
+	PMREGISTER_CLASS(AudioStream);
+	PMREGISTER_CLASS(AudioStreamPlayback);
+	PMREGISTER_VIRTUAL_CLASS(AudioStreamPlaybackResampled);
+	PMREGISTER_CLASS(AudioStreamMicrophone);
+	PMREGISTER_CLASS(AudioStreamRandomizer);
+	PMREGISTER_CLASS(AudioSample);
+	PMREGISTER_CLASS(AudioSamplePlayback);
+	PMREGISTER_VIRTUAL_CLASS(AudioEffect);
+	PMREGISTER_VIRTUAL_CLASS(AudioEffectInstance);
+	PMREGISTER_CLASS(AudioEffectEQ);
+	PMREGISTER_CLASS(AudioEffectFilter);
+	PMREGISTER_CLASS(AudioBusLayout);
 
-	GDREGISTER_CLASS(AudioStreamGenerator);
-	GDREGISTER_ABSTRACT_CLASS(AudioStreamGeneratorPlayback);
+	PMREGISTER_CLASS(AudioStreamGenerator);
+	PMREGISTER_ABSTRACT_CLASS(AudioStreamGeneratorPlayback);
 
 	{
 		//audio effects
-		GDREGISTER_CLASS(AudioEffectAmplify);
+		PMREGISTER_CLASS(AudioEffectAmplify);
 
-		GDREGISTER_CLASS(AudioEffectReverb);
+		PMREGISTER_CLASS(AudioEffectReverb);
 
-		GDREGISTER_CLASS(AudioEffectLowPassFilter);
-		GDREGISTER_CLASS(AudioEffectHighPassFilter);
-		GDREGISTER_CLASS(AudioEffectBandPassFilter);
-		GDREGISTER_CLASS(AudioEffectNotchFilter);
-		GDREGISTER_CLASS(AudioEffectBandLimitFilter);
-		GDREGISTER_CLASS(AudioEffectLowShelfFilter);
-		GDREGISTER_CLASS(AudioEffectHighShelfFilter);
+		PMREGISTER_CLASS(AudioEffectLowPassFilter);
+		PMREGISTER_CLASS(AudioEffectHighPassFilter);
+		PMREGISTER_CLASS(AudioEffectBandPassFilter);
+		PMREGISTER_CLASS(AudioEffectNotchFilter);
+		PMREGISTER_CLASS(AudioEffectBandLimitFilter);
+		PMREGISTER_CLASS(AudioEffectLowShelfFilter);
+		PMREGISTER_CLASS(AudioEffectHighShelfFilter);
 
-		GDREGISTER_CLASS(AudioEffectEQ6);
-		GDREGISTER_CLASS(AudioEffectEQ10);
-		GDREGISTER_CLASS(AudioEffectEQ21);
+		PMREGISTER_CLASS(AudioEffectEQ6);
+		PMREGISTER_CLASS(AudioEffectEQ10);
+		PMREGISTER_CLASS(AudioEffectEQ21);
 
-		GDREGISTER_CLASS(AudioEffectDistortion);
+		PMREGISTER_CLASS(AudioEffectDistortion);
 
-		GDREGISTER_CLASS(AudioEffectStereoEnhance);
+		PMREGISTER_CLASS(AudioEffectStereoEnhance);
 
-		GDREGISTER_CLASS(AudioEffectPanner);
-		GDREGISTER_CLASS(AudioEffectChorus);
-		GDREGISTER_CLASS(AudioEffectDelay);
-		GDREGISTER_CLASS(AudioEffectCompressor);
-		GDREGISTER_CLASS(AudioEffectLimiter);
-		GDREGISTER_CLASS(AudioEffectHardLimiter);
-		GDREGISTER_CLASS(AudioEffectPitchShift);
-		GDREGISTER_CLASS(AudioEffectPhaser);
+		PMREGISTER_CLASS(AudioEffectPanner);
+		PMREGISTER_CLASS(AudioEffectChorus);
+		PMREGISTER_CLASS(AudioEffectDelay);
+		PMREGISTER_CLASS(AudioEffectCompressor);
+		PMREGISTER_CLASS(AudioEffectLimiter);
+		PMREGISTER_CLASS(AudioEffectHardLimiter);
+		PMREGISTER_CLASS(AudioEffectPitchShift);
+		PMREGISTER_CLASS(AudioEffectPhaser);
 
-		GDREGISTER_CLASS(AudioEffectRecord);
-		GDREGISTER_CLASS(AudioEffectSpectrumAnalyzer);
-		GDREGISTER_ABSTRACT_CLASS(AudioEffectSpectrumAnalyzerInstance);
+		PMREGISTER_CLASS(AudioEffectRecord);
+		PMREGISTER_CLASS(AudioEffectSpectrumAnalyzer);
+		PMREGISTER_ABSTRACT_CLASS(AudioEffectSpectrumAnalyzerInstance);
 
-		GDREGISTER_CLASS(AudioEffectCapture);
+		PMREGISTER_CLASS(AudioEffectCapture);
 	}
 
-	GDREGISTER_ABSTRACT_CLASS(RenderingDevice);
-	GDREGISTER_CLASS(RDTextureFormat);
-	GDREGISTER_CLASS(RDTextureView);
-	GDREGISTER_CLASS(RDAttachmentFormat);
-	GDREGISTER_CLASS(RDFramebufferPass);
-	GDREGISTER_CLASS(RDSamplerState);
-	GDREGISTER_CLASS(RDVertexAttribute);
-	GDREGISTER_CLASS(RDUniform);
-	GDREGISTER_CLASS(RDPipelineRasterizationState);
-	GDREGISTER_CLASS(RDPipelineMultisampleState);
-	GDREGISTER_CLASS(RDPipelineDepthStencilState);
-	GDREGISTER_CLASS(RDPipelineColorBlendStateAttachment);
-	GDREGISTER_CLASS(RDPipelineColorBlendState);
-	GDREGISTER_CLASS(RDShaderSource);
-	GDREGISTER_CLASS(RDShaderSPIRV);
-	GDREGISTER_CLASS(RDShaderFile);
-	GDREGISTER_CLASS(RDPipelineSpecializationConstant);
+	PMREGISTER_ABSTRACT_CLASS(RenderingDevice);
+	PMREGISTER_CLASS(RDTextureFormat);
+	PMREGISTER_CLASS(RDTextureView);
+	PMREGISTER_CLASS(RDAttachmentFormat);
+	PMREGISTER_CLASS(RDFramebufferPass);
+	PMREGISTER_CLASS(RDSamplerState);
+	PMREGISTER_CLASS(RDVertexAttribute);
+	PMREGISTER_CLASS(RDUniform);
+	PMREGISTER_CLASS(RDPipelineRasterizationState);
+	PMREGISTER_CLASS(RDPipelineMultisampleState);
+	PMREGISTER_CLASS(RDPipelineDepthStencilState);
+	PMREGISTER_CLASS(RDPipelineColorBlendStateAttachment);
+	PMREGISTER_CLASS(RDPipelineColorBlendState);
+	PMREGISTER_CLASS(RDShaderSource);
+	PMREGISTER_CLASS(RDShaderSPIRV);
+	PMREGISTER_CLASS(RDShaderFile);
+	PMREGISTER_CLASS(RDPipelineSpecializationConstant);
 
-	GDREGISTER_ABSTRACT_CLASS(RenderData);
-	GDREGISTER_CLASS(RenderDataExtension);
-	GDREGISTER_CLASS(RenderDataRD);
+	PMREGISTER_ABSTRACT_CLASS(RenderData);
+	PMREGISTER_CLASS(RenderDataExtension);
+	PMREGISTER_CLASS(RenderDataRD);
 
-	GDREGISTER_ABSTRACT_CLASS(RenderSceneData);
-	GDREGISTER_CLASS(RenderSceneDataExtension);
-	GDREGISTER_CLASS(RenderSceneDataRD);
+	PMREGISTER_ABSTRACT_CLASS(RenderSceneData);
+	PMREGISTER_CLASS(RenderSceneDataExtension);
+	PMREGISTER_CLASS(RenderSceneDataRD);
 
-	GDREGISTER_CLASS(RenderSceneBuffersConfiguration);
-	GDREGISTER_ABSTRACT_CLASS(RenderSceneBuffers);
-	GDREGISTER_CLASS(RenderSceneBuffersExtension);
-	GDREGISTER_CLASS(RenderSceneBuffersRD);
+	PMREGISTER_CLASS(RenderSceneBuffersConfiguration);
+	PMREGISTER_ABSTRACT_CLASS(RenderSceneBuffers);
+	PMREGISTER_CLASS(RenderSceneBuffersExtension);
+	PMREGISTER_CLASS(RenderSceneBuffersRD);
 
-	GDREGISTER_CLASS(FramebufferCacheRD);
-	GDREGISTER_CLASS(UniformSetCacheRD);
+	PMREGISTER_CLASS(FramebufferCacheRD);
+	PMREGISTER_CLASS(UniformSetCacheRD);
 
-	GDREGISTER_CLASS(CameraFeed);
+	PMREGISTER_CLASS(CameraFeed);
 
-	GDREGISTER_VIRTUAL_CLASS(MovieWriter);
+	PMREGISTER_VIRTUAL_CLASS(MovieWriter);
 
 	ServersDebugger::initialize();
 
 	// Physics 2D
-	GDREGISTER_CLASS(PhysicsServer2DManager);
+	PMREGISTER_CLASS(PhysicsServer2DManager);
 	Engine::get_singleton()->add_singleton(Engine::Singleton("PhysicsServer2DManager", PhysicsServer2DManager::get_singleton(), "PhysicsServer2DManager"));
 
-	GDREGISTER_ABSTRACT_CLASS(PhysicsServer2D);
-	GDREGISTER_VIRTUAL_CLASS(PhysicsServer2DExtension);
-	GDREGISTER_VIRTUAL_CLASS(PhysicsDirectBodyState2DExtension);
-	GDREGISTER_VIRTUAL_CLASS(PhysicsDirectSpaceState2DExtension);
+	PMREGISTER_ABSTRACT_CLASS(PhysicsServer2D);
+	PMREGISTER_VIRTUAL_CLASS(PhysicsServer2DExtension);
+	PMREGISTER_VIRTUAL_CLASS(PhysicsDirectBodyState2DExtension);
+	PMREGISTER_VIRTUAL_CLASS(PhysicsDirectSpaceState2DExtension);
 
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionRayResult, "Vector2 position;Vector2 normal;RID rid;ObjectID collider_id;Object *collider;int shape");
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionShapeResult, "RID rid;ObjectID collider_id;Object *collider;int shape");
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionShapeRestInfo, "Vector2 point;Vector2 normal;RID rid;ObjectID collider_id;int shape;Vector2 linear_velocity");
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionMotionResult, "Vector2 travel;Vector2 remainder;Vector2 collision_point;Vector2 collision_normal;Vector2 collider_velocity;real_t collision_depth;real_t collision_safe_fraction;real_t collision_unsafe_fraction;int collision_local_shape;ObjectID collider_id;RID collider;int collider_shape");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionRayResult, "Vector2 position;Vector2 normal;RID rid;ObjectID collider_id;Object *collider;int shape");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionShapeResult, "RID rid;ObjectID collider_id;Object *collider;int shape");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionShapeRestInfo, "Vector2 point;Vector2 normal;RID rid;ObjectID collider_id;int shape;Vector2 linear_velocity");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer2DExtensionMotionResult, "Vector2 travel;Vector2 remainder;Vector2 collision_point;Vector2 collision_normal;Vector2 collider_velocity;real_t collision_depth;real_t collision_safe_fraction;real_t collision_unsafe_fraction;int collision_local_shape;ObjectID collider_id;RID collider;int collider_shape");
 
-	GDREGISTER_ABSTRACT_CLASS(PhysicsDirectBodyState2D);
-	GDREGISTER_ABSTRACT_CLASS(PhysicsDirectSpaceState2D);
-	GDREGISTER_CLASS(PhysicsRayQueryParameters2D);
-	GDREGISTER_CLASS(PhysicsPointQueryParameters2D);
-	GDREGISTER_CLASS(PhysicsShapeQueryParameters2D);
-	GDREGISTER_CLASS(PhysicsTestMotionParameters2D);
-	GDREGISTER_CLASS(PhysicsTestMotionResult2D);
+	PMREGISTER_ABSTRACT_CLASS(PhysicsDirectBodyState2D);
+	PMREGISTER_ABSTRACT_CLASS(PhysicsDirectSpaceState2D);
+	PMREGISTER_CLASS(PhysicsRayQueryParameters2D);
+	PMREGISTER_CLASS(PhysicsPointQueryParameters2D);
+	PMREGISTER_CLASS(PhysicsShapeQueryParameters2D);
+	PMREGISTER_CLASS(PhysicsTestMotionParameters2D);
+	PMREGISTER_CLASS(PhysicsTestMotionResult2D);
 
 	GLOBAL_DEF(PropertyInfo(Variant::STRING, PhysicsServer2DManager::setting_property_name, PROPERTY_HINT_ENUM, "DEFAULT"), "DEFAULT");
 
 	PhysicsServer2DManager::get_singleton()->register_server("GodotPhysics2D", callable_mp_static(_createGodotPhysics2DCallback));
 	PhysicsServer2DManager::get_singleton()->set_default_server("GodotPhysics2D");
 
-	GDREGISTER_ABSTRACT_CLASS(NavigationServer2D);
-	GDREGISTER_CLASS(NavigationPathQueryParameters2D);
-	GDREGISTER_CLASS(NavigationPathQueryResult2D);
+	PMREGISTER_ABSTRACT_CLASS(NavigationServer2D);
+	PMREGISTER_CLASS(NavigationPathQueryParameters2D);
+	PMREGISTER_CLASS(NavigationPathQueryResult2D);
 
 #ifndef _3D_DISABLED
 	// Physics 3D
-	GDREGISTER_CLASS(PhysicsServer3DManager);
+	PMREGISTER_CLASS(PhysicsServer3DManager);
 	Engine::get_singleton()->add_singleton(Engine::Singleton("PhysicsServer3DManager", PhysicsServer3DManager::get_singleton(), "PhysicsServer3DManager"));
 
-	GDREGISTER_ABSTRACT_CLASS(PhysicsServer3D);
-	GDREGISTER_VIRTUAL_CLASS(PhysicsServer3DExtension);
-	GDREGISTER_VIRTUAL_CLASS(PhysicsDirectBodyState3DExtension);
-	GDREGISTER_VIRTUAL_CLASS(PhysicsDirectSpaceState3DExtension)
-	GDREGISTER_VIRTUAL_CLASS(PhysicsServer3DRenderingServerHandler)
+	PMREGISTER_ABSTRACT_CLASS(PhysicsServer3D);
+	PMREGISTER_VIRTUAL_CLASS(PhysicsServer3DExtension);
+	PMREGISTER_VIRTUAL_CLASS(PhysicsDirectBodyState3DExtension);
+	PMREGISTER_VIRTUAL_CLASS(PhysicsDirectSpaceState3DExtension)
+	PMREGISTER_VIRTUAL_CLASS(PhysicsServer3DRenderingServerHandler)
 
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionRayResult, "Vector3 position;Vector3 normal;RID rid;ObjectID collider_id;Object *collider;int shape;int face_index");
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionShapeResult, "RID rid;ObjectID collider_id;Object *collider;int shape");
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionShapeRestInfo, "Vector3 point;Vector3 normal;RID rid;ObjectID collider_id;int shape;Vector3 linear_velocity");
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionMotionCollision, "Vector3 position;Vector3 normal;Vector3 collider_velocity;Vector3 collider_angular_velocity;real_t depth;int local_shape;ObjectID collider_id;RID collider;int collider_shape");
-	GDREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionMotionResult, "Vector3 travel;Vector3 remainder;real_t collision_depth;real_t collision_safe_fraction;real_t collision_unsafe_fraction;PhysicsServer3DExtensionMotionCollision collisions[32];int collision_count");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionRayResult, "Vector3 position;Vector3 normal;RID rid;ObjectID collider_id;Object *collider;int shape;int face_index");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionShapeResult, "RID rid;ObjectID collider_id;Object *collider;int shape");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionShapeRestInfo, "Vector3 point;Vector3 normal;RID rid;ObjectID collider_id;int shape;Vector3 linear_velocity");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionMotionCollision, "Vector3 position;Vector3 normal;Vector3 collider_velocity;Vector3 collider_angular_velocity;real_t depth;int local_shape;ObjectID collider_id;RID collider;int collider_shape");
+	PMREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionMotionResult, "Vector3 travel;Vector3 remainder;real_t collision_depth;real_t collision_safe_fraction;real_t collision_unsafe_fraction;PhysicsServer3DExtensionMotionCollision collisions[32];int collision_count");
 
-	GDREGISTER_ABSTRACT_CLASS(PhysicsDirectBodyState3D);
-	GDREGISTER_ABSTRACT_CLASS(PhysicsDirectSpaceState3D);
-	GDREGISTER_CLASS(PhysicsRayQueryParameters3D);
-	GDREGISTER_CLASS(PhysicsPointQueryParameters3D);
-	GDREGISTER_CLASS(PhysicsShapeQueryParameters3D);
-	GDREGISTER_CLASS(PhysicsTestMotionParameters3D);
-	GDREGISTER_CLASS(PhysicsTestMotionResult3D);
+	PMREGISTER_ABSTRACT_CLASS(PhysicsDirectBodyState3D);
+	PMREGISTER_ABSTRACT_CLASS(PhysicsDirectSpaceState3D);
+	PMREGISTER_CLASS(PhysicsRayQueryParameters3D);
+	PMREGISTER_CLASS(PhysicsPointQueryParameters3D);
+	PMREGISTER_CLASS(PhysicsShapeQueryParameters3D);
+	PMREGISTER_CLASS(PhysicsTestMotionParameters3D);
+	PMREGISTER_CLASS(PhysicsTestMotionResult3D);
 
 	GLOBAL_DEF(PropertyInfo(Variant::STRING, PhysicsServer3DManager::setting_property_name, PROPERTY_HINT_ENUM, "DEFAULT"), "DEFAULT");
 
 	PhysicsServer3DManager::get_singleton()->register_server("GodotPhysics3D", callable_mp_static(_createGodotPhysics3DCallback));
 	PhysicsServer3DManager::get_singleton()->set_default_server("GodotPhysics3D");
 
-	GDREGISTER_ABSTRACT_CLASS(XRInterface);
-	GDREGISTER_CLASS(XRVRS);
-	GDREGISTER_CLASS(XRBodyTracker);
-	GDREGISTER_CLASS(XRControllerTracker);
-	GDREGISTER_CLASS(XRFaceTracker);
-	GDREGISTER_CLASS(XRHandTracker);
-	GDREGISTER_CLASS(XRInterfaceExtension); // can't register this as virtual because we need a creation function for our extensions.
-	GDREGISTER_CLASS(XRPose);
-	GDREGISTER_CLASS(XRPositionalTracker);
-	GDREGISTER_CLASS(XRServer);
-	GDREGISTER_ABSTRACT_CLASS(XRTracker);
+	PMREGISTER_ABSTRACT_CLASS(XRInterface);
+	PMREGISTER_CLASS(XRVRS);
+	PMREGISTER_CLASS(XRBodyTracker);
+	PMREGISTER_CLASS(XRControllerTracker);
+	PMREGISTER_CLASS(XRFaceTracker);
+	PMREGISTER_CLASS(XRHandTracker);
+	PMREGISTER_CLASS(XRInterfaceExtension); // can't register this as virtual because we need a creation function for our extensions.
+	PMREGISTER_CLASS(XRPose);
+	PMREGISTER_CLASS(XRPositionalTracker);
+	PMREGISTER_CLASS(XRServer);
+	PMREGISTER_ABSTRACT_CLASS(XRTracker);
 #endif // _3D_DISABLED
 
-	GDREGISTER_ABSTRACT_CLASS(NavigationServer3D);
-	GDREGISTER_CLASS(NavigationPathQueryParameters3D);
-	GDREGISTER_CLASS(NavigationPathQueryResult3D);
+	PMREGISTER_ABSTRACT_CLASS(NavigationServer3D);
+	PMREGISTER_CLASS(NavigationPathQueryParameters3D);
+	PMREGISTER_CLASS(NavigationPathQueryResult3D);
 
 	writer_mjpeg = memnew(MovieWriterMJPEG);
 	MovieWriter::add_writer(writer_mjpeg);
