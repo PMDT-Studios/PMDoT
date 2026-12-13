@@ -167,7 +167,7 @@ void PMDoTSceneNodeGraphPanel::rebuild_graph() {
 	}
 	graph_to_scene_node.clear();
 
-	Node *root = EditorNode::get_singleton() ? EditorNode::get_singleton()->get_edited_scene() : nullptr;
+	Node *root = (EditorNode::get_singleton() && EditorNode::get_editor_data().get_edited_scene() >= 0) ? EditorNode::get_singleton()->get_edited_scene() : nullptr;
 	if (!root) {
 		if (stats_label) {
 			stats_label->set_text("Nenhuma cena aberta");

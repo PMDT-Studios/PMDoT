@@ -169,14 +169,16 @@ void EditorCommandPalette::_notification(int p_what) {
 		case NOTIFICATION_THEME_CHANGED: {
 			command_search_box->set_right_icon(get_editor_theme_icon(SNAME("Search")));
 
-			Ref<StyleBoxFlat> palette_panel;
-			palette_panel.instantiate();
-			palette_panel->set_bg_color(PMDoTThemeTokens::bg_card());
-			palette_panel->set_border_width_all(1);
-			palette_panel->set_border_color(PMDoTThemeTokens::primary_purple());
-			palette_panel->set_corner_radius_all(Math::round(8 * EDSCALE));
-			palette_panel->set_content_margin_all(Math::round(12 * EDSCALE));
-			add_theme_style_override(SceneStringName(panel), palette_panel);
+			if (!has_theme_stylebox_override(SceneStringName(panel))) {
+				Ref<StyleBoxFlat> palette_panel;
+				palette_panel.instantiate();
+				palette_panel->set_bg_color(PMDoTThemeTokens::bg_card());
+				palette_panel->set_border_width_all(1);
+				palette_panel->set_border_color(PMDoTThemeTokens::primary_purple());
+				palette_panel->set_corner_radius_all(Math::round(8 * EDSCALE));
+				palette_panel->set_content_margin_all(Math::round(12 * EDSCALE));
+				add_theme_style_override(SceneStringName(panel), palette_panel);
+			}
 		} break;
 
 		case EditorSettings::NOTIFICATION_EDITOR_SETTINGS_CHANGED: {

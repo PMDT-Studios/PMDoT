@@ -470,10 +470,12 @@ void PMDoTWorkbenchPlugin::_refresh_adaptive_visibility() {
 
 	// 1. Inspect currently edited scene and open scene tabs in memory.
 	if (EditorNode::get_singleton()) {
-		Node *edited = EditorNode::get_singleton()->get_edited_scene();
-		_scan_node_tree_dimensions(edited, has_2d, has_3d);
-
 		EditorData &ed_data = EditorNode::get_editor_data();
+		if (ed_data.get_edited_scene() >= 0) {
+			Node *edited = EditorNode::get_singleton()->get_edited_scene();
+			_scan_node_tree_dimensions(edited, has_2d, has_3d);
+		}
+
 		for (int i = 0; i < ed_data.get_edited_scene_count(); i++) {
 			_scan_node_tree_dimensions(ed_data.get_edited_scene_root(i), has_2d, has_3d);
 		}

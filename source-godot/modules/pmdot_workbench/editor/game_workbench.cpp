@@ -712,7 +712,7 @@ void PMDoTGameWorkbench::_refresh_simulator_preview() {
 		return;
 	}
 	SubViewport *sr = EditorNode::get_singleton()->get_scene_root();
-	Node *edited = EditorNode::get_singleton()->get_edited_scene();
+	Node *edited = (EditorNode::get_editor_data().get_edited_scene() >= 0) ? EditorNode::get_singleton()->get_edited_scene() : nullptr;
 	if (sr && edited) {
 		preview_texture_rect->set_texture(sr->get_texture());
 		preview_texture_rect->show();

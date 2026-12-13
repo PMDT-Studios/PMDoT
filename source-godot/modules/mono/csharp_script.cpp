@@ -442,6 +442,9 @@ bool CSharpLanguage::handles_global_class_type(const String &p_type) const {
 }
 
 String CSharpLanguage::get_global_class_name(const String &p_path, String *r_base_type, String *r_icon_path) const {
+	if (!GDMonoCache::godot_api_cache_updated || !GDMonoCache::managed_callbacks.ScriptManagerBridge_GetGlobalClassName) {
+		return String();
+	}
 	String class_name;
 	GDMonoCache::managed_callbacks.ScriptManagerBridge_GetGlobalClassName(&p_path, r_base_type, r_icon_path, &class_name);
 	return class_name;
@@ -1049,6 +1052,11 @@ bool CSharpLanguage::debug_break(const String &p_error, bool p_allow_continue) {
 
 #ifdef TOOLS_ENABLED
 void CSharpLanguage::_editor_init_callback() {
+	if (!GDMono::get_singleton() || !GDMono::get_singleton()->is_runtime_initialized() || !GDMono::get_singleton()->get_plugin_callbacks().LoadToolsAssemblyCallback) {
+		WARN_PRINT("PMDoT .NET: C# editor plugin skipped because .NET assemblies are not initialized.");
+		return;
+	}
+
 	// Load GodotTools and initialize GodotSharpEditor
 
 	int32_t interop_funcs_size = 0;
@@ -2123,7 +2131,9 @@ bool CSharpScript::_update_exports(PlaceHolderScriptInstance *p_instance_to_upda
 			}
 		} else if (placeholders.size()) {
 			uint64_t script_modified_time = FileAccess::get_modified_time(get_path());
-			uint64_t last_valid_build_time = GDMono::get_singleton()->get_project_assembly_modified_time();
+			uint64_t last_valid_build_time = (GDMono::get_singleton() && GDMono::get_singleton()->is_runtime_initialized())
+					? GDMono::get_singleton()->get_project_assembly_modified_time()
+					: 0;
 			if (script_modified_time > last_valid_build_time) {
 				for (PlaceHolderScriptInstance *instance : placeholders) {
 					Object *owner = instance->get_owner();
@@ -2206,6 +2216,10 @@ void CSharpScript::update_script_class_info(Ref<CSharpScript> p_script) {
 	rpc_functions_dict.~Dictionary();
 	Dictionary signals_dict;
 	signals_dict.~Dictionary();
+
+	if (!GDMonoCache::godot_api_cache_updated || !GDMonoCache::managed_callbacks.ScriptManagerBridge_UpdateScriptClassInfo) {
+		return;
+	}
 
 	Ref<CSharpScript> base_script;
 	GDMonoCache::managed_callbacks.ScriptManagerBridge_UpdateScriptClassInfo(
@@ -2307,6 +2321,9 @@ bool CSharpScript::can_instantiate() const {
 }
 
 StringName CSharpScript::get_instance_base_type() const {
+	if (!GDMonoCache::godot_api_cache_updated || !GDMonoCache::managed_callbacks.ScriptManagerBridge_GetScriptNativeName) {
+		return StringName();
+	}
 	StringName native_name;
 	GDMonoCache::managed_callbacks.ScriptManagerBridge_GetScriptNativeName(this, &native_name);
 	return native_name;
@@ -2373,6 +2390,11 @@ Variant CSharpScript::_new(const Variant **p_args, int p_argcount, Callable::Cal
 
 	r_error.error = Callable::CallError::CALL_OK;
 
+	if (!GDMonoCache::godot_api_cache_updated || !GDMonoCache::managed_callbacks.ScriptManagerBridge_GetScriptNativeName) {
+		r_error.error = Callable::CallError::CALL_ERROR_INVALID_METHOD;
+		return Variant();
+	}
+
 	StringName native_name;
 	GDMonoCache::managed_callbacks.ScriptManagerBridge_GetScriptNativeName(this, &native_name);
 
@@ -2405,6 +2427,10 @@ ScriptInstance *CSharpScript::instance_create(Object *p_this) {
 #ifdef DEBUG_ENABLED
 	CRASH_COND(!valid);
 #endif
+
+	if (!GDMonoCache::godot_api_cache_updated || !GDMonoCache::managed_callbacks.ScriptManagerBridge_GetScriptNativeName) {
+		return nullptr;
+	}
 
 	StringName native_name;
 	GDMonoCache::managed_callbacks.ScriptManagerBridge_GetScriptNativeName(this, &native_name);
@@ -2553,6 +2579,11 @@ Error CSharpScript::reload(bool p_keep_state) {
 	reload_invalidated = false;
 
 	String script_path = get_path();
+
+	if (!GDMonoCache::godot_api_cache_updated || !GDMonoCache::managed_callbacks.ScriptManagerBridge_AddScriptBridge) {
+		valid = false;
+		return ERR_UNAVAILABLE;
+	}
 
 	valid = GDMonoCache::managed_callbacks.ScriptManagerBridge_AddScriptBridge(this, &script_path);
 

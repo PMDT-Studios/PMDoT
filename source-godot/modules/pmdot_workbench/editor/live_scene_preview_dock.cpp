@@ -360,7 +360,7 @@ void PMDoTLiveScenePreviewDock::_request_viewport_frame_if_needed() {
 		return;
 	}
 	SubViewport *sr = EditorNode::get_singleton()->get_scene_root();
-	Node *edited = EditorNode::get_singleton()->get_edited_scene();
+	Node *edited = (EditorNode::get_editor_data().get_edited_scene() >= 0) ? EditorNode::get_singleton()->get_edited_scene() : nullptr;
 	if (!sr || !edited) {
 		return;
 	}
@@ -440,7 +440,7 @@ void PMDoTLiveScenePreviewDock::refresh_preview() {
 		base_h = int(GLOBAL_GET("display/window/size/viewport_height"));
 	}
 
-	Node *edited_scene = EditorNode::get_singleton()->get_edited_scene();
+	Node *edited_scene = (EditorNode::get_editor_data().get_edited_scene() >= 0) ? EditorNode::get_singleton()->get_edited_scene() : nullptr;
 	_bind_scene_viewport_texture();
 
 	if (!edited_scene) {
