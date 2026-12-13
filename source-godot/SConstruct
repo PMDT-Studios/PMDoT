@@ -633,13 +633,13 @@ if methods.using_gcc(env):
     if cc_version_major == -1:
         print_warning(
             "Couldn't detect compiler version, skipping version checks. "
-            "Build may fail if the compiler doesn't support C++17 fully."
+            "Build may fail if the compiler doesn't support C++20 fully."
         )
-    elif cc_version_major < 9:
+    elif cc_version_major < 10:
         print_error(
-            "Detected GCC version older than 9, which does not fully support "
-            "C++17, or has bugs when compiling Godot. Supported versions are 9 "
-            "and later. Use a newer GCC version, or Clang 6 or later by passing "
+            "Detected GCC version older than 10, which does not fully support "
+            "C++20, or has bugs when compiling Godot. Supported versions are 10 "
+            "and later. Use a newer GCC version, or Clang 10 or later by passing "
             '"use_llvm=yes" to the SCons command line.'
         )
         Exit(255)
@@ -658,22 +658,22 @@ elif methods.using_clang(env):
     if cc_version_major == -1:
         print_warning(
             "Couldn't detect compiler version, skipping version checks. "
-            "Build may fail if the compiler doesn't support C++17 fully."
+            "Build may fail if the compiler doesn't support C++20 fully."
         )
     # Apple LLVM versions differ from upstream LLVM version \o/, compare
     # in https://en.wikipedia.org/wiki/Xcode#Toolchain_versions
     elif env["platform"] == "macos":
         vanilla = methods.is_vanilla_clang(env)
-        if vanilla and cc_version_major < 6:
+        if vanilla and cc_version_major < 10:
             print_warning(
-                "Detected Clang version older than 6, which does not fully support "
-                "C++17. Supported versions are Clang 6 and later."
+                "Detected Clang version older than 10, which does not fully support "
+                "C++20. Supported versions are Clang 10 and later."
             )
             Exit(255)
         elif not vanilla and cc_version_major < 10:
             print_error(
                 "Detected Apple Clang version older than 10, which does not fully "
-                "support C++17. Supported versions are Apple Clang 10 and later."
+                "support C++20. Supported versions are Apple Clang 10 and later."
             )
             Exit(255)
         if env["debug_paths_relative"] and not vanilla and cc_version_major < 12:
@@ -681,10 +681,10 @@ elif methods.using_clang(env):
                 "Apple Clang < 12 doesn't support -ffile-prefix-map, disabling `debug_paths_relative` option."
             )
             env["debug_paths_relative"] = False
-    elif cc_version_major < 6:
+    elif cc_version_major < 10:
         print_error(
-            "Detected Clang version older than 6, which does not fully support "
-            "C++17. Supported versions are Clang 6 and later."
+            "Detected Clang version older than 10, which does not fully support "
+            "C++20. Supported versions are Clang 10 and later."
         )
         Exit(255)
     if env["debug_paths_relative"] and cc_version_major < 10:
@@ -775,18 +775,18 @@ if env["lto"] != "none":
     print("Using LTO: " + env["lto"])
 
 # Set our C and C++ standard requirements.
-# C++17 is required as we need guaranteed copy elision as per GH-36436.
+# C++20 is required for modern constexpr, <bit>, <span>, concepts, and [[likely]]/[[unlikely]].
 # Prepending to make it possible to override.
 # This needs to come after `configure`, otherwise we don't have env.msvc.
 if not env.msvc:
     # Specifying GNU extensions support explicitly, which are supported by
-    # both GCC and Clang. Both currently default to gnu11 and gnu++14.
+    # both GCC and Clang.
     env.Prepend(CFLAGS=["-std=gnu11"])
-    env.Prepend(CXXFLAGS=["-std=gnu++17"])
+    env.Prepend(CXXFLAGS=["-std=gnu++20", "-fno-char8_t"])
 else:
     # MSVC doesn't have clear C standard support, /std only covers C++.
     # We apply it to CCFLAGS (both C and C++ code) in case it impacts C features.
-    env.Prepend(CCFLAGS=["/std:c++17"])
+    env.Prepend(CCFLAGS=["/std:c++20", "/Zc:__cplusplus", "/Zc:char8_t-"])
 
 # Disable exception handling. Godot doesn't use exceptions anywhere, and this
 # saves around 20% of binary size and very significant build time (GH-80513).

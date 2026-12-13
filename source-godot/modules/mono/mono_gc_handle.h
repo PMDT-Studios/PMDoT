@@ -33,6 +33,8 @@
 
 #include "core/object/ref_counted.h"
 
+#include <type_traits>
+
 namespace gdmono {
 
 enum class GCHandleType : char {
@@ -43,17 +45,21 @@ enum class GCHandleType : char {
 }
 
 extern "C" {
+// Must remain a pure aggregate with NO user-declared constructors so MSVC x64 ABI
+// returns GCHandleIntPtr by value in RAX (matching C# IntPtr P/Invoke signatures)
+// and C++20 aggregate initialization `{ nullptr }` remains valid.
 struct GCHandleIntPtr {
 	void *value;
 
-	_FORCE_INLINE_ bool operator==(const GCHandleIntPtr &p_other) { return value == p_other.value; }
-	_FORCE_INLINE_ bool operator!=(const GCHandleIntPtr &p_other) { return value != p_other.value; }
-
-	GCHandleIntPtr() = delete;
+	_FORCE_INLINE_ bool operator==(const GCHandleIntPtr &p_other) const { return value == p_other.value; }
+	_FORCE_INLINE_ bool operator!=(const GCHandleIntPtr &p_other) const { return value != p_other.value; }
 };
 }
 
 static_assert(sizeof(GCHandleIntPtr) == sizeof(void *));
+static_assert(std::is_aggregate_v<GCHandleIntPtr>, "GCHandleIntPtr must remain an aggregate for MSVC x64 RAX return ABI");
+static_assert(std::is_trivially_copyable_v<GCHandleIntPtr>, "GCHandleIntPtr must be trivially copyable for C# interop");
+static_assert(std::is_trivially_default_constructible_v<GCHandleIntPtr>, "GCHandleIntPtr must have no user-declared constructors for MSVC x64 RAX return ABI");
 
 // Manual release of the GC handle must be done when using this struct
 struct MonoGCHandleData {
