@@ -12,7 +12,7 @@ dev_build = "no"          # Keeps standard .editor.x86_64.obj artifacts and avoi
 optimize = "speed_trace"  # /O2 / -O2 gives full runtime speed while preserving stack traces & fast sccache rebuilds
 debug_symbols = "no"      # Enable on demand (e.g. --profile dev or debug_symbols=yes)
 lto = "none"              # LTO is strictly disabled for daily/dev builds
-deprecated = "no"
+deprecated = "yes"
 disable_exceptions = "no"
 
 # Unity build: disabled for local incremental builds, override with scu_build=yes in CI/clean builds.

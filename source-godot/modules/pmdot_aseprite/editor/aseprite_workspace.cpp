@@ -1365,6 +1365,9 @@ void AsepriteEditorPlugin::make_visible(bool p_visible) {
 }
 
 AsepriteEditorPlugin::AsepriteEditorPlugin() {
+	if (!EditorNode::get_singleton() || !EditorNode::get_singleton()->get_main_screen_control()) {
+		return;
+	}
 	aseprite_workspace = memnew(EditorAsepriteWorkspace);
 	aseprite_workspace->set_v_size_flags(Control::SIZE_EXPAND_FILL);
 	EditorNode::get_singleton()->get_main_screen_control()->add_child(aseprite_workspace);

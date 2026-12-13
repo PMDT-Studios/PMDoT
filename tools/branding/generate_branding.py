@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -664,15 +664,49 @@ def main() -> None:
 
     # 4. Generate PNG assets (zero-halo RGBA)
     p_app_icon = OUTPUT_DIR / "app_icon.png"
-    app_icon = make_emblem_rgba(
-        fg_rgb, alpha_full, bbox, 256, 256, target_emblem_span=256.0 * (1.0 - 2.0 * 0.08)
-    )
+    app_icon = render_badge_icon_size(256, fg_rgb, alpha_full, bbox, is_console=False)
     app_icon.save(p_app_icon, format="PNG")
 
     p_splash = OUTPUT_DIR / "splash.png"
-    splash = make_emblem_rgba(
-        fg_rgb, alpha_full, bbox, 640, 360, target_emblem_span=360.0 * 0.68
+    splash = Image.new("RGBA", (640, 380), (0, 0, 0, 0))
+    emblem = make_emblem_rgba(
+        fg_rgb, alpha_full, bbox, 640, 250, target_emblem_span=210.0
     )
+    splash.alpha_composite(emblem, (0, 18))
+
+    sdraw = ImageDraw.Draw(splash)
+    font_title = None
+    font_sub = None
+    for fpath in (
+        "C:/Windows/Fonts/segoeuib.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ):
+        if Path(fpath).exists():
+            font_title = ImageFont.truetype(fpath, 30)
+            break
+    for fpath in (
+        "C:/Windows/Fonts/segoeui.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ):
+        if Path(fpath).exists():
+            font_sub = ImageFont.truetype(fpath, 15)
+            break
+    if font_title is None:
+        font_title = ImageFont.load_default()
+    if font_sub is None:
+        font_sub = ImageFont.load_default()
+
+    title_text = "PMDoT Engine"
+    sub_text = "PMDT Studios"
+    tb = sdraw.textbbox((0, 0), title_text, font=font_title)
+    tw = tb[2] - tb[0]
+    sdraw.text(((640 - tw) / 2.0, 282), title_text, fill=(248, 250, 252, 255), font=font_title)
+
+    sb = sdraw.textbbox((0, 0), sub_text, font=font_sub)
+    sw = sb[2] - sb[0]
+    sdraw.text(((640 - sw) / 2.0, 324), sub_text, fill=(167, 139, 250, 255), font=font_sub)
     splash.save(p_splash, format="PNG")
 
     # 5. Generate Windows multi-resolution ICO assets
