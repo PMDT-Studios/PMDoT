@@ -304,8 +304,8 @@ void register_server_types() {
 	PMREGISTER_ABSTRACT_CLASS(PhysicsServer3D);
 	PMREGISTER_VIRTUAL_CLASS(PhysicsServer3DExtension);
 	PMREGISTER_VIRTUAL_CLASS(PhysicsDirectBodyState3DExtension);
-	PMREGISTER_VIRTUAL_CLASS(PhysicsDirectSpaceState3DExtension)
-	PMREGISTER_VIRTUAL_CLASS(PhysicsServer3DRenderingServerHandler)
+	PMREGISTER_VIRTUAL_CLASS(PhysicsDirectSpaceState3DExtension);
+	PMREGISTER_VIRTUAL_CLASS(PhysicsServer3DRenderingServerHandler);
 
 	PMREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionRayResult, "Vector3 position;Vector3 normal;RID rid;ObjectID collider_id;Object *collider;int shape;int face_index");
 	PMREGISTER_NATIVE_STRUCT(PhysicsServer3DExtensionShapeResult, "RID rid;ObjectID collider_id;Object *collider;int shape");
