@@ -5,6 +5,11 @@
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
 #include "editor/editor_file_system.h"
+#include "vscode_async_helper.h"
+
+VSCodeBridge::~VSCodeBridge() {
+	detach();
+}
 
 void VSCodeBridge::_send_payload(const String &p_method, const Dictionary &p_params) {
 	if (!backend || !backend->is_ready()) {
@@ -18,11 +23,24 @@ void VSCodeBridge::_send_payload(const String &p_method, const Dictionary &p_par
 
 void VSCodeBridge::attach(WebViewBackend *p_backend) {
 	backend = p_backend;
+	js_ready = false;
+	if (!*alive_token) {
+		alive_token = std::make_shared<std::atomic<bool>>(true);
+	}
 	if (backend) {
 		backend->set_message_callback([this](const String &p_msg) {
 			handle_js_message(p_msg);
 		});
 	}
+}
+
+void VSCodeBridge::detach() {
+	if (backend) {
+		backend->set_message_callback(nullptr);
+	}
+	backend = nullptr;
+	js_ready = false;
+	*alive_token = false;
 }
 
 void VSCodeBridge::set_dirty_callback(DirtyChangedCallback p_callback) {
@@ -89,7 +107,38 @@ String VSCodeBridge::_build_template(const String &p_res_path) {
 	return "";
 }
 
-void VSCodeBridge::_scan_dir_recursive(const String &p_dir, Array &r_files) const {
+bool VSCodeBridge::_should_skip_dir(const String &p_dir_name) {
+	return p_dir_name.begins_with(".") || p_dir_name == "bin" || p_dir_name == "obj" || p_dir_name == "node_modules";
+}
+
+void VSCodeBridge::_collect_efs_recursive(EditorFileSystemDirectory *p_dir, Array &r_files) {
+	if (!p_dir) {
+		return;
+	}
+	for (int i = 0; i < p_dir->get_file_count(); i++) {
+		String name = p_dir->get_file(i);
+		if (_is_supported_code_file(name.get_extension())) {
+			String full = p_dir->get_file_path(i);
+			Dictionary item;
+			item["path"] = full;
+			item["name"] = name;
+			item["language"] = detect_language_id(full);
+			r_files.push_back(item);
+		}
+	}
+	for (int i = 0; i < p_dir->get_subdir_count(); i++) {
+		EditorFileSystemDirectory *subdir = p_dir->get_subdir(i);
+		if (!subdir || _should_skip_dir(subdir->get_name())) {
+			continue;
+		}
+		_collect_efs_recursive(subdir, r_files);
+	}
+}
+
+void VSCodeBridge::_scan_dir_recursive_into(const String &p_dir, Array &r_files, const std::atomic<bool> *p_alive) {
+	if (p_alive && !*p_alive) {
+		return;
+	}
 	Ref<DirAccess> da = DirAccess::open(p_dir);
 	if (da.is_null()) {
 		return;
@@ -97,13 +146,16 @@ void VSCodeBridge::_scan_dir_recursive(const String &p_dir, Array &r_files) cons
 	da->list_dir_begin();
 	String name = da->get_next();
 	while (!name.is_empty()) {
-		if (name.begins_with(".") || name == "bin" || name == "obj" || name == "node_modules") {
+		if (p_alive && !*p_alive) {
+			break;
+		}
+		if (_should_skip_dir(name)) {
 			name = da->get_next();
 			continue;
 		}
 		String full = p_dir.ends_with("/") ? (p_dir + name) : (p_dir + "/" + name);
 		if (da->current_is_dir()) {
-			_scan_dir_recursive(full, r_files);
+			_scan_dir_recursive_into(full, r_files, p_alive);
 		} else if (_is_supported_code_file(name.get_extension())) {
 			Dictionary item;
 			item["path"] = full;
@@ -116,60 +168,121 @@ void VSCodeBridge::_scan_dir_recursive(const String &p_dir, Array &r_files) cons
 	da->list_dir_end();
 }
 
+void VSCodeBridge::_scan_dir_recursive(const String &p_dir, Array &r_files) const {
+	_scan_dir_recursive_into(p_dir, r_files);
+}
+
 void VSCodeBridge::refresh_project_tree() {
-	Array files;
-	_scan_dir_recursive("res://", files);
-	Dictionary params;
-	params["files"] = files;
-	_send_payload("project_tree", params);
+	EditorFileSystem *efs = EditorFileSystem::get_singleton();
+	if (efs && efs->get_filesystem() && !efs->is_scanning()) {
+		Array files;
+		_collect_efs_recursive(efs->get_filesystem(), files);
+		Dictionary params;
+		params["files"] = files;
+		_send_payload("project_tree", params);
+		return;
+	}
+
+	std::shared_ptr<std::atomic<bool>> token = alive_token;
+	VSCodeAsync::run_async([this, token]() {
+		if (!*token) {
+			return;
+		}
+		Array files;
+		_scan_dir_recursive_into("res://", files, token.get());
+		if (!*token) {
+			return;
+		}
+		VSCodeAsync::post_to_main_thread([this, token, files]() {
+			if (!*token) {
+				return;
+			}
+			Dictionary params;
+			params["files"] = files;
+			_send_payload("project_tree", params);
+		});
+	},
+			"PMDoTVSCodeProjectTree");
 }
 
 void VSCodeBridge::search_in_files(const String &p_query) {
-	Array matches;
 	if (p_query.is_empty()) {
 		Dictionary params;
 		params["query"] = p_query;
-		params["matches"] = matches;
+		params["matches"] = Array();
 		_send_payload("search_results", params);
 		return;
 	}
 
-	Array files;
-	_scan_dir_recursive("res://", files);
-	String q_lower = p_query.to_lower();
-
-	for (int i = 0; i < files.size(); i++) {
-		Dictionary f = files[i];
-		String path = f["path"];
-		Ref<FileAccess> fa = FileAccess::open(path, FileAccess::READ);
-		if (fa.is_null()) {
-			continue;
-		}
-		int line_num = 1;
-		while (!fa->eof_reached()) {
-			String line = fa->get_line();
-			if (line.to_lower().contains(q_lower)) {
-				Dictionary m;
-				m["path"] = path;
-				m["name"] = f["name"];
-				m["line"] = line_num;
-				m["preview"] = line.strip_edges().substr(0, 120);
-				matches.push_back(m);
-				if (matches.size() >= 100) {
-					break;
-				}
-			}
-			line_num++;
-		}
-		if (matches.size() >= 100) {
-			break;
-		}
+	Array cached_files;
+	bool use_efs = false;
+	EditorFileSystem *efs = EditorFileSystem::get_singleton();
+	if (efs && efs->get_filesystem() && !efs->is_scanning()) {
+		_collect_efs_recursive(efs->get_filesystem(), cached_files);
+		use_efs = true;
 	}
 
-	Dictionary params;
-	params["query"] = p_query;
-	params["matches"] = matches;
-	_send_payload("search_results", params);
+	String query = p_query;
+	std::shared_ptr<std::atomic<bool>> token = alive_token;
+	VSCodeAsync::run_async([this, query, cached_files, use_efs, token]() mutable {
+		if (!*token) {
+			return;
+		}
+		if (!use_efs) {
+			_scan_dir_recursive_into("res://", cached_files, token.get());
+		}
+		if (!*token) {
+			return;
+		}
+
+		Array matches;
+		String q_lower = query.to_lower();
+
+		for (int i = 0; i < cached_files.size(); i++) {
+			if (!*token) {
+				return;
+			}
+			Dictionary f = cached_files[i];
+			String path = f["path"];
+			Ref<FileAccess> fa = FileAccess::open(path, FileAccess::READ);
+			if (fa.is_null()) {
+				continue;
+			}
+			int line_num = 1;
+			while (!fa->eof_reached()) {
+				String line = fa->get_line();
+				if (line.to_lower().contains(q_lower)) {
+					Dictionary m;
+					m["path"] = path;
+					m["name"] = f["name"];
+					m["line"] = line_num;
+					m["preview"] = line.strip_edges().substr(0, 120);
+					matches.push_back(m);
+					if (matches.size() >= 100) {
+						break;
+					}
+				}
+				line_num++;
+			}
+			if (matches.size() >= 100) {
+				break;
+			}
+		}
+
+		if (!*token) {
+			return;
+		}
+		VSCodeAsync::post_to_main_thread([this, token, query, matches]() {
+			if (!*token) {
+				return;
+			}
+			Dictionary params;
+			params["query"] = query;
+			params["matches"] = matches;
+			_send_payload("search_results", params);
+		});
+	},
+			"PMDoTVSCodeSearch");
 }
 
 bool VSCodeBridge::create_file(const String &p_res_path) {
@@ -200,9 +313,16 @@ bool VSCodeBridge::open_file(const String &p_res_path) {
 		return false;
 	}
 
-	String content = fa->get_as_utf8_string();
 	active_file_path = p_res_path;
 	dirty = false;
+
+	if (!backend || !backend->is_ready() || !js_ready) {
+		pending_open_path = p_res_path;
+		return true;
+	}
+
+	pending_open_path = "";
+	String content = fa->get_as_utf8_string();
 
 	Dictionary params;
 	params["path"] = p_res_path;
@@ -244,9 +364,15 @@ void VSCodeBridge::handle_js_message(const String &p_json_payload) {
 	Dictionary params = msg.get("params", Dictionary());
 
 	if (method == "ready") {
+		js_ready = true;
 		refresh_project_tree();
 		if (ready_callback) {
 			ready_callback();
+		}
+		if (!pending_open_path.is_empty()) {
+			String queued_path = pending_open_path;
+			pending_open_path = "";
+			open_file(queued_path);
 		}
 	} else if (method == "request_tree") {
 		refresh_project_tree();

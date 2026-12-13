@@ -9,7 +9,11 @@
 #include "core/variant/dictionary.h"
 #include "platform/webview_backend.h"
 
+#include <atomic>
 #include <functional>
+#include <memory>
+
+class EditorFileSystemDirectory;
 
 class VSCodeBridge {
 public:
@@ -20,18 +24,27 @@ public:
 private:
 	WebViewBackend *backend = nullptr;
 	String active_file_path;
+	String pending_open_path;
 	bool dirty = false;
+	bool js_ready = false;
+	std::shared_ptr<std::atomic<bool>> alive_token = std::make_shared<std::atomic<bool>>(true);
 	DirtyChangedCallback dirty_callback;
 	ReadyCallback ready_callback;
 	CustomMessageHandler custom_handler;
 
 	void _send_payload(const String &p_method, const Dictionary &p_params);
 	void _scan_dir_recursive(const String &p_dir, Array &r_files) const;
+	static void _scan_dir_recursive_into(const String &p_dir, Array &r_files, const std::atomic<bool> *p_alive = nullptr);
+	static void _collect_efs_recursive(EditorFileSystemDirectory *p_dir, Array &r_files);
+	static bool _should_skip_dir(const String &p_dir_name);
 	static bool _is_supported_code_file(const String &p_ext);
 	static String _build_template(const String &p_res_path);
 
 public:
+	~VSCodeBridge();
+
 	void attach(WebViewBackend *p_backend);
+	void detach();
 	void set_dirty_callback(DirtyChangedCallback p_callback);
 	void set_ready_callback(ReadyCallback p_callback);
 	void set_custom_handler(CustomMessageHandler p_handler);

@@ -90,7 +90,7 @@ static LRESULT CALLBACK _pmdot_host_wnd_proc(HWND p_hwnd, UINT p_msg, WPARAM p_w
 		HDC hdc = (HDC)p_wparam;
 		RECT rc;
 		GetClientRect(p_hwnd, &rc);
-		HBRUSH brush = CreateSolidBrush(RGB(30, 30, 30));
+		HBRUSH brush = CreateSolidBrush(RGB(7, 8, 11));
 		FillRect(hdc, &rc, brush);
 		DeleteObject(brush);
 		return 1;
@@ -103,11 +103,20 @@ WebViewWindows::~WebViewWindows() {
 }
 
 bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_bounds) {
+	if (ready || initializing) {
+		return true;
+	}
+
 	HWND parent = reinterpret_cast<HWND>(p_native_window_handle);
 	if (!parent || !IsWindow(parent)) {
 		return false;
 	}
 	parent_hwnd = parent;
+
+	LONG_PTR style = GetWindowLongPtrW(parent, GWL_STYLE);
+	if (!(style & WS_CLIPCHILDREN)) {
+		SetWindowLongPtrW(parent, GWL_STYLE, style | WS_CLIPCHILDREN);
+	}
 
 	HINSTANCE hinst = GetModuleHandleW(nullptr);
 	if (!class_registered) {
@@ -120,6 +129,7 @@ bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_
 		class_registered = true;
 	}
 
+	initializing = true;
 	current_bounds = p_bounds;
 	HWND host = CreateWindowExW(
 			0,
@@ -136,9 +146,13 @@ bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_
 			nullptr);
 
 	if (!host) {
+		initializing = false;
 		return false;
 	}
 	host_hwnd = host;
+
+	alive_token = std::make_shared<std::atomic<bool>>(true);
+	std::shared_ptr<std::atomic<bool>> alive = alive_token;
 
 	WebView2State *state = new WebView2State();
 	controller_ptr = state;
@@ -148,14 +162,25 @@ bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_
 
 	auto *env_handler = new ComCallback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler,
 			HRESULT, ICoreWebView2Environment *>(
-			[this, host, state](HRESULT result, ICoreWebView2Environment *env) -> HRESULT {
+			[this, host, state, alive](HRESULT result, ICoreWebView2Environment *env) -> HRESULT {
+				if (!*alive) {
+					return S_OK;
+				}
 				if (FAILED(result) || !env || !host_hwnd) {
+					initializing = false;
 					return S_OK;
 				}
 				auto *ctrl_handler = new ComCallback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,
 						HRESULT, ICoreWebView2Controller *>(
-						[this, host, state](HRESULT ctrl_res, ICoreWebView2Controller *controller) -> HRESULT {
+						[this, host, state, alive](HRESULT ctrl_res, ICoreWebView2Controller *controller) -> HRESULT {
+							if (!*alive) {
+								if (controller) {
+									controller->Close();
+								}
+								return S_OK;
+							}
 							if (FAILED(ctrl_res) || !controller || !host_hwnd) {
+								initializing = false;
 								return S_OK;
 							}
 							controller->AddRef();
@@ -170,17 +195,23 @@ bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_
 								GetClientRect(host, &rc);
 								controller->put_Bounds(rc);
 								controller->put_IsVisible(visible ? TRUE : FALSE);
+								if (visible && current_bounds.size.x > 1 && current_bounds.size.y > 1) {
+									ShowWindow(host, SW_SHOW);
+								}
 
 								EventRegistrationToken msg_token;
 								auto *msg_handler = new ComCallback<ICoreWebView2WebMessageReceivedEventHandler,
 										ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *>(
-										[this](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *args) -> HRESULT {
+										[this, alive](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *args) -> HRESULT {
+											if (!*alive) {
+												return S_OK;
+											}
 											LPWSTR json_w = nullptr;
 											if (args && SUCCEEDED(args->get_WebMessageAsJson(&json_w)) && json_w) {
 												String msg = String::utf16(reinterpret_cast<const char16_t *>(json_w));
 												CoTaskMemFree(json_w);
 												// Unwrap JSON string if JS called postMessage(JSON.stringify(...))
-												if (msg.begins_with("\"") && msg.ends_with("\"")) {
+												if (msg.begins_with("\"") && msg.ends_with("\"") && msg.length() >= 2) {
 													msg = msg.substr(1, msg.length() - 2).c_unescape();
 												}
 												if (message_callback) {
@@ -195,8 +226,12 @@ bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_
 								EventRegistrationToken nav_token;
 								auto *nav_handler = new ComCallback<ICoreWebView2NavigationCompletedEventHandler,
 										ICoreWebView2 *, ICoreWebView2NavigationCompletedEventArgs *>(
-										[this, state](ICoreWebView2 *wv, ICoreWebView2NavigationCompletedEventArgs *) -> HRESULT {
+										[this, state, alive](ICoreWebView2 *wv, ICoreWebView2NavigationCompletedEventArgs *) -> HRESULT {
+											if (!*alive) {
+												return S_OK;
+											}
 											state->navigation_completed = true;
+											initializing = false;
 											ready = true;
 											for (const String &js : state->queued_scripts) {
 												Char16String wjs = js.utf16();
@@ -228,6 +263,8 @@ bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_
 									Char16String url_w = fallback_url.utf16();
 									webview->Navigate(reinterpret_cast<LPCWSTR>(url_w.get_data()));
 								}
+							} else {
+								initializing = false;
 							}
 							return S_OK;
 						});
@@ -243,11 +280,16 @@ bool WebViewWindows::initialize(int64_t p_native_window_handle, const Rect2i &p_
 			env_handler);
 	env_handler->Release();
 
-	ready = SUCCEEDED(hr);
-	return ready;
+	if (FAILED(hr)) {
+		shutdown();
+		return false;
+	}
+	return true;
 }
 
 void WebViewWindows::shutdown() {
+	*alive_token = false;
+	initializing = false;
 	ready = false;
 	if (controller_ptr) {
 		WebView2State *state = static_cast<WebView2State *>(controller_ptr);
@@ -273,18 +315,22 @@ void WebViewWindows::shutdown() {
 void WebViewWindows::set_bounds(const Rect2i &p_bounds) {
 	current_bounds = p_bounds;
 	if (host_hwnd) {
+		int width = MAX(1, p_bounds.size.x);
+		int height = MAX(1, p_bounds.size.y);
 		SetWindowPos(
 				static_cast<HWND>(host_hwnd),
 				nullptr,
 				p_bounds.position.x,
 				p_bounds.position.y,
-				MAX(1, p_bounds.size.x),
-				MAX(1, p_bounds.size.y),
+				width,
+				height,
 				SWP_NOZORDER | SWP_NOACTIVATE);
+		bool can_show = visible && width > 1 && height > 1;
+		ShowWindow(static_cast<HWND>(host_hwnd), can_show ? SW_SHOW : SW_HIDE);
 		if (controller_ptr) {
 			WebView2State *state = static_cast<WebView2State *>(controller_ptr);
 			if (state->controller) {
-				RECT rc = { 0, 0, MAX(1, p_bounds.size.x), MAX(1, p_bounds.size.y) };
+				RECT rc = { 0, 0, width, height };
 				state->controller->put_Bounds(rc);
 			}
 		}
@@ -294,12 +340,29 @@ void WebViewWindows::set_bounds(const Rect2i &p_bounds) {
 void WebViewWindows::set_visible(bool p_visible) {
 	visible = p_visible;
 	if (host_hwnd) {
-		ShowWindow(static_cast<HWND>(host_hwnd), p_visible ? SW_SHOW : SW_HIDE);
+		bool can_show = p_visible && current_bounds.size.x > 1 && current_bounds.size.y > 1;
+		ShowWindow(static_cast<HWND>(host_hwnd), can_show ? SW_SHOW : SW_HIDE);
 	}
 	if (controller_ptr) {
 		WebView2State *state = static_cast<WebView2State *>(controller_ptr);
 		if (state->controller) {
 			state->controller->put_IsVisible(p_visible ? TRUE : FALSE);
+		}
+		if (state->webview) {
+			ICoreWebView2_3 *webview3 = nullptr;
+			if (SUCCEEDED(state->webview->QueryInterface(__uuidof(ICoreWebView2_3), reinterpret_cast<void **>(&webview3))) && webview3) {
+				if (!p_visible) {
+					auto *suspend_handler = new ComCallback<ICoreWebView2TrySuspendCompletedHandler, HRESULT, BOOL>(
+							[](HRESULT, BOOL) -> HRESULT {
+								return S_OK;
+							});
+					webview3->TrySuspend(suspend_handler);
+					suspend_handler->Release();
+				} else {
+					webview3->Resume();
+				}
+				webview3->Release();
+			}
 		}
 	}
 }
