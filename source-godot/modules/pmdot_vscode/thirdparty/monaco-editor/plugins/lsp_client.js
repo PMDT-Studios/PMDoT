@@ -9,38 +9,6 @@
     todoTree: { name: "Todo Tree", desc: "Scan TODO/FIXME/HACK across project", enabled: true }
   };
 
-  function defineVSCodeDarkPlusTheme() {
-    if (typeof monaco === "undefined") return;
-    monaco.editor.defineTheme("pmdot-vscode-dark", {
-      base: "vs-dark",
-      inherit: true,
-      rules: [
-        { token: "keyword", foreground: "569CD6" },
-        { token: "type", foreground: "4EC9B0" },
-        { token: "type.identifier", foreground: "4EC9B0" },
-        { token: "class", foreground: "4EC9B0" },
-        { token: "interface", foreground: "B8D7A3" },
-        { token: "function", foreground: "DCDCAA" },
-        { token: "method", foreground: "DCDCAA" },
-        { token: "variable", foreground: "9CDCFE" },
-        { token: "parameter", foreground: "9CDCFE" },
-        { token: "property", foreground: "9CDCFE" },
-        { token: "string", foreground: "CE9178" },
-        { token: "number", foreground: "B5CEA8" },
-        { token: "comment", foreground: "6A9955", fontStyle: "italic" }
-      ],
-      colors: {
-        "editor.background": "#1E1E1E",
-        "editor.foreground": "#D4D4D4",
-        "editorCursor.foreground": "#AEAFAD",
-        "editor.lineHighlightBackground": "#2A2D2E",
-        "editorLineNumber.foreground": "#858585",
-        "editor.selectionBackground": "#264F78"
-      }
-    });
-    monaco.editor.setTheme("pmdot-vscode-dark");
-  }
-
   function registerLanguageCompletions() {
     if (typeof monaco === "undefined") return;
 
@@ -182,8 +150,8 @@
   IDE.applyConfig = function (cfg) {
     const editor = IDE.editor;
     if (!editor || !cfg) return;
-    if (cfg.theme && typeof monaco !== "undefined") {
-      monaco.editor.setTheme(cfg.theme === "vs-dark" ? "pmdot-vscode-dark" : cfg.theme);
+    if (typeof monaco !== "undefined") {
+      monaco.editor.setTheme("pmdot-dark");
     }
     editor.updateOptions({
       fontSize: cfg.fontSize || 14,
@@ -194,7 +162,6 @@
   };
 
   function boot() {
-    defineVSCodeDarkPlusTheme();
     registerLanguageCompletions();
     if (IDE.registerSidebarView) {
       IDE.registerSidebarView("extensions", "EXTENSIONS", renderExtensionsSidebar);

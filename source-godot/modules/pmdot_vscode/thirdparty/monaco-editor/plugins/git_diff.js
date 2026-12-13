@@ -38,7 +38,7 @@
 
     if (!diffEditor) {
       diffEditor = monaco.editor.createDiffEditor(diffRoot, {
-        theme: "pmdot-vscode-dark",
+        theme: "pmdot-dark",
         automaticLayout: true,
         renderSideBySide: true
       });
