@@ -60,7 +60,7 @@ void EditorAbout::_notification(int p_what) {
 			license_text_label->add_theme_constant_override(SceneStringName(line_separation), 4 * EDSCALE);
 			license_text_label->end_bulk_theme_override();
 
-			_logo->set_texture(get_editor_theme_icon(SNAME("PMDoT")));
+			_logo->set_texture(get_editor_theme_icon(SNAME("PMDoTLogo")));
 
 			for (ItemList *il : name_lists) {
 				for (int i = 0; i < il->get_item_count(); i++) {
@@ -220,9 +220,8 @@ EditorAbout::EditorAbout() {
 	Label *about_text = memnew(Label);
 	about_text->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
 	about_text->set_text(
-			String("PMDoT Engine — Desktop, Pixel Art, C#/.NET & C++\n") +
-			String::utf8("\xc2\xa9 2014-present ") + TTR("Godot Engine contributors") + "." +
-			String::utf8("\n\xc2\xa9 2007-2014 Juan Linietsky, Ariel Manzur.\n"));
+			String("PMDoT Engine — Desktop & Pixel Art Engine by PMDT Studios\n") +
+			String::utf8("© PMDT Studios. Based on Godot Engine (MIT) — © 2007-present Juan Linietsky, Ariel Manzur & contributors.\n"));
 	version_info_vbc->add_child(about_text);
 
 	hbc->add_child(version_info_vbc);
@@ -270,7 +269,7 @@ EditorAbout::EditorAbout() {
 	Label *tpl_label = memnew(Label);
 	tpl_label->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	tpl_label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-	tpl_label->set_text(TTR("Godot Engine relies on a number of third-party free and open source libraries, all compatible with the terms of its MIT license. The following is an exhaustive list of all such third-party components with their respective copyright statements and license terms."));
+	tpl_label->set_text(TTR("PMDoT Engine (by PMDT Studios, based on Godot Engine under the MIT license) relies on a number of third-party free and open source libraries, all compatible with its MIT license. The following is an exhaustive list of all such third-party components with their respective copyright statements and license terms."));
 	tpl_label->set_size(Size2(630, 1) * EDSCALE);
 	license_thirdparty->add_child(tpl_label);
 

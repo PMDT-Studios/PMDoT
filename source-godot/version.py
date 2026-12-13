@@ -1,9 +1,9 @@
 short_name = "pmdot"
-name = "PMDoT"
+name = "PMDoT Engine"
 major = 1
-minor = 0
+minor = 1
 patch = 0
 status = "stable"
 module_config = ""
-website = "https://godotengine.org"
-docs = "1.0"
+website = "https://github.com/PMDT-Studios/PMDoT"
+docs = "1.1"

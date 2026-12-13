@@ -9,10 +9,10 @@
   };
 
   const DOC_LINKS = [
+    { label: "PMDT Studios / PMDoT GitHub", url: "https://github.com/PMDT-Studios/PMDoT" },
     { label: "C# / .NET API Docs", url: "https://learn.microsoft.com/en-us/dotnet/csharp/" },
-    { label: "Godot / PMDoT C# API", url: "https://docs.godotengine.org/en/4.3/tutorials/scripting/c_sharp/index.html" },
-    { label: "C++ Reference (cppreference)", url: "https://en.cppreference.com/w/" },
-    { label: "Java SE Docs", url: "https://docs.oracle.com/en/java/" }
+    { label: "C++20 Reference (cppreference)", url: "https://en.cppreference.com/w/cpp/20" },
+    { label: "Pixel Art & Shader Reference", url: "https://learn.microsoft.com/en-us/dotnet/standard/" }
   ];
 
   function renderRemoteSidebar(container) {
@@ -35,11 +35,11 @@
 
     const queryInput = container.querySelector("#web-search-input");
     container.querySelector("#btn-google").addEventListener("click", () => {
-      const q = encodeURIComponent(queryInput.value.trim() || "Godot 4 C# documentation");
+      const q = encodeURIComponent(queryInput.value.trim() || "PMDoT C# game development");
       IDE.postToGodot("open_url_req", { url: `https://www.google.com/search?q=${q}` });
     });
     container.querySelector("#btn-so").addEventListener("click", () => {
-      const q = encodeURIComponent(queryInput.value.trim() || "godot c#");
+      const q = encodeURIComponent(queryInput.value.trim() || "pmdot c#");
       IDE.postToGodot("open_url_req", { url: `https://stackoverflow.com/search?q=${q}` });
     });
     container.querySelector("#btn-open-logs").addEventListener("click", () => {

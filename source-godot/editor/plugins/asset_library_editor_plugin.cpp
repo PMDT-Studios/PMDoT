@@ -690,7 +690,6 @@ void EditorAssetLibrary::_notification(int p_what) {
 
 void EditorAssetLibrary::_update_repository_options() {
 	Dictionary default_urls;
-	default_urls["godotengine.org (Official)"] = "https://godotengine.org/asset-library/api";
 	Dictionary available_urls = _EDITOR_DEF("asset_library/available_urls", default_urls, true);
 	repository->clear();
 	Array keys = available_urls.keys();
@@ -760,11 +759,7 @@ const char *EditorAssetLibrary::support_text[SUPPORT_MAX] = {
 };
 
 void EditorAssetLibrary::_select_author(const String &p_author) {
-	if (!host.contains("godotengine.org")) {
-		// Don't open the link for alternative repositories.
-		return;
-	}
-	OS::get_singleton()->shell_open("https://godotengine.org/asset-library/asset?user=" + p_author.uri_encode());
+	(void)p_author;
 }
 
 void EditorAssetLibrary::_select_category(int p_id) {
@@ -1722,7 +1717,7 @@ EditorAssetLibrary::EditorAssetLibrary() {
 ///////
 
 bool AssetLibraryEditorPlugin::is_available() {
-	return StreamPeerTLS::is_available();
+	return false;
 }
 
 void AssetLibraryEditorPlugin::make_visible(bool p_visible) {
