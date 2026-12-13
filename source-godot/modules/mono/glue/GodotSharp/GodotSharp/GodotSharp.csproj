@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <ProjectGuid>{AEBF0036-DA76-4341-B651-A3F2856AB2FA}</ProjectGuid>
     <OutputPath>bin/$(Configuration)</OutputPath>
@@ -35,7 +35,7 @@
     </None>
   </ItemGroup>
   <PropertyGroup>
-    <DefineConstants>$(DefineConstants);GODOT</DefineConstants>
+    <DefineConstants>$(DefineConstants);GODOT;PMDOT</DefineConstants>
     <DefineConstants Condition=" '$(GodotFloat64)' == 'true' ">REAL_T_IS_DOUBLE;$(DefineConstants)</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
@@ -134,9 +134,10 @@
     <Compile Include="GlobalUsings.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
-  <!-- Compat Sources -->
+  <!-- Compat & PMDotSharp Sources -->
   <ItemGroup>
     <Compile Include="Compat.cs" />
+    <Compile Include="PMDotSharp.cs" />
   </ItemGroup>
   <!--
   We import a props file with auto-generated includes. This works well with Rider.
