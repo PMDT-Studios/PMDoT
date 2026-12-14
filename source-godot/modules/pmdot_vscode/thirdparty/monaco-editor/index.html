@@ -587,7 +587,17 @@
     <input id="quick-open-input" type="text" placeholder="Type file name or '>' for commands..." />
     <div id="quick-open-list"></div>
   </div>
-
+  <script>
+      if (!(window.chrome && window.chrome.webview)) {
+        const target = new EventTarget();
+        window.chrome = window.chrome || {};
+        window.chrome.webview = {
+        addEventListener: (type, fn) => target.addEventListener(type, fn),
+        postMessage: (msg) => console.log("__PMDOT__" + msg),
+        dispatch: (data) => target.dispatchEvent(new MessageEvent("message", { data }))
+      };
+    }
+  </script>
   <script src="vs/loader.js"></script>
   <script src="icons.js"></script>
   <script src="bridge.js"></script>
