@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-class PMDOTCefClient : public CefDisplayHandler, public CefLoadHandler public CefClient, public CefRenderHandler, public CefLifeSpanHandler{
+class PMDOTCefClient : public CefDisplayHandler, public CefLoadHandler, public CefClient, public CefRenderHandler, public CefLifeSpanHandler{
 private:
     CefRefPtr<CefBrowser> browser;
     CefRect view_rect = CefRect(0, 0, 1, 1);
@@ -41,8 +41,8 @@ public:
 
 	CefRefPtr<CefRenderHandler> GetRenderHandler() override { return this; }
     CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
-    CefRefPtr<CefDisplayHandler> GetCefDisplayHandler() override { return this; }
-    CefRefPtr<CefLoadHandler> GetCefLoadHandler() override { return this; }
+    CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
+    CefRefPtr<CefLoadHandler> GetLoadHandler() override { return this; }
 
 	virtual void GetViewRect(CefRefPtr<CefBrowser> browser, CefRect &rect) override;
 	void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
