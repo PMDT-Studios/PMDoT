@@ -2,6 +2,7 @@
 #include <unistd.h>
 #include "include/cef_browser.h"
 
+
 bool PMDOTCefClient::initialize_cef(int argc, char **argv) {
 	if (cef_initialized) {
 		return true;
@@ -98,6 +99,7 @@ bool PMDOTCefClient::create_browser(int width, int height, const char *url) {
 
 void PMDOTCefClient::load_url(const char *p_url) {
 	if (!browser) return;
+	page_loaded = false;
 	browser->GetMainFrame()->LoadURL(CefString(p_url));
 }
 
@@ -174,8 +176,35 @@ void PMDOTCefClient::send_key(int type, int key_code, int native_key_code, unsig
 	browser->GetHost()->SendKeyEvent(e);
 }
 
-void PMDOTCefClient::execute_script(const char *js){
-	//See how to do this.
+void PMDOTCefClient::execute_script(const char *js) {
+	if (!browser || !page_loaded) {
+		queued_scripts.push_back(js);
+		return;
+	}
+	CefRefPtr<CefFrame> f = browser->GetMainFrame();
+	f->ExecuteJavaScript(js, f->GetURL(), 0);
+}
+
+void PMDOTCefClient::OnLoadStart(CefRefPtr<CefBrowser> p_browser, CefRefPtr<CefFrame> p_frame, TransitionType p_type) {
+	if (p_frame->IsMain()) page_loaded = false;
+}
+
+void PMDOTCefClient::OnLoadEnd(CefRefPtr<CefBrowser> p_browser, CefRefPtr<CefFrame> p_frame, int p_status) {
+	if (!p_frame->IsMain()) return;
+	page_loaded = true;
+	for (const std::string &js : queued_scripts) {
+		p_frame->ExecuteJavaScript(js, p_frame->GetURL(), 0);
+	}
+	queued_scripts.clear();
+}
+
+bool PMDOTCefClient::OnConsoleMessage(CefRefPtr<CefBrowser> p_browser, cef_log_severity_t level,
+		const CefString &message, const CefString &source, int line) {
+	const std::string text = message.ToString();
+	const std::string prefix = "__PMDOT__";
+	if (text.rfind(prefix, 0) != 0) return false;
+	if (on_message) on_message(text.substr(prefix.size()));
+	return true;
 }
 
 void PMDOTCefClient::resize_browser(int width, int height){

@@ -4,9 +4,13 @@
 #include "include/cef_app.h"
 #include "include/cef_client.h"
 #include "include/cef_render_handler.h"
+#include "include/cef_display_handler.h"
+#include "include/cef_load_handler.h"
+#include <functional>
+#include <string>
 #include <vector>
 
-class PMDOTCefClient : public CefClient, public CefRenderHandler, public CefLifeSpanHandler{
+class PMDOTCefClient : public CefDisplayHandler, public CefLoadHandler public CefClient, public CefRenderHandler, public CefLifeSpanHandler{
 private:
     CefRefPtr<CefBrowser> browser;
     CefRect view_rect = CefRect(0, 0, 1, 1);
@@ -15,6 +19,9 @@ private:
     int frame_w = 0;
     int frame_h = 0;
     bool new_frame = false;
+
+    bool page_loaded = false;
+    std::vector<std::string> queued_scripts;
 
     //We need browser count to count how many browser we have when close godot
     //In CEF doc in life cicle we have to run CefRunMessageloop
@@ -34,6 +41,8 @@ public:
 
 	CefRefPtr<CefRenderHandler> GetRenderHandler() override { return this; }
     CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
+    CefRefPtr<CefDisplayHandler> GetCefDisplayHandler() override { return this; }
+    CefRefPtr<CefLoadHandler> GetCefLoadHandler() override { return this; }
 
 	virtual void GetViewRect(CefRefPtr<CefBrowser> browser, CefRect &rect) override;
 	void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
@@ -46,7 +55,11 @@ public:
 			int width,
 			int height)
         override;
-
+    bool OnConsoleMessage(CefRefPtr<CefBrowser> p_browser, cef_log_severity_t level,
+    						const CefString &message, const CefString &source, int line) override;
+    void OnLoadStart(CefRefPtr<CefBrowser> p_browser, CefRefPtr<CefFrame> p_frame, TransitionType p_type) override;
+    void OnLoadEnd(CefRefPtr<CefBrowser> p_browser, CefRefPtr<CefFrame> p_frame, int p_status) override;
+    std::function<void(const std::string &)> on_message;
 
 	void set_view_rect(int w, int h);
 	bool is_browser_saved() const { return browser != nullptr; }

@@ -4,7 +4,7 @@
 #include "core/input/input_event.h"
 #include "core/io/dir_access.h"
 #include "core/os/os.h"
-
+#include "core/io/json.h"
 #include <cstring>
 #include <vector>
 
@@ -63,7 +63,11 @@ int pmdot_cef_run_subprocess() {
 WebViewLinux::WebViewLinux() {
 	client = new PMDOTCefClient(); 
 	client->AddRef();
-	
+
+	client->on_message = [this](const std::string &msg) {
+		if (message_callback) message_callback(String::utf8(msg.c_str()));
+	};
+
 	webview_node = memnew(WebViewNode);
     webview_node->set_backend(this);
 }
@@ -72,6 +76,7 @@ WebViewLinux::~WebViewLinux() {
 	shutdown();
 	if (!client) return;
 	client->Release();
+	client->on_message = nullptr;
 	client = nullptr;
 }
 
@@ -92,8 +97,8 @@ bool WebViewLinux::initialize(int64_t p_native_window_handle, const Rect2i &p_bo
 		return false;
 	}
 
-	//change to monaco
-	return client->create_browser(p_bounds.size.x, p_bounds.size.y, "https://www.google.com");
+	String url = "file://" + _resolve_monaco_directory().path_join("index.html");
+	return client->create_browser(p_bounds.size.x, p_bounds.size.y, url.utf8().get_data());
 }
 
 void WebViewLinux::do_process(){
@@ -146,14 +151,19 @@ void WebViewLinux::set_message_callback(MessageCallback p_callback) {
 	message_callback = p_callback;
 }
 
-// TODO
+
 void WebViewLinux::execute_script(const String &p_js) {
-	return;
+	if (!client) return;
+	client->execute_script(p_js.utf8().get_data());
 }
 
 void WebViewLinux::post_message(const String &p_json) {
-	return;
+	Ref<JSON> json;
+	json.instantiate();
+	ERR_FAIL_COND_MSG(json->parse(p_json) != OK, "post_message: JSON invalido.");
+	execute_script("window.chrome.webview.dispatch(" + p_json + ");");
 }
+
 // ----------------------
 
 void WebViewLinux::shutdown() {
