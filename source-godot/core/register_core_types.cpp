@@ -154,65 +154,65 @@ void register_core_types() {
 	resource_format_image.instantiate();
 	ResourceLoader::add_resource_format_loader(resource_format_image);
 
-	GDREGISTER_CLASS(Object);
+	PMREGISTER_CLASS(Object);
 
-	GDREGISTER_ABSTRACT_CLASS(Script);
-	GDREGISTER_ABSTRACT_CLASS(ScriptLanguage);
+	PMREGISTER_ABSTRACT_CLASS(Script);
+	PMREGISTER_ABSTRACT_CLASS(ScriptLanguage);
 
-	GDREGISTER_VIRTUAL_CLASS(ScriptExtension);
-	GDREGISTER_VIRTUAL_CLASS(ScriptLanguageExtension);
+	PMREGISTER_VIRTUAL_CLASS(ScriptExtension);
+	PMREGISTER_VIRTUAL_CLASS(ScriptLanguageExtension);
 
-	GDREGISTER_CLASS(RefCounted);
-	GDREGISTER_CLASS(WeakRef);
-	GDREGISTER_CLASS(Resource);
-	GDREGISTER_VIRTUAL_CLASS(MissingResource);
-	GDREGISTER_CLASS(Image);
+	PMREGISTER_CLASS(RefCounted);
+	PMREGISTER_CLASS(WeakRef);
+	PMREGISTER_CLASS(Resource);
+	PMREGISTER_VIRTUAL_CLASS(MissingResource);
+	PMREGISTER_CLASS(Image);
 
-	GDREGISTER_CLASS(Shortcut);
-	GDREGISTER_ABSTRACT_CLASS(InputEvent);
-	GDREGISTER_ABSTRACT_CLASS(InputEventWithModifiers);
-	GDREGISTER_ABSTRACT_CLASS(InputEventFromWindow);
-	GDREGISTER_CLASS(InputEventKey);
-	GDREGISTER_CLASS(InputEventShortcut);
-	GDREGISTER_ABSTRACT_CLASS(InputEventMouse);
-	GDREGISTER_CLASS(InputEventMouseButton);
-	GDREGISTER_CLASS(InputEventMouseMotion);
-	GDREGISTER_CLASS(InputEventJoypadButton);
-	GDREGISTER_CLASS(InputEventJoypadMotion);
-	GDREGISTER_CLASS(InputEventScreenDrag);
-	GDREGISTER_CLASS(InputEventScreenTouch);
-	GDREGISTER_CLASS(InputEventAction);
-	GDREGISTER_ABSTRACT_CLASS(InputEventGesture);
-	GDREGISTER_CLASS(InputEventMagnifyGesture);
-	GDREGISTER_CLASS(InputEventPanGesture);
-	GDREGISTER_CLASS(InputEventMIDI);
+	PMREGISTER_CLASS(Shortcut);
+	PMREGISTER_ABSTRACT_CLASS(InputEvent);
+	PMREGISTER_ABSTRACT_CLASS(InputEventWithModifiers);
+	PMREGISTER_ABSTRACT_CLASS(InputEventFromWindow);
+	PMREGISTER_CLASS(InputEventKey);
+	PMREGISTER_CLASS(InputEventShortcut);
+	PMREGISTER_ABSTRACT_CLASS(InputEventMouse);
+	PMREGISTER_CLASS(InputEventMouseButton);
+	PMREGISTER_CLASS(InputEventMouseMotion);
+	PMREGISTER_CLASS(InputEventJoypadButton);
+	PMREGISTER_CLASS(InputEventJoypadMotion);
+	PMREGISTER_CLASS(InputEventScreenDrag);
+	PMREGISTER_CLASS(InputEventScreenTouch);
+	PMREGISTER_CLASS(InputEventAction);
+	PMREGISTER_ABSTRACT_CLASS(InputEventGesture);
+	PMREGISTER_CLASS(InputEventMagnifyGesture);
+	PMREGISTER_CLASS(InputEventPanGesture);
+	PMREGISTER_CLASS(InputEventMIDI);
 
 	// Network
-	GDREGISTER_ABSTRACT_CLASS(IP);
+	PMREGISTER_ABSTRACT_CLASS(IP);
 
-	GDREGISTER_ABSTRACT_CLASS(StreamPeer);
-	GDREGISTER_CLASS(StreamPeerExtension);
-	GDREGISTER_CLASS(StreamPeerBuffer);
-	GDREGISTER_CLASS(StreamPeerGZIP);
-	GDREGISTER_CLASS(StreamPeerTCP);
-	GDREGISTER_CLASS(TCPServer);
+	PMREGISTER_ABSTRACT_CLASS(StreamPeer);
+	PMREGISTER_CLASS(StreamPeerExtension);
+	PMREGISTER_CLASS(StreamPeerBuffer);
+	PMREGISTER_CLASS(StreamPeerGZIP);
+	PMREGISTER_CLASS(StreamPeerTCP);
+	PMREGISTER_CLASS(TCPServer);
 
-	GDREGISTER_ABSTRACT_CLASS(PacketPeer);
-	GDREGISTER_CLASS(PacketPeerExtension);
-	GDREGISTER_CLASS(PacketPeerStream);
-	GDREGISTER_CLASS(PacketPeerUDP);
-	GDREGISTER_CLASS(UDPServer);
+	PMREGISTER_ABSTRACT_CLASS(PacketPeer);
+	PMREGISTER_CLASS(PacketPeerExtension);
+	PMREGISTER_CLASS(PacketPeerStream);
+	PMREGISTER_CLASS(PacketPeerUDP);
+	PMREGISTER_CLASS(UDPServer);
 
-	GDREGISTER_ABSTRACT_CLASS(WorkerThreadPool);
+	PMREGISTER_ABSTRACT_CLASS(WorkerThreadPool);
 
 	ClassDB::register_custom_instance_class<HTTPClient>();
 
 	// Crypto
-	GDREGISTER_CLASS(HashingContext);
-	GDREGISTER_CLASS(AESContext);
+	PMREGISTER_CLASS(HashingContext);
+	PMREGISTER_CLASS(AESContext);
 	ClassDB::register_custom_instance_class<X509Certificate>();
 	ClassDB::register_custom_instance_class<CryptoKey>();
-	GDREGISTER_ABSTRACT_CLASS(TLSOptions);
+	PMREGISTER_ABSTRACT_CLASS(TLSOptions);
 	ClassDB::register_custom_instance_class<HMACContext>();
 	ClassDB::register_custom_instance_class<Crypto>();
 	ClassDB::register_custom_instance_class<StreamPeerTLS>();
@@ -230,47 +230,47 @@ void register_core_types() {
 	resource_saver_json.instantiate();
 	ResourceSaver::add_resource_format_saver(resource_saver_json);
 
-	GDREGISTER_CLASS(MainLoop);
-	GDREGISTER_CLASS(Translation);
-	GDREGISTER_CLASS(OptimizedTranslation);
-	GDREGISTER_CLASS(UndoRedo);
-	GDREGISTER_CLASS(TriangleMesh);
+	PMREGISTER_CLASS(MainLoop);
+	PMREGISTER_CLASS(Translation);
+	PMREGISTER_CLASS(OptimizedTranslation);
+	PMREGISTER_CLASS(UndoRedo);
+	PMREGISTER_CLASS(TriangleMesh);
 
-	GDREGISTER_CLASS(ResourceFormatLoader);
-	GDREGISTER_CLASS(ResourceFormatSaver);
+	PMREGISTER_CLASS(ResourceFormatLoader);
+	PMREGISTER_CLASS(ResourceFormatSaver);
 
-	GDREGISTER_ABSTRACT_CLASS(FileAccess);
-	GDREGISTER_ABSTRACT_CLASS(DirAccess);
-	GDREGISTER_CLASS(core_bind::Thread);
-	GDREGISTER_CLASS(core_bind::Mutex);
-	GDREGISTER_CLASS(core_bind::Semaphore);
+	PMREGISTER_ABSTRACT_CLASS(FileAccess);
+	PMREGISTER_ABSTRACT_CLASS(DirAccess);
+	PMREGISTER_CLASS(core_bind::Thread);
+	PMREGISTER_CLASS(core_bind::Mutex);
+	PMREGISTER_CLASS(core_bind::Semaphore);
 
-	GDREGISTER_CLASS(XMLParser);
-	GDREGISTER_CLASS(JSON);
+	PMREGISTER_CLASS(XMLParser);
+	PMREGISTER_CLASS(JSON);
 
-	GDREGISTER_CLASS(ConfigFile);
+	PMREGISTER_CLASS(ConfigFile);
 
-	GDREGISTER_CLASS(PCKPacker);
+	PMREGISTER_CLASS(PCKPacker);
 
-	GDREGISTER_CLASS(PackedDataContainer);
-	GDREGISTER_ABSTRACT_CLASS(PackedDataContainerRef);
-	GDREGISTER_CLASS(AStar3D);
-	GDREGISTER_CLASS(AStar2D);
-	GDREGISTER_CLASS(AStarGrid2D);
-	GDREGISTER_CLASS(EncodedObjectAsID);
-	GDREGISTER_CLASS(RandomNumberGenerator);
+	PMREGISTER_CLASS(PackedDataContainer);
+	PMREGISTER_ABSTRACT_CLASS(PackedDataContainerRef);
+	PMREGISTER_CLASS(AStar3D);
+	PMREGISTER_CLASS(AStar2D);
+	PMREGISTER_CLASS(AStarGrid2D);
+	PMREGISTER_CLASS(EncodedObjectAsID);
+	PMREGISTER_CLASS(RandomNumberGenerator);
 
-	GDREGISTER_ABSTRACT_CLASS(ImageFormatLoader);
-	GDREGISTER_CLASS(ImageFormatLoaderExtension);
-	GDREGISTER_ABSTRACT_CLASS(ResourceImporter);
+	PMREGISTER_ABSTRACT_CLASS(ImageFormatLoader);
+	PMREGISTER_CLASS(ImageFormatLoaderExtension);
+	PMREGISTER_ABSTRACT_CLASS(ResourceImporter);
 
-	GDREGISTER_CLASS(GDExtension);
+	PMREGISTER_CLASS(GDExtension);
 
-	GDREGISTER_ABSTRACT_CLASS(GDExtensionManager);
+	PMREGISTER_ABSTRACT_CLASS(GDExtensionManager);
 
-	GDREGISTER_ABSTRACT_CLASS(ResourceUID);
+	PMREGISTER_ABSTRACT_CLASS(ResourceUID);
 
-	GDREGISTER_CLASS(EngineProfiler);
+	PMREGISTER_CLASS(EngineProfiler);
 
 	resource_uid = memnew(ResourceUID);
 
@@ -292,9 +292,9 @@ void register_core_types() {
 	_marshalls = memnew(core_bind::Marshalls);
 	_engine_debugger = memnew(core_bind::EngineDebugger);
 
-	GDREGISTER_NATIVE_STRUCT(ObjectID, "uint64_t id = 0");
-	GDREGISTER_NATIVE_STRUCT(AudioFrame, "float left;float right");
-	GDREGISTER_NATIVE_STRUCT(ScriptLanguageExtensionProfilingInfo, "StringName signature;uint64_t call_count;uint64_t total_time;uint64_t self_time");
+	PMREGISTER_NATIVE_STRUCT(ObjectID, "uint64_t id = 0");
+	PMREGISTER_NATIVE_STRUCT(AudioFrame, "float left;float right");
+	PMREGISTER_NATIVE_STRUCT(ScriptLanguageExtensionProfilingInfo, "StringName signature;uint64_t call_count;uint64_t total_time;uint64_t self_time");
 
 	worker_thread_pool = memnew(WorkerThreadPool);
 
@@ -314,22 +314,22 @@ void register_core_settings() {
 void register_core_singletons() {
 	OS::get_singleton()->benchmark_begin_measure("Core", "Register Singletons");
 
-	GDREGISTER_CLASS(ProjectSettings);
-	GDREGISTER_ABSTRACT_CLASS(IP);
-	GDREGISTER_CLASS(core_bind::Geometry2D);
-	GDREGISTER_CLASS(core_bind::Geometry3D);
-	GDREGISTER_CLASS(core_bind::ResourceLoader);
-	GDREGISTER_CLASS(core_bind::ResourceSaver);
-	GDREGISTER_CLASS(core_bind::OS);
-	GDREGISTER_CLASS(core_bind::Engine);
-	GDREGISTER_CLASS(core_bind::special::ClassDB);
-	GDREGISTER_CLASS(core_bind::Marshalls);
-	GDREGISTER_CLASS(TranslationServer);
-	GDREGISTER_ABSTRACT_CLASS(Input);
-	GDREGISTER_CLASS(InputMap);
-	GDREGISTER_CLASS(Expression);
-	GDREGISTER_CLASS(core_bind::EngineDebugger);
-	GDREGISTER_CLASS(Time);
+	PMREGISTER_CLASS(ProjectSettings);
+	PMREGISTER_ABSTRACT_CLASS(IP);
+	PMREGISTER_CLASS(core_bind::Geometry2D);
+	PMREGISTER_CLASS(core_bind::Geometry3D);
+	PMREGISTER_CLASS(core_bind::ResourceLoader);
+	PMREGISTER_CLASS(core_bind::ResourceSaver);
+	PMREGISTER_CLASS(core_bind::OS);
+	PMREGISTER_CLASS(core_bind::Engine);
+	PMREGISTER_CLASS(core_bind::special::ClassDB);
+	PMREGISTER_CLASS(core_bind::Marshalls);
+	PMREGISTER_CLASS(TranslationServer);
+	PMREGISTER_ABSTRACT_CLASS(Input);
+	PMREGISTER_CLASS(InputMap);
+	PMREGISTER_CLASS(Expression);
+	PMREGISTER_CLASS(core_bind::EngineDebugger);
+	PMREGISTER_CLASS(Time);
 
 	Engine::get_singleton()->add_singleton(Engine::Singleton("ProjectSettings", ProjectSettings::get_singleton()));
 	Engine::get_singleton()->add_singleton(Engine::Singleton("IP", IP::get_singleton(), "IP"));

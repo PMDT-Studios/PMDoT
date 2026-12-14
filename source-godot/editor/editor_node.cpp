@@ -134,7 +134,6 @@
 #include "editor/multi_node_edit.h"
 #include "editor/node_dock.h"
 #include "editor/plugins/animation_player_editor_plugin.h"
-#include "editor/plugins/asset_library_editor_plugin.h"
 #include "editor/plugins/canvas_item_editor_plugin.h"
 #include "editor/plugins/debugger_editor_plugin.h"
 #include "editor/plugins/dedicated_server_export_plugin.h"
@@ -160,6 +159,7 @@
 #include "editor/surface_upgrade_tool.h"
 #include "editor/themes/editor_scale.h"
 #include "editor/themes/editor_theme_manager.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "editor/window_wrapper.h"
 
 #include <stdio.h>
@@ -325,8 +325,6 @@ void EditorNode::shortcut_input(const Ref<InputEvent> &p_event) {
 			editor_select(EDITOR_SCRIPT);
 		} else if (ED_IS_SHORTCUT("editor/editor_help", p_event)) {
 			emit_signal(SNAME("request_help_search"), "");
-		} else if (ED_IS_SHORTCUT("editor/editor_assetlib", p_event) && AssetLibraryEditorPlugin::is_available()) {
-			editor_select(EDITOR_ASSETLIB);
 		} else if (ED_IS_SHORTCUT("editor/editor_next", p_event)) {
 			_editor_select_next();
 		} else if (ED_IS_SHORTCUT("editor/editor_prev", p_event)) {
@@ -519,8 +517,10 @@ void EditorNode::_update_theme(bool p_skip_creation) {
 
 		help_menu->set_item_icon(help_menu->get_item_index(HELP_SEARCH), theme->get_icon(SNAME("HelpSearch"), EditorStringName(EditorIcons)));
 		help_menu->set_item_icon(help_menu->get_item_index(HELP_COPY_SYSTEM_INFO), theme->get_icon(SNAME("ActionCopy"), EditorStringName(EditorIcons)));
-		help_menu->set_item_icon(help_menu->get_item_index(HELP_ABOUT), theme->get_icon(SNAME("Godot"), EditorStringName(EditorIcons)));
-		help_menu->set_item_icon(help_menu->get_item_index(HELP_SUPPORT_GODOT_DEVELOPMENT), theme->get_icon(SNAME("Heart"), EditorStringName(EditorIcons)));
+		help_menu->set_item_icon(help_menu->get_item_index(HELP_ABOUT), theme->get_icon(SNAME("PMDoT"), EditorStringName(EditorIcons)));
+		if (command_palette_button) {
+			command_palette_button->set_icon(theme->get_icon(SNAME("Search"), EditorStringName(EditorIcons)));
+		}
 
 		if (EditorDebuggerNode::get_singleton()->is_visible()) {
 			bottom_panel->add_theme_style_override(SceneStringName(panel), theme->get_stylebox(SNAME("BottomPanelDebuggerOverride"), EditorStringName(EditorStyles)));
@@ -761,9 +761,6 @@ void EditorNode::_notification(int p_what) {
 			} else {
 				scan_changes_timer->stop();
 			}
-
-			follow_system_theme = EDITOR_GET("interface/theme/follow_system_theme");
-			use_system_accent_color = EDITOR_GET("interface/theme/use_system_accent_color");
 
 			if (EditorThemeManager::is_generated_theme_outdated()) {
 				_update_theme();
@@ -1476,7 +1473,7 @@ void EditorNode::_dialog_display_load_error(String p_file, Error p_error) {
 				show_accept(vformat(TTR("Missing file '%s' or one of its dependencies."), p_file.get_file()), TTR("OK"));
 			} break;
 			case ERR_FILE_UNRECOGNIZED: {
-				show_accept(vformat(TTR("File '%s' is saved in a format that is newer than the formats supported by this version of Godot, so it can't be opened."), p_file.get_file()), TTR("OK"));
+				show_accept(vformat(TTR("File '%s' is saved in a format that is newer than the formats supported by this version of PMDoT, so it can't be opened."), p_file.get_file()), TTR("OK"));
 			} break;
 			default: {
 				show_accept(vformat(TTR("Error while loading file '%s'."), p_file.get_file()), TTR("OK"));
@@ -3051,33 +3048,12 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
 		case HELP_COMMAND_PALETTE: {
 			command_palette->open_popup();
 		} break;
-		case HELP_DOCS: {
-			OS::get_singleton()->shell_open(VERSION_DOCS_URL "/");
-		} break;
-		case HELP_FORUM: {
-			OS::get_singleton()->shell_open("https://forum.godotengine.org/");
-		} break;
-		case HELP_REPORT_A_BUG: {
-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot/issues");
-		} break;
 		case HELP_COPY_SYSTEM_INFO: {
 			String info = _get_system_info();
 			DisplayServer::get_singleton()->clipboard_set(info);
 		} break;
-		case HELP_SUGGEST_A_FEATURE: {
-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot-proposals#readme");
-		} break;
-		case HELP_SEND_DOCS_FEEDBACK: {
-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot-docs/issues");
-		} break;
-		case HELP_COMMUNITY: {
-			OS::get_singleton()->shell_open("https://godotengine.org/community");
-		} break;
 		case HELP_ABOUT: {
 			about->popup_centered(Size2(780, 500) * EDSCALE);
-		} break;
-		case HELP_SUPPORT_GODOT_DEVELOPMENT: {
-			OS::get_singleton()->shell_open("https://godotengine.org/donate");
 		} break;
 		case SET_RENDERER_NAME_SAVE_AND_RESTART: {
 			ProjectSettings::get_singleton()->set("rendering/renderer/rendering_method", renderer_request);
@@ -3149,35 +3125,6 @@ void EditorNode::_save_screenshot(NodePath p_path) {
 	ERR_FAIL_COND_MSG(img.is_null(), "Cannot get an image from a viewport texture of the editor main screen.");
 	Error error = img->save_png(p_path);
 	ERR_FAIL_COND_MSG(error != OK, "Cannot save screenshot to file '" + p_path + "'.");
-}
-
-void EditorNode::_check_system_theme_changed() {
-	DisplayServer *display_server = DisplayServer::get_singleton();
-
-	bool system_theme_changed = false;
-
-	if (follow_system_theme) {
-		if (display_server->get_base_color() != last_system_base_color) {
-			system_theme_changed = true;
-			last_system_base_color = display_server->get_base_color();
-		}
-
-		if (display_server->is_dark_mode_supported() && display_server->is_dark_mode() != last_dark_mode_state) {
-			system_theme_changed = true;
-			last_dark_mode_state = display_server->is_dark_mode();
-		}
-	}
-
-	if (use_system_accent_color) {
-		if (display_server->get_accent_color() != last_system_accent_color) {
-			system_theme_changed = true;
-			last_system_accent_color = display_server->get_accent_color();
-		}
-	}
-
-	if (system_theme_changed) {
-		_update_theme();
-	}
 }
 
 void EditorNode::_tool_menu_option(int p_idx) {
@@ -4858,7 +4805,7 @@ String EditorNode::_get_system_info() const {
 	}
 	const String distribution_version = OS::get_singleton()->get_version();
 
-	String godot_version = "Godot v" + String(VERSION_FULL_CONFIG);
+	String godot_version = "PMDoT v" + String(VERSION_FULL_CONFIG);
 	if (String(VERSION_BUILD) != "official") {
 		String hash = String(VERSION_HASH);
 		hash = hash.is_empty() ? String("unknown") : vformat("(%s)", hash.left(9));
@@ -6247,7 +6194,7 @@ bool EditorNode::call_build() {
 
 	for (int i = 0; i < build_callback_count && builds_successful; i++) {
 		if (!build_callbacks[i]()) {
-			ERR_PRINT("A Godot Engine build callback failed.");
+			ERR_PRINT("A PMDoT Engine build callback failed.");
 			builds_successful = false;
 		}
 	}
@@ -6378,12 +6325,8 @@ void EditorNode::_feature_profile_changed() {
 
 		main_editor_buttons[EDITOR_3D]->set_visible(!profile->is_feature_disabled(EditorFeatureProfile::FEATURE_3D));
 		main_editor_buttons[EDITOR_SCRIPT]->set_visible(!profile->is_feature_disabled(EditorFeatureProfile::FEATURE_SCRIPT));
-		if (AssetLibraryEditorPlugin::is_available()) {
-			main_editor_buttons[EDITOR_ASSETLIB]->set_visible(!profile->is_feature_disabled(EditorFeatureProfile::FEATURE_ASSET_LIB));
-		}
 		if ((profile->is_feature_disabled(EditorFeatureProfile::FEATURE_3D) && singleton->main_editor_buttons[EDITOR_3D]->is_pressed()) ||
-				(profile->is_feature_disabled(EditorFeatureProfile::FEATURE_SCRIPT) && singleton->main_editor_buttons[EDITOR_SCRIPT]->is_pressed()) ||
-				(AssetLibraryEditorPlugin::is_available() && profile->is_feature_disabled(EditorFeatureProfile::FEATURE_ASSET_LIB) && singleton->main_editor_buttons[EDITOR_ASSETLIB]->is_pressed())) {
+				(profile->is_feature_disabled(EditorFeatureProfile::FEATURE_SCRIPT) && singleton->main_editor_buttons[EDITOR_SCRIPT]->is_pressed())) {
 			editor_select(EDITOR_2D);
 		}
 	} else {
@@ -6393,9 +6336,6 @@ void EditorNode::_feature_profile_changed() {
 		editor_dock_manager->set_dock_enabled(history_dock, true);
 		main_editor_buttons[EDITOR_3D]->set_visible(true);
 		main_editor_buttons[EDITOR_SCRIPT]->set_visible(true);
-		if (AssetLibraryEditorPlugin::is_available()) {
-			main_editor_buttons[EDITOR_ASSETLIB]->set_visible(true);
-		}
 	}
 }
 
@@ -7199,27 +7139,50 @@ EditorNode::EditorNode() {
 	ED_SHORTCUT_OVERRIDE("editor/editor_help", "macos", KeyModifierMask::ALT | Key::SPACE);
 	help_menu->add_icon_shortcut(theme->get_icon(SNAME("HelpSearch"), EditorStringName(EditorIcons)), ED_GET_SHORTCUT("editor/editor_help"), HELP_SEARCH);
 	help_menu->add_separator();
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/online_docs", TTR("Online Documentation")), HELP_DOCS);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/forum", TTR("Forum")), HELP_FORUM);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/community", TTR("Community")), HELP_COMMUNITY);
-	help_menu->add_separator();
 	help_menu->add_icon_shortcut(theme->get_icon(SNAME("ActionCopy"), EditorStringName(EditorIcons)), ED_SHORTCUT_AND_COMMAND("editor/copy_system_info", TTR("Copy System Info")), HELP_COPY_SYSTEM_INFO);
 	help_menu->set_item_tooltip(-1, TTR("Copies the system info as a single-line text into the clipboard."));
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/report_a_bug", TTR("Report a Bug")), HELP_REPORT_A_BUG);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/suggest_a_feature", TTR("Suggest a Feature")), HELP_SUGGEST_A_FEATURE);
-	help_menu->add_shortcut(ED_SHORTCUT_AND_COMMAND("editor/send_docs_feedback", TTR("Send Docs Feedback")), HELP_SEND_DOCS_FEEDBACK);
 	help_menu->add_separator();
 	if (!global_menu || !OS::get_singleton()->has_feature("macos")) {
-		// On macOS  "Quit" and "About" options are in the "app" menu.
+		// On macOS "Quit" and "About" options are in the "app" menu.
 		help_menu->add_icon_shortcut(theme->get_icon(SNAME("PMDoT"), EditorStringName(EditorIcons)), ED_SHORTCUT_AND_COMMAND("editor/about", TTR("About PMDoT...")), HELP_ABOUT);
 	}
-	help_menu->add_icon_shortcut(theme->get_icon(SNAME("Heart"), EditorStringName(EditorIcons)), ED_SHORTCUT_AND_COMMAND("editor/support_development", TTR("Support Godot Development")), HELP_SUPPORT_GODOT_DEVELOPMENT);
 
-	// Spacer to center 2D / 3D / Script buttons.
+	// Spacer to center 2D / 3D / Code / Aseprite tabs.
 	Control *right_spacer = memnew(Control);
 	right_spacer->set_mouse_filter(Control::MOUSE_FILTER_PASS);
 	right_spacer->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	title_bar->add_child(right_spacer);
+
+	// Discoverable Command Palette search pill in the Top Bar (SPEC 3.2).
+	command_palette_button = memnew(Button);
+	command_palette_button->set_text(TTR("Search commands...  [Ctrl+Shift+P]"));
+	command_palette_button->set_icon(theme->get_icon(SNAME("Search"), EditorStringName(EditorIcons)));
+	command_palette_button->set_focus_mode(Control::FOCUS_NONE);
+	command_palette_button->set_tooltip_text(TTR("Open Command Palette (Ctrl+Shift+P)"));
+	command_palette_button->set_custom_minimum_size(Size2(220 * EDSCALE, 26 * EDSCALE));
+	{
+		Ref<StyleBoxFlat> cp_normal;
+		cp_normal.instantiate();
+		cp_normal->set_bg_color(PMDoTThemeTokens::bg_base());
+		cp_normal->set_border_width_all(1);
+		cp_normal->set_border_color(PMDoTThemeTokens::border_hairline());
+		cp_normal->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		cp_normal->set_content_margin_individual(10 * EDSCALE, 3 * EDSCALE, 10 * EDSCALE, 3 * EDSCALE);
+
+		Ref<StyleBoxFlat> cp_hover = cp_normal->duplicate();
+		cp_hover->set_bg_color(PMDoTThemeTokens::bg_hover());
+		cp_hover->set_border_color(PMDoTThemeTokens::primary_purple());
+
+		command_palette_button->add_theme_style_override(CoreStringName(normal), cp_normal);
+		command_palette_button->add_theme_style_override("hover", cp_hover);
+		command_palette_button->add_theme_style_override("pressed", cp_hover);
+		command_palette_button->add_theme_color_override(SceneStringName(font_color), PMDoTThemeTokens::text_secondary());
+		command_palette_button->add_theme_color_override("font_hover_color", PMDoTThemeTokens::text_primary());
+		command_palette_button->add_theme_color_override("icon_normal_color", PMDoTThemeTokens::text_muted());
+		command_palette_button->add_theme_color_override("icon_hover_color", PMDoTThemeTokens::primary_purple_light());
+	}
+	command_palette_button->connect(SceneStringName(pressed), callable_mp(this, &EditorNode::_menu_option).bind(HELP_COMMAND_PALETTE));
+	title_bar->add_child(command_palette_button);
 
 	project_run_bar = memnew(EditorRunBar);
 	title_bar->add_child(project_run_bar);
@@ -7256,16 +7219,20 @@ EditorNode::EditorNode() {
 		// As we are doing string comparisons, keep in standard case to prevent problems with capitals
 		// "vulkan" in particular uses lowercase "v" in the code, and uppercase in the UI.
 		PackedStringArray renderers = ProjectSettings::get_singleton()->get_custom_property_info().get(StringName("rendering/renderer/rendering_method")).hint_string.split(",", false);
+		int added_idx = 0;
 		for (int i = 0; i < renderers.size(); i++) {
 			String rendering_method = renderers[i];
-			_add_renderer_entry(rendering_method, false);
-			renderer->set_item_metadata(i, rendering_method);
-			// Lowercase for standard comparison.
-			rendering_method = rendering_method.to_lower();
-			if (current_renderer_ps == rendering_method) {
-				renderer->select(i);
-				renderer_current = i;
+			// PMDoT targets Desktop only: hide unsupported Mobile renderer.
+			if (rendering_method.to_lower() == "mobile" && current_renderer_ps != "mobile") {
+				continue;
 			}
+			_add_renderer_entry(rendering_method, false);
+			renderer->set_item_metadata(added_idx, rendering_method);
+			if (current_renderer_ps == rendering_method.to_lower()) {
+				renderer->select(added_idx);
+				renderer_current = added_idx;
+			}
+			added_idx++;
 		}
 	} else {
 		// It's an CLI-overridden rendering method.
@@ -7474,12 +7441,6 @@ EditorNode::EditorNode() {
 	ScriptTextEditor::register_editor(); // Register one for text scripts.
 	TextEditor::register_editor();
 
-	if (AssetLibraryEditorPlugin::is_available()) {
-		add_editor_plugin(memnew(AssetLibraryEditorPlugin));
-	} else {
-		print_verbose("Asset Library not available (due to using Web editor, or SSL support disabled).");
-	}
-
 	// More visually meaningful to have this later.
 	bottom_panel->move_item_to_end(AnimationPlayerEditor::get_singleton());
 
@@ -7651,12 +7612,10 @@ EditorNode::EditorNode() {
 	ED_SHORTCUT_AND_COMMAND("editor/editor_2d", TTR("Open 2D Editor"), KeyModifierMask::CTRL | Key::F1);
 	ED_SHORTCUT_AND_COMMAND("editor/editor_3d", TTR("Open 3D Editor"), KeyModifierMask::CTRL | Key::F2);
 	ED_SHORTCUT_AND_COMMAND("editor/editor_script", TTR("Open Script Editor"), KeyModifierMask::CTRL | Key::F3);
-	ED_SHORTCUT_AND_COMMAND("editor/editor_assetlib", TTR("Open Asset Library"), KeyModifierMask::CTRL | Key::F4);
 
 	ED_SHORTCUT_OVERRIDE("editor/editor_2d", "macos", KeyModifierMask::META | KeyModifierMask::CTRL | Key::KEY_1);
 	ED_SHORTCUT_OVERRIDE("editor/editor_3d", "macos", KeyModifierMask::META | KeyModifierMask::CTRL | Key::KEY_2);
 	ED_SHORTCUT_OVERRIDE("editor/editor_script", "macos", KeyModifierMask::META | KeyModifierMask::CTRL | Key::KEY_3);
-	ED_SHORTCUT_OVERRIDE("editor/editor_assetlib", "macos", KeyModifierMask::META | KeyModifierMask::CTRL | Key::KEY_4);
 
 	ED_SHORTCUT_AND_COMMAND("editor/editor_next", TTR("Open the next Editor"));
 	ED_SHORTCUT_AND_COMMAND("editor/editor_prev", TTR("Open the previous Editor"));
@@ -7684,14 +7643,6 @@ EditorNode::EditorNode() {
 	// Save editor executable path for third-party tools.
 	EditorSettings::get_singleton()->set_project_metadata("editor_metadata", "executable_path", exec);
 
-	follow_system_theme = EDITOR_GET("interface/theme/follow_system_theme");
-	use_system_accent_color = EDITOR_GET("interface/theme/use_system_accent_color");
-	system_theme_timer = memnew(Timer);
-	system_theme_timer->set_wait_time(1.0);
-	system_theme_timer->connect("timeout", callable_mp(this, &EditorNode::_check_system_theme_changed));
-	add_child(system_theme_timer);
-	system_theme_timer->set_owner(get_owner());
-	system_theme_timer->set_autostart(true);
 }
 
 EditorNode::~EditorNode() {

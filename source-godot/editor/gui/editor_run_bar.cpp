@@ -38,6 +38,7 @@
 #include "editor/editor_run_native.h"
 #include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "scene/gui/box_container.h"
 #include "scene/gui/button.h"
 #include "scene/gui/panel_container.h"
@@ -54,6 +55,25 @@ void EditorRunBar::_notification(int p_what) {
 			_update_play_buttons();
 			pause_button->set_icon(get_editor_theme_icon(SNAME("Pause")));
 			stop_button->set_icon(get_editor_theme_icon(SNAME("Stop")));
+
+			// Semantic PMDoT Run Bar accents: emerald Play, amber Pause, danger red Stop.
+			play_button->begin_bulk_theme_override();
+			play_button->add_theme_color_override("icon_normal_color", PMDoTThemeTokens::accent_green());
+			play_button->add_theme_color_override("icon_hover_color", PMDoTThemeTokens::accent_green_hover());
+			play_button->add_theme_color_override("icon_pressed_color", PMDoTThemeTokens::accent_green_light());
+			play_button->add_theme_color_override("icon_hover_pressed_color", PMDoTThemeTokens::accent_green_light());
+			play_button->end_bulk_theme_override();
+
+			pause_button->begin_bulk_theme_override();
+			pause_button->add_theme_color_override("icon_hover_color", PMDoTThemeTokens::warning_amber());
+			pause_button->add_theme_color_override("icon_pressed_color", PMDoTThemeTokens::warning_amber());
+			pause_button->end_bulk_theme_override();
+
+			stop_button->begin_bulk_theme_override();
+			stop_button->add_theme_color_override("icon_normal_color", PMDoTThemeTokens::danger_red());
+			stop_button->add_theme_color_override("icon_hover_color", PMDoTThemeTokens::danger_red_hover());
+			stop_button->add_theme_color_override("icon_pressed_color", PMDoTThemeTokens::danger_red_hover());
+			stop_button->end_bulk_theme_override();
 
 			if (is_movie_maker_enabled()) {
 				main_panel->add_theme_style_override(SceneStringName(panel), get_theme_stylebox(SNAME("LaunchPadMovieMode"), EditorStringName(EditorStyles)));

@@ -8,11 +8,13 @@ Status Key: ✅ Active · 🟣 Custom PMDoT · ⛔ Disabled · 🗑️ Purged / 
 
 | Module | Status | Description | Key Files |
 |---|---|---|---|
-| `pmdot_aseprite` | 🟣 ✅ | Embedded native Aseprite workspace in the editor, real-time SIMD pixel conversion pipeline, and Pixel Art presets | `register_types.cpp`, `pmdot_pixel_pipeline.cpp/.h`, `editor/aseprite_workspace.cpp/.h`, `editor/pixel_art_presets.cpp/.h`, `thirdparty/aseprite` |
-| `pmdot_reactui` | 🟣 ⛔ | Embedded native React as a language for UI creation | `register_types.cpp`, `src/js_bindings.cpp/.h`, `src/react_ui.cpp/.h`, `src/js_runtime.cpp/.h` |
-| `pmdot_vscode` | 🟣 ✅ | Embedded Monaco/VS Code IDE with LSP, DAP debugging, Error Lens, Performance CodeLens, and Git Diff | `register_types.cpp`, `editor/vscode_editor_dock.cpp/.h`, `editor/vscode_bridge.cpp/.h`, `thirdparty/monaco-editor` |
+| `pmdot_aseprite` | 🟣 ✅ | Embedded Pixel Art workspace, `[Open PNG...]` & `[HOT-RELOAD]` live-reimport, 128 MiB COW delta undo, frame-coalesced GPU upload, runtime CPUID AVX2/SSE4.1/SSSE3 SIMD pipeline, and Pixel Art presets | `register_types.cpp`, `pmdot_pixel_pipeline.cpp/.h`, `editor/pmdot_pixel_simd.h`, `editor/aseprite_workspace.cpp/.h`, `editor/pixel_art_presets.cpp/.h`, `tests/test_pmdot_simd.h` |
+| `pmdot_reactui` | 🟣 ⛔ | Retained in main repository tree as declarative React/QuickJS UI module architecture (Roadmap) | `register_types.cpp`, `src/js_bindings.cpp/.h`, `src/react_ui.cpp/.h`, `src/js_runtime.cpp/.h` |
+| `pmdot_vscode` | 🟣 ✅ | Embedded Monaco IDE with lazy WebView2 + `TrySuspend`/`Resume`, async `WorkerThreadPool` Git/FS bridge, topological Git Graph, Conventional Commits, LSP/DAP/Error Lens, and 1 Hz CodeLens | `register_types.cpp`, `editor/vscode_editor_dock.cpp/.h`, `editor/vscode_bridge.cpp/.h`, `editor/vscode_async_helper.h`, `editor/platform/webview_windows.cpp`, `thirdparty/monaco-editor` |
+| `pmdot_workbench` | 🟣 ✅ | Workbenches manager (`Cena`, `Code`, `Pixel`, `Game`), adaptive 2D/3D visibility, per-workbench dock layouts, `Live 2D` cross-workbench preview, and `Game` QA/telemetry workbench | `register_types.cpp`, `editor/workbench_manager_plugin.cpp/.h`, `editor/live_scene_preview_dock.cpp/.h`, `editor/game_workbench.cpp/.h`, `tests/test_workbench.h` |
+| `pmdot_devtools` | 🟣 ✅ | Native visual utilities in Bottom Panel: topological `Git Graph` + Conventional Commits composer, `GraphEdit` `Scene Node Graph` (`Nós da Cena`: hierarchy + signals + scripts), and C#/C++ `Code Flowchart` (`Fluxograma`) | `register_types.cpp`, `editor/devtools_plugin.cpp/.h`, `editor/git_graph_panel.cpp/.h`, `editor/scene_node_graph_panel.cpp/.h`, `editor/code_flowchart_panel.cpp/.h`, `devtools_git_lanes.cpp/.h`, `devtools_flowchart_parser.cpp/.h`, `tests/test_devtools.h` |
 
-For in-depth technical details, see `architecture-guidelines/aseprite_architecture_guide.md`.
+For in-depth technical details, see `architecture-guidelines/aseprite_architecture_guide.md` and `architecture-guidelines/vscode_ide_architecture_guide.md`.
 
 ---
 
@@ -73,4 +75,4 @@ Verification Checklist:
 - [ ] `SCsub` appending sources to `env.modules_sources`.
 - [ ] `register_types.cpp/.h` providing `initialize_pmdot_<name>_module` and `uninitialize_pmdot_<name>_module`.
 - [ ] Unit tests in `tests/test_<name>.h` (see `Test guide.md`).
-- [ ] Added to `custom_modules` and `BUILD_SEGMENTS` in `pmdot.py`.
+- [ ] Added to `custom_modules` in `source-godot/custom.py` and `segments` in `tools/pmdot-build/main.go`.

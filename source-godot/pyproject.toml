@@ -45,7 +45,6 @@ skip = """\
 	COPYRIGHT.txt,
 	core/input/gamecontrollerdb.txt,
 	core/string/locales.h,
-	DONORS.md,
 	editor/project_converter_3_to_4.cpp
 """
 ignore-words-list = """\

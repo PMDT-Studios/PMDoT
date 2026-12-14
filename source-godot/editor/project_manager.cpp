@@ -1,7 +1,8 @@
 /**************************************************************************/
 /*  project_manager.cpp                                                   */
 /**************************************************************************/
-/*  PMDoT Engine - Project Manager Coordinator                            */
+/*  PMDoT Engine - Project Manager Coordinator (PMDT Studios)             */
+/*  Based on Godot Engine (MIT) - Copyright (c) 2007-present contributors */
 /**************************************************************************/
 
 #include "project_manager.h"
@@ -122,14 +123,14 @@ Ref<Texture2D> ProjectManager::_file_dialog_get_icon(const String &p_path) {
 		return Ref<Texture2D>();
 	}
 	if (p_path.get_extension().to_lower() == "godot") {
-		return singleton->theme->get_icon(SNAME("GodotMonochrome"), EditorStringName(EditorIcons));
+		return singleton->theme->get_icon(SNAME("PMDoTBrandMark"), EditorStringName(EditorIcons));
 	}
 	return singleton->theme->get_icon(SNAME("Object"), EditorStringName(EditorIcons));
 }
 
 Ref<Texture2D> ProjectManager::_file_dialog_get_thumbnail(const String &p_path) {
 	if (singleton && singleton->theme.is_valid() && p_path.get_extension().to_lower() == "godot") {
-		return singleton->theme->get_icon(SNAME("GodotFile"), EditorStringName(EditorIcons));
+		return singleton->theme->get_icon(SNAME("PMDoTLogo"), EditorStringName(EditorIcons));
 	}
 	return Ref<Texture2D>();
 }
@@ -182,16 +183,16 @@ void ProjectManager::_update_theme() {
 	root_container->add_theme_constant_override("margin_right", Math::round(12 * EDSCALE));
 	main_vbox->add_theme_constant_override("separation", Math::round(10 * EDSCALE));
 
-	title_bar_logo->set_icon(Ref<Texture2D>());
+	title_bar_logo->set_icon(get_editor_theme_icon(SNAME("PMDoTBrandMark")));
 	_set_main_view_icon(MAIN_VIEW_PROJECTS, get_editor_theme_icon(SNAME("ProjectList")));
-	_set_main_view_icon(MAIN_VIEW_TEMPLATES, get_editor_theme_icon(SNAME("AssetLib")));
+	_set_main_view_icon(MAIN_VIEW_TEMPLATES, get_editor_theme_icon(SNAME("PMDoTTemplates")));
 	_set_main_view_icon(MAIN_VIEW_NEW_PROJECT, get_editor_theme_icon(SNAME("Add")));
 	_set_main_view_icon(MAIN_VIEW_GIT_CLONE, get_editor_theme_icon(SNAME("VcsBranches")));
 
 	loading_label->add_theme_font_override(SceneStringName(font), get_theme_font(SNAME("bold"), EditorStringName(EditorFonts)));
 	empty_list_create_project->set_icon(get_editor_theme_icon(SNAME("Add")));
 	empty_list_import_project->set_icon(get_editor_theme_icon(SNAME("Load")));
-	empty_list_open_templates->set_icon(get_editor_theme_icon(SNAME("AssetLib")));
+	empty_list_open_templates->set_icon(get_editor_theme_icon(SNAME("PMDoTTemplates")));
 
 	search_box->set_right_icon(get_editor_theme_icon(SNAME("Search")));
 

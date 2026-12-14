@@ -32,6 +32,7 @@
 
 #include "core/io/file_access.h"
 #include "core/io/resource_loader.h"
+#include "core/io/resource_uid.h"
 #include "core/math/math_funcs.h"
 #include "core/object/script_language.h"
 #include "core/os/os.h"
@@ -216,6 +217,9 @@ Error Resource::copy_from(const Ref<Resource> &p_resource) {
 
 void Resource::reload_from_file() {
 	String path = get_path();
+	if (path.begins_with("uid://")) {
+		path = ResourceUID::get_singleton()->ensure_path(path);
+	}
 	if (!path.is_resource_file()) {
 		return;
 	}

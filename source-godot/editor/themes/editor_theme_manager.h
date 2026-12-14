@@ -41,16 +41,9 @@ class EditorThemeManager {
 
 	static String get_benchmark_key();
 
-	enum ColorMode {
-		AUTO_COLOR,
-		DARK_COLOR,
-		LIGHT_COLOR,
-	};
-
 	struct ThemeConfiguration {
 		// Basic properties.
 
-		String preset;
 		String spacing_preset;
 
 		Color base_color;
@@ -79,7 +72,7 @@ class EditorThemeManager {
 
 		// Generated properties.
 
-		bool dark_theme = false;
+		bool dark_theme = true;
 
 		int base_margin = 4;
 		int increased_margin = 4;
@@ -100,6 +93,11 @@ class EditorThemeManager {
 		Color success_color;
 		Color warning_color;
 		Color error_color;
+		Color info_color;
+		Color card_color;
+		Color border_color;
+		Color hover_color;
+		Color selected_color;
 		Color extra_border_color_1;
 		Color extra_border_color_2;
 

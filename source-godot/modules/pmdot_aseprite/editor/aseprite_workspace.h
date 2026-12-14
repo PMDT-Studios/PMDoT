@@ -1,24 +1,24 @@
 #ifndef ASEPRITE_WORKSPACE_H
 #define ASEPRITE_WORKSPACE_H
 
+#include "core/templates/hash_map.h"
 #include "scene/gui/box_container.h"
-#include "scene/gui/button.h"
-#include "scene/gui/center_container.h"
-#include "scene/gui/color_picker.h"
-#include "scene/gui/file_dialog.h"
-#include "scene/gui/grid_container.h"
-#include "scene/gui/label.h"
-#include "scene/gui/line_edit.h"
-#include "scene/gui/option_button.h"
-#include "scene/gui/panel_container.h"
-#include "scene/gui/scroll_container.h"
-#include "scene/gui/spin_box.h"
-#include "scene/gui/texture_rect.h"
-#include "scene/resources/image_texture.h"
 
-#ifdef TOOLS_ENABLED
-#include "editor/gui/editor_file_dialog.h"
-#endif
+class Button;
+class CenterContainer;
+class ColorPickerButton;
+class EditorFileDialog;
+class GridContainer;
+class Image;
+class ImageTexture;
+class Label;
+class LineEdit;
+class OptionButton;
+class PanelContainer;
+class SpinBox;
+class StyleBoxFlat;
+class Texture2D;
+class TextureRect;
 
 class EditorAsepriteWorkspace : public VBoxContainer {
 	GDCLASS(EditorAsepriteWorkspace, VBoxContainer);
@@ -28,9 +28,10 @@ private:
 	HBoxContainer *pages_bar = nullptr;
 	HBoxContainer *workspace_body = nullptr;
 	VBoxContainer *tools_panel = nullptr;
-	PanelContainer *canvas_container = nullptr;
 	CenterContainer *canvas_center_container = nullptr;
 	PanelContainer *canvas_viewport_box = nullptr;
+	Ref<StyleBoxFlat> style_tool_active;
+	Ref<StyleBoxFlat> style_tool_inactive;
 	TextureRect *canvas_bg_texture_rect = nullptr;
 	TextureRect *canvas_texture_rect = nullptr;
 	VBoxContainer *palette_panel = nullptr;
@@ -39,6 +40,7 @@ private:
 	LineEdit *sprite_name_input = nullptr;
 	LineEdit *export_dir_input = nullptr;
 	Button *btn_browse_dir = nullptr;
+	Button *btn_open = nullptr;
 
 	SpinBox *canvas_w_spin = nullptr;
 	SpinBox *canvas_h_spin = nullptr;
@@ -69,6 +71,7 @@ private:
 
 	bool is_drawing = false;
 	bool is_animation = false;
+	bool canvas_texture_dirty = false;
 	int animation_index = 0;
 	float frame_duration_ms = 0.0;
 	float time_accumulator = 0.0;
@@ -96,6 +99,7 @@ private:
 
 #ifdef TOOLS_ENABLED
 	EditorFileDialog *export_file_dialog = nullptr;
+	EditorFileDialog *open_file_dialog = nullptr;
 #endif
 
 	struct WorkspaceUndoState {
@@ -105,8 +109,13 @@ private:
 		Vector<Ref<Image>> pages_backup;
 	};
 
+	static constexpr int64_t MAX_UNDO_BYTES = 128LL * 1024 * 1024;
+	static constexpr int MAX_UNDO_STEPS = 64;
+	static constexpr int MIN_UNDO_STEPS = 5;
+
 	Vector<WorkspaceUndoState> undo_stack;
 	Vector<WorkspaceUndoState> redo_stack;
+	HashMap<const void *, Ref<Texture2D>> icon_cache;
 
 	enum ToolType {
 		TOOL_PENCIL,
@@ -131,6 +140,8 @@ protected:
 	void _on_export_pressed();
 	void _on_browse_dir_pressed();
 	void _on_export_dir_selected(const String &p_dir);
+	void _on_open_sprite_pressed();
+	void _on_open_sprite_selected(const String &p_path);
 	void _on_clear_pressed();
 	void _on_color_changed(const Color &p_color);
 	void _on_palette_color_clicked(const Color &p_color);
@@ -143,9 +154,12 @@ protected:
 	void _update_canvas_page(int p_index);
 	void _on_play_animation_pressed();
 
-	void _save_undo_state();
+	void _save_undo_state(bool p_all_pages = false);
+	int64_t _compute_undo_bytes() const;
+	void _enforce_undo_budget();
 	void _undo();
 	void _redo();
+	void _update_process_mode();
 
 	void _on_zoom_in();
 	void _on_zoom_out();
@@ -168,6 +182,8 @@ public:
 	~EditorAsepriteWorkspace();
 
 	void initialize_workspace(int p_width = 64, int p_height = 64);
+	bool load_sprite_file(const String &p_res_path);
+	void request_canvas_texture_update();
 	void update_canvas_texture();
 };
 

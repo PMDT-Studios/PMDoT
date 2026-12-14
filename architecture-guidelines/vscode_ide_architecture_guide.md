@@ -10,11 +10,12 @@ Technical reference for the `pmdot_vscode` module in **PMDoT Engine (Godot 4.3-s
 flowchart TD
     Dock["VSCodeEditorDock (Control)"] --> WebView["WebViewBackend (Win32 WebView2 / POSIX)"]
     Dock --> Bridge["VSCodeBridge (JSON IPC)"]
+    Dock --> Async["vscode_async_helper (WorkerThreadPool)"]
     Dock --> LSP["VSCodeLSPManager (C# / C++ / Java)"]
     Dock --> DAP["VSCodeDAPClient (Breakpoints / Stack)"]
     Dock --> Diag["VSCodeDiagnosticHub (Error Lens)"]
     Dock --> Perf["VSCodeCodeLensProfiler (1Hz CPU)"]
-    Dock --> Git["VSCodeGitTracker (Gutter / Diff)"]
+    Dock --> Git["VSCodeGitTracker (Gutter / Diff / Graph)"]
 
     WebView <--> Monaco["thirdparty/monaco-editor (index.html + bridge.js + plugins/)"]
 ```
@@ -23,10 +24,12 @@ flowchart TD
 
 ## 2. Performance Design
 
-1. **Pre-warmed WebView**: `VSCodeEditorDock::prewarm()` initializes the native WebView container on `NOTIFICATION_READY`, ensuring sub-frame (`<16ms`) tab switching.
-2. **Debounced Diagnostics (Error Lens)**: `error_lens.js` debounces updates by `150ms` and uses `editor.deltaDecorations()` to preserve 60+ FPS typing.
-3. **1 Hz Telemetry Polling**: `VSCodeCodeLensProfiler` throttles `Performance::get_singleton()` queries to `1000ms` and pauses when the IDE tab is hidden.
-4. **Zero-Binary Windows Overhead**: `WebViewWindows` dynamically binds `WebView2Loader.dll` and uses `#1e1e1e` native background erase to prevent white flicker.
+1. **Lazy WebView2 Initialization**: `VSCodeEditorDock` defers creating the native WebView backend (`_ensure_backend_initialized()`) until `NOTIFICATION_VISIBILITY_CHANGED` makes the `Code` workbench visible for the first time, keeping editor cold-startup fast when opening directly into 2D/3D scenes.
+2. **Active Memory Suspension (`TrySuspend` / `Resume`)**: On Windows, hiding the IDE (`WebViewWindows::set_visible(false)`) invokes `ICoreWebView2_3::TrySuspend()` to pause WebView2 renderer/script memory and CPU usage; switching back to `Code` calls `Resume()` while preserving open tabs and Monaco state.
+3. **Async `WorkerThreadPool` Bridge (`vscode_async_helper.h`)**: Git status/diff/graph commands and filesystem directory traversals execute asynchronously on Godot's `WorkerThreadPool` and marshal results safely back to the main thread, preventing editor UI stalls.
+4. **Debounced Diagnostics (Error Lens)**: `error_lens.js` debounces updates by `150ms` and uses `editor.deltaDecorations()` to preserve 60+ FPS typing.
+5. **1 Hz Telemetry Polling**: `VSCodeCodeLensProfiler` throttles `Performance::get_singleton()` queries to `1000ms` and pauses when the IDE tab is hidden.
+6. **Zero-Binary Windows Overhead**: `WebViewWindows` dynamically binds `WebView2Loader.dll` and uses `#1e1e1e` native background erase to prevent white flicker.
 
 ---
 

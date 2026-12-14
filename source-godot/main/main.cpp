@@ -47,6 +47,7 @@
 #include "core/io/resource_loader.h"
 #include "core/object/message_queue.h"
 #include "core/os/os.h"
+#include "core/os/pmdot_startup_trace.h"
 #include "core/os/time.h"
 #include "core/register_core_types.h"
 #include "core/string/translation.h"
@@ -857,6 +858,8 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	// Benchmark tracking must be done after `OS::get_singleton()->initialize()` as on some
 	// platforms, it's used to set up the time utilities.
 	OS::get_singleton()->benchmark_begin_measure("Startup", "Main::Setup");
+	PMDoTStartupTrace::init();
+	PMDoTStartupTrace::mark("setup_begin");
 
 	engine = memnew(Engine);
 
@@ -2340,6 +2343,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 #endif
 
 	OS::get_singleton()->benchmark_end_measure("Startup", "Main::Setup");
+	PMDoTStartupTrace::mark("setup_end");
 
 	if (p_second_phase) {
 		return setup2();
@@ -2432,6 +2436,7 @@ Error _parse_resource_dummy(void *p_data, VariantParser::Stream *p_stream, Ref<R
 
 Error Main::setup2(bool p_show_boot_logo) {
 	OS::get_singleton()->benchmark_begin_measure("Startup", "Main::Setup2");
+	PMDoTStartupTrace::mark("setup2_begin");
 
 	Thread::make_main_thread(); // Make whatever thread call this the main thread.
 	set_current_thread_safe_for_nodes(true);
@@ -2765,6 +2770,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif // _3D_DISABLED
 
 	OS::get_singleton()->benchmark_end_measure("Startup", "Servers");
+	PMDoTStartupTrace::mark("servers_initialized");
 
 	// Add a blank line for readability.
 	Engine::get_singleton()->print_header("");
@@ -2990,6 +2996,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 
 	// This loads global classes, so it must happen before custom loaders and savers are registered
 	ScriptServer::init_languages();
+	PMDoTStartupTrace::mark("script_languages_ready");
 
 	theme_db->initialize_theme();
 	audio_server->load_default_bus_layout();
@@ -3028,6 +3035,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	MAIN_PRINT("Main: Done");
 
 	OS::get_singleton()->benchmark_end_measure("Startup", "Main::Setup2");
+	PMDoTStartupTrace::mark("setup2_end");
 
 	return OK;
 }
@@ -3107,6 +3115,7 @@ static MainTimerSync main_timer_sync;
 // an early exit with that error code.
 int Main::start() {
 	OS::get_singleton()->benchmark_begin_measure("Startup", "Main::Start");
+	PMDoTStartupTrace::mark("start_begin");
 
 	ERR_FAIL_COND_V(!_start_success, false);
 
@@ -3487,13 +3496,14 @@ int Main::start() {
 				List<Node *> to_add;
 				for (const KeyValue<StringName, ProjectSettings::AutoloadInfo> &E : autoloads) {
 					const ProjectSettings::AutoloadInfo &info = E.value;
+					String resolved_path = ResourceUID::get_singleton()->ensure_path(info.path);
 
 					Node *n = nullptr;
-					if (ResourceLoader::get_resource_type(info.path) == "PackedScene") {
+					if (ResourceLoader::get_resource_type(resolved_path) == "PackedScene") {
 						// Cache the scene reference before loading it (for cyclic references)
 						Ref<PackedScene> scn;
 						scn.instantiate();
-						scn->set_path(info.path);
+						scn->set_path(resolved_path);
 						scn->reload_from_file();
 						ERR_CONTINUE_MSG(!scn.is_valid(), vformat("Failed to instantiate an autoload, can't load from path: %s.", info.path));
 
@@ -3501,7 +3511,7 @@ int Main::start() {
 							n = scn->instantiate();
 						}
 					} else {
-						Ref<Resource> res = ResourceLoader::load(info.path);
+						Ref<Resource> res = ResourceLoader::load(resolved_path);
 						ERR_CONTINUE_MSG(res.is_null(), vformat("Failed to instantiate an autoload, can't load from path: %s.", info.path));
 
 						Ref<Script> script_res = res;
@@ -3767,6 +3777,7 @@ int Main::start() {
 
 	OS::get_singleton()->benchmark_end_measure("Startup", "Main::Start");
 	OS::get_singleton()->benchmark_dump();
+	PMDoTStartupTrace::mark("start_end");
 
 	return EXIT_SUCCESS;
 }
@@ -3995,6 +4006,13 @@ bool Main::iteration() {
 		exit = false;
 	}
 #endif
+
+	static bool first_frame_traced = false;
+	if (!first_frame_traced) {
+		first_frame_traced = true;
+		PMDoTStartupTrace::mark("first_frame_rendered");
+		PMDoTStartupTrace::flush_to_disk();
+	}
 
 	if (fixed_fps != -1) {
 		return exit;

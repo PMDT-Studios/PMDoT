@@ -83,6 +83,16 @@
     }
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+  state.escapeHtml = escapeHtml;
+
   function renderTabs() {
     const bar = document.getElementById("tab-bar");
     if (!bar) return;
@@ -90,13 +100,14 @@
     state.openTabs.forEach((tab, path) => {
       const el = document.createElement("div");
       el.className = "editor-tab" + (path === state.currentPath ? " active" : "");
-      const fileName = path.split("/").pop();
+      const fileName = escapeHtml(path.split("/").pop());
+      const safePath = escapeHtml(path);
       const icon = state.getFileIcon ? state.getFileIcon(tab.language) : "";
-      el.innerHTML = `${icon}<span>${fileName}${tab.dirty ? " *" : ""}</span><span class="tab-close" data-close="${path}">${ICONS.close || "x"}</span>`;
+      el.innerHTML = `${icon}<span>${fileName}${tab.dirty ? " *" : ""}</span><span class="tab-close" data-close="${safePath}">${ICONS.close || "x"}</span>`;
       el.addEventListener("click", (e) => {
         const closeTarget = e.target.closest("[data-close]");
         if (closeTarget) {
-          closeTab(closeTarget.dataset.close);
+          closeTab(path);
         } else {
           switchTab(path);
         }
@@ -114,7 +125,7 @@
     }
     const parts = state.currentPath.replace("res://", "").split("/").filter(Boolean);
     bc.innerHTML = parts
-      .map((p) => `<span>${p}</span>`)
+      .map((p) => `<span>${escapeHtml(p)}</span>`)
       .join(`<span class="crumb-sep">${ICONS.chevronRight || "/"}</span>`);
   }
 
@@ -155,7 +166,7 @@
       const el = document.createElement("div");
       el.className = "tree-item";
       const icon = sym.kind === "class" ? ICONS.symbolClass : ICONS.symbolMethod;
-      el.innerHTML = `${icon || ""}<span>${sym.name}</span>`;
+      el.innerHTML = `${icon || ""}<span>${escapeHtml(sym.name)}</span>`;
       el.addEventListener("click", () => {
         state.editor.revealLineInCenter(sym.line);
         state.editor.setPosition({ lineNumber: sym.line, column: 1 });
@@ -199,7 +210,10 @@
       if (next) {
         switchTab(next);
       } else if (state.editor) {
-        state.editor.setModel(monaco.editor.createModel("", "plaintext"));
+        if (!state.emptyModel || state.emptyModel.isDisposed()) {
+          state.emptyModel = monaco.editor.createModel("", "plaintext");
+        }
+        state.editor.setModel(state.emptyModel);
         renderBreadcrumbs();
         updateOutline();
       }
@@ -210,30 +224,71 @@
   function renderExplorer(container) {
     if (!container) return;
     container.innerHTML = "";
+    if (!state.files || state.files.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.padding = "12px";
+      empty.style.color = "#858585";
+      empty.innerHTML = `<div>No code files found.</div>`;
+      const btn = document.createElement("button");
+      btn.className = "icon-btn";
+      btn.style.marginTop = "8px";
+      btn.textContent = "Refresh";
+      btn.addEventListener("click", () => postToGodot("request_tree", {}));
+      empty.appendChild(btn);
+      container.appendChild(empty);
+      return;
+    }
+
+    const groups = new Map();
     state.files.forEach((f) => {
-      const item = document.createElement("div");
-      item.className = "tree-item" + (f.path === state.currentPath ? " active" : "");
-      item.title = f.path;
-      const icon = state.getFileIcon ? state.getFileIcon(f.language) : "";
-      item.innerHTML = `${icon}<span>${f.name}</span>`;
-      item.addEventListener("click", () => {
-        if (state.openTabs.has(f.path)) {
-          switchTab(f.path);
-        } else {
-          postToGodot("open_file_req", { path: f.path });
-        }
+      const rel = String(f.path || "").replace(/^res:\/\//, "");
+      const idx = rel.lastIndexOf("/");
+      const folder = idx >= 0 ? rel.slice(0, idx) : "(root)";
+      if (!groups.has(folder)) groups.set(folder, []);
+      groups.get(folder).push(f);
+    });
+
+    groups.forEach((items, folder) => {
+      const header = document.createElement("div");
+      header.style.padding = "6px 10px 2px 10px";
+      header.style.fontSize = "11px";
+      header.style.fontWeight = "600";
+      header.style.color = "#788296";
+      header.style.textTransform = "uppercase";
+      header.style.letterSpacing = "0.4px";
+      header.textContent = folder;
+      container.appendChild(header);
+
+      items.forEach((f) => {
+        const item = document.createElement("div");
+        item.className = "tree-item" + (f.path === state.currentPath ? " active" : "");
+        item.style.paddingLeft = "18px";
+        item.title = f.path;
+        const icon = state.getFileIcon ? state.getFileIcon(f.language) : "";
+        item.innerHTML = `${icon}<span>${escapeHtml(f.name)}</span>`;
+        item.addEventListener("click", () => {
+          if (state.openTabs.has(f.path)) {
+            switchTab(f.path);
+          } else {
+            postToGodot("open_file_req", { path: f.path });
+          }
+        });
+        container.appendChild(item);
       });
-      container.appendChild(item);
     });
   }
 
+  let searchDebounceTimer = null;
   function renderSearchView(container, matches) {
     if (!container) return;
     if (!document.getElementById("search-box")) {
       container.innerHTML = `<input id="search-box" class="sidebar-input" type="text" placeholder="Search in project files..." /><div id="search-results"></div>`;
       const input = document.getElementById("search-box");
       input.addEventListener("input", () => {
-        postToGodot("search_files_req", { query: input.value });
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+          postToGodot("search_files_req", { query: input.value });
+        }, 200);
       });
       input.focus();
     }
@@ -243,7 +298,7 @@
     matches.forEach((m) => {
       const el = document.createElement("div");
       el.className = "tree-item";
-      el.innerHTML = `<span style="color:#4ec9b0;font-weight:700;">L${m.line}</span><span>${m.name}: ${m.preview}</span>`;
+      el.innerHTML = `<span style="color:#4ec9b0;font-weight:700;">L${Number(m.line) || 0}</span><span>${escapeHtml(m.name)}: ${escapeHtml(m.preview)}</span>`;
       el.addEventListener("click", () => postToGodot("open_file_req", { path: m.path }));
       resDiv.appendChild(el);
     });
@@ -355,7 +410,7 @@
             const el = document.createElement("div");
             el.className = "tree-item";
             const icon = state.getFileIcon ? state.getFileIcon(f.language) : "";
-            el.innerHTML = `${icon}<span>${f.path}</span>`;
+            el.innerHTML = `${icon}<span>${escapeHtml(f.path)}</span>`;
             el.addEventListener("click", () => {
               overlay.style.display = "none";
               postToGodot("open_file_req", { path: f.path });
@@ -376,10 +431,44 @@
 
     hydrateSvgIcons();
 
+    monaco.editor.defineTheme("pmdot-dark", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "788296", fontStyle: "italic" },
+        { token: "keyword", foreground: "C4B5FD" },
+        { token: "string", foreground: "F59E0B" },
+        { token: "number", foreground: "34D399" },
+        { token: "type", foreground: "38BDF8" }
+      ],
+      colors: {
+        "editor.background": "#07080B",
+        "editor.foreground": "#F9FAFB",
+        "editor.lineHighlightBackground": "#101218",
+        "editor.selectionBackground": "#8B5CF645",
+        "editor.inactiveSelectionBackground": "#8B5CF628",
+        "editorCursor.foreground": "#8B5CF6",
+        "editorLineNumber.foreground": "#788296",
+        "editorLineNumber.activeForeground": "#F9FAFB",
+        "editorIndentGuide.background1": "#1F2330",
+        "editorIndentGuide.activeBackground1": "#2E3446",
+        "editorWidget.background": "#141720",
+        "editorWidget.border": "#1F2330",
+        "editorSuggestWidget.background": "#141720",
+        "editorSuggestWidget.border": "#1F2330",
+        "editorSuggestWidget.selectedBackground": "#151422",
+        "scrollbarSlider.background": "#2E344666",
+        "scrollbarSlider.hoverBackground": "#8B5CF688"
+      }
+    });
+
     const editor = monaco.editor.create(document.getElementById("monaco-root"), {
       value: "// Select or create a file in the Explorer (Ctrl+P: Quick Open, Ctrl+Shift+P: Commands)\n",
       language: "csharp",
-      theme: "vs-dark",
+      theme: "pmdot-dark",
+      fontFamily: "'JetBrains Mono', Consolas, 'Courier New', monospace",
+      fontSize: 13,
+      lineHeight: 20,
       automaticLayout: true,
       minimap: { enabled: true },
       cursorSmoothCaretAnimation: "on",

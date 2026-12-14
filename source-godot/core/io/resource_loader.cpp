@@ -1000,11 +1000,29 @@ String ResourceLoader::get_resource_script_class(const String &p_path) {
 
 ResourceUID::ID ResourceLoader::get_resource_uid(const String &p_path) {
 	String local_path = _validate_local_path(p_path);
+	if (local_path.is_empty()) {
+		return ResourceUID::INVALID_ID;
+	}
 
 	for (int i = 0; i < loader_count; i++) {
 		ResourceUID::ID id = loader[i]->get_resource_uid(local_path);
 		if (id != ResourceUID::INVALID_ID) {
 			return id;
+		}
+	}
+
+	// Fallback: Godot 4.4+ sidecar .uid file (e.g. Script.cs.uid, Shader.gdshader.uid).
+	if (!local_path.ends_with(".uid")) {
+		String sidecar_path = local_path + ".uid";
+		if (FileAccess::exists(sidecar_path)) {
+			Ref<FileAccess> f = FileAccess::open(sidecar_path, FileAccess::READ);
+			if (f.is_valid()) {
+				String uid_text = f->get_line().strip_edges();
+				ResourceUID::ID sidecar_id = ResourceUID::get_singleton()->text_to_id(uid_text);
+				if (sidecar_id != ResourceUID::INVALID_ID) {
+					return sidecar_id;
+				}
+			}
 		}
 	}
 

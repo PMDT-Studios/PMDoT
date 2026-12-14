@@ -16,7 +16,10 @@
 #include "tests/test_utils.h"
 #ifdef TOOLS_ENABLED
 #include "editor/project_manager/pm_project_presets.h"
+#include "editor/project_manager/theme/pm_theme_tokens.h"
 #include "editor/project_manager/theme/pm_translations.h"
+#include "editor/themes/pmdot_theme_tokens.h"
+#include "modules/pmdot_aseprite/editor/pmdot_pixel_simd.h"
 #endif
 
 namespace TestPMDoTProjectManager {
@@ -149,6 +152,77 @@ TEST_CASE("[PMDoT][ProjectManager] Pixel Art preset px320 configuration & Git HE
 	da->remove(proj_file);
 	da->remove(temp_dir);
 }
+
+#ifdef TOOLS_ENABLED
+static double _wcag_contrast_ratio(const Color &p_fg, const Color &p_bg) {
+	const double l1 = p_fg.srgb_to_linear().get_luminance();
+	const double l2 = p_bg.srgb_to_linear().get_luminance();
+	const double lighter = MAX(l1, l2);
+	const double darker = MIN(l1, l2);
+	return (lighter + 0.05) / (darker + 0.05);
+}
+
+TEST_CASE("[PMDoT][Theme] PMDoTThemeTokens parity with PMThemeTokens and WCAG AA contrast") {
+	// Single source of truth parity.
+	CHECK(PMThemeTokens::bg_base() == PMDoTThemeTokens::bg_base());
+	CHECK(PMThemeTokens::bg_surface() == PMDoTThemeTokens::bg_surface());
+	CHECK(PMThemeTokens::bg_tag() == PMDoTThemeTokens::bg_card());
+	CHECK(PMThemeTokens::bg_hover() == PMDoTThemeTokens::bg_hover());
+	CHECK(PMThemeTokens::bg_selected() == PMDoTThemeTokens::bg_selected());
+	CHECK(PMThemeTokens::border_hairline() == PMDoTThemeTokens::border_hairline());
+	CHECK(PMThemeTokens::primary_purple() == PMDoTThemeTokens::primary_purple());
+	CHECK(PMThemeTokens::accent_green() == PMDoTThemeTokens::accent_green());
+	CHECK(PMThemeTokens::danger_red() == PMDoTThemeTokens::danger_red());
+	CHECK(PMThemeTokens::warning_amber() == PMDoTThemeTokens::warning_amber());
+	CHECK(PMThemeTokens::semantic_info() == PMDoTThemeTokens::semantic_info());
+
+	// Layer depth ordering: bg_base < bg_surface < bg_card < bg_hover.
+	CHECK(PMDoTThemeTokens::bg_base().get_luminance() < PMDoTThemeTokens::bg_surface().get_luminance());
+	CHECK(PMDoTThemeTokens::bg_surface().get_luminance() < PMDoTThemeTokens::bg_card().get_luminance());
+	CHECK(PMDoTThemeTokens::bg_card().get_luminance() < PMDoTThemeTokens::bg_hover().get_luminance());
+
+	// WCAG AA contrast (>= 4.5:1) for primary & secondary text across all dark surfaces.
+	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_primary(), PMDoTThemeTokens::bg_base()) >= 7.0);
+	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_primary(), PMDoTThemeTokens::bg_surface()) >= 7.0);
+	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_primary(), PMDoTThemeTokens::bg_card()) >= 7.0);
+	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_secondary(), PMDoTThemeTokens::bg_base()) >= 4.5);
+	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_secondary(), PMDoTThemeTokens::bg_surface()) >= 4.5);
+	CHECK(_wcag_contrast_ratio(PMDoTThemeTokens::text_secondary(), PMDoTThemeTokens::bg_card()) >= 4.5);
+}
+
+TEST_CASE("[PMDoT][Aseprite] SIMD RGBA8 fill, brush clamping and 512x512 iterative flood-fill") {
+	constexpr int W = 512;
+	constexpr int H = 512;
+	LocalVector<uint32_t> buf;
+	buf.resize(W * H);
+
+	const uint32_t bg = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::bg_base());
+	const uint32_t wall = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::border_hairline());
+	const uint32_t fill = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::primary_purple());
+
+	// 1. SIMD fill entire 512x512 canvas.
+	PMDoTPixelSIMD::fill_rgba8_simd(buf.ptr(), buf.size(), bg);
+	CHECK(buf[0] == bg);
+	CHECK(buf[W * H - 1] == bg);
+
+	// 2. Draw a vertical wall splitting the canvas at x = 256.
+	for (int y = 0; y < H; ++y) {
+		buf[y * W + 256] = wall;
+	}
+
+	// 3. Iterative scanline flood-fill on left half (256 * 512 = 131,072 pixels — would stack-overflow recursively!).
+	const size_t filled = PMDoTPixelSIMD::flood_fill_scanline_rgba8(buf.ptr(), W, H, 10, 10, bg, fill);
+	CHECK(filled == static_cast<size_t>(256 * H));
+	CHECK(buf[0] == fill);
+	CHECK(buf[10 * W + 255] == fill);
+	CHECK(buf[10 * W + 256] == wall);
+	CHECK(buf[10 * W + 257] == bg);
+
+	// 4. Brush clamping at canvas edge must not crash or write out of bounds.
+	PMDoTPixelSIMD::draw_brush_rect_rgba8(buf.ptr(), W, H, W - 1, H - 1, 5, wall);
+	CHECK(buf[(H - 1) * W + (W - 1)] == wall);
+}
+#endif
 
 } // namespace TestPMDoTProjectManager
 

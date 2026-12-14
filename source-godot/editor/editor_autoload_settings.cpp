@@ -32,6 +32,7 @@
 
 #include "core/config/project_settings.h"
 #include "core/core_constants.h"
+#include "core/io/resource_uid.h"
 #include "editor/editor_node.h"
 #include "editor/editor_string_names.h"
 #include "editor/editor_undo_redo_manager.h"
@@ -396,12 +397,13 @@ void EditorAutoloadSettings::_autoload_text_changed(const String &p_name) {
 }
 
 Node *EditorAutoloadSettings::_create_autoload(const String &p_path) {
+	String resolved_path = ResourceUID::get_singleton()->ensure_path(p_path);
 	Node *n = nullptr;
-	if (ResourceLoader::get_resource_type(p_path) == "PackedScene") {
+	if (ResourceLoader::get_resource_type(resolved_path) == "PackedScene") {
 		// Cache the scene reference before loading it (for cyclic references)
 		Ref<PackedScene> scn;
 		scn.instantiate();
-		scn->set_path(p_path);
+		scn->set_path(resolved_path);
 		scn->reload_from_file();
 		ERR_FAIL_COND_V_MSG(!scn.is_valid(), nullptr, vformat("Failed to create an autoload, can't load from path: %s.", p_path));
 
@@ -409,7 +411,7 @@ Node *EditorAutoloadSettings::_create_autoload(const String &p_path) {
 			n = scn->instantiate();
 		}
 	} else {
-		Ref<Resource> res = ResourceLoader::load(p_path);
+		Ref<Resource> res = ResourceLoader::load(resolved_path);
 		ERR_FAIL_COND_V_MSG(res.is_null(), nullptr, vformat("Failed to create an autoload, can't load from path: %s.", p_path));
 
 		Ref<Script> scr = res;

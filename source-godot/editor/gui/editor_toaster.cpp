@@ -33,6 +33,7 @@
 #include "editor/editor_settings.h"
 #include "editor/editor_string_names.h"
 #include "editor/themes/editor_scale.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "scene/gui/button.h"
 #include "scene/gui/label.h"
 #include "scene/gui/panel_container.h"
@@ -118,22 +119,24 @@ void EditorToaster::_notification(int p_what) {
 			disable_notifications_button->set_icon(get_editor_theme_icon(SNAME("NotificationDisabled")));
 
 			// Styleboxes background.
-			info_panel_style_background->set_bg_color(get_theme_color(SNAME("base_color"), EditorStringName(Editor)));
+			info_panel_style_background->set_bg_color(PMDoTThemeTokens::bg_card());
+			info_panel_style_background->set_border_color(PMDoTThemeTokens::semantic_info());
 
-			warning_panel_style_background->set_bg_color(get_theme_color(SNAME("base_color"), EditorStringName(Editor)));
-			warning_panel_style_background->set_border_color(get_theme_color(SNAME("warning_color"), EditorStringName(Editor)));
+			warning_panel_style_background->set_bg_color(PMDoTThemeTokens::bg_card());
+			warning_panel_style_background->set_border_color(PMDoTThemeTokens::warning_amber());
 
-			error_panel_style_background->set_bg_color(get_theme_color(SNAME("base_color"), EditorStringName(Editor)));
-			error_panel_style_background->set_border_color(get_theme_color(SNAME("error_color"), EditorStringName(Editor)));
+			error_panel_style_background->set_bg_color(PMDoTThemeTokens::bg_card());
+			error_panel_style_background->set_border_color(PMDoTThemeTokens::danger_red());
 
 			// Styleboxes progress.
-			info_panel_style_progress->set_bg_color(get_theme_color(SNAME("base_color"), EditorStringName(Editor)).lightened(0.03));
+			info_panel_style_progress->set_bg_color(PMDoTThemeTokens::bg_hover());
+			info_panel_style_progress->set_border_color(PMDoTThemeTokens::semantic_info());
 
-			warning_panel_style_progress->set_bg_color(get_theme_color(SNAME("base_color"), EditorStringName(Editor)).lightened(0.03));
-			warning_panel_style_progress->set_border_color(get_theme_color(SNAME("warning_color"), EditorStringName(Editor)));
+			warning_panel_style_progress->set_bg_color(PMDoTThemeTokens::bg_hover());
+			warning_panel_style_progress->set_border_color(PMDoTThemeTokens::warning_amber());
 
-			error_panel_style_progress->set_bg_color(get_theme_color(SNAME("base_color"), EditorStringName(Editor)).lightened(0.03));
-			error_panel_style_progress->set_border_color(get_theme_color(SNAME("error_color"), EditorStringName(Editor)));
+			error_panel_style_progress->set_bg_color(PMDoTThemeTokens::bg_hover());
+			error_panel_style_progress->set_border_color(PMDoTThemeTokens::danger_red());
 
 			main_button->queue_redraw();
 			disable_notifications_button->queue_redraw();
@@ -511,6 +514,7 @@ EditorToaster::EditorToaster() {
 
 	// Theming (background).
 	info_panel_style_background.instantiate();
+	info_panel_style_background->set_border_width(SIDE_LEFT, Math::round(3 * EDSCALE));
 	info_panel_style_background->set_corner_radius_all(stylebox_radius * EDSCALE);
 
 	warning_panel_style_background.instantiate();
@@ -528,6 +532,7 @@ EditorToaster::EditorToaster() {
 
 	// Theming (progress).
 	info_panel_style_progress.instantiate();
+	info_panel_style_progress->set_border_width(SIDE_LEFT, Math::round(3 * EDSCALE));
 	info_panel_style_progress->set_corner_radius_all(stylebox_radius * EDSCALE);
 
 	warning_panel_style_progress.instantiate();

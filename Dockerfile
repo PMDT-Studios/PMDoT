@@ -6,6 +6,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Install dependencies for Godot Engine & Aseprite compilation
 RUN apt-get update && apt-get install -y \
     build-essential \
+    golang-go \
+    cargo \
+    rustc \
     pkg-config \
     git \
     python3 \

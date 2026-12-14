@@ -9,10 +9,10 @@
   };
 
   const DOC_LINKS = [
+    { label: "PMDT Studios / PMDoT GitHub", url: "https://github.com/PMDT-Studios/PMDoT" },
     { label: "C# / .NET API Docs", url: "https://learn.microsoft.com/en-us/dotnet/csharp/" },
-    { label: "Godot / PMDoT C# API", url: "https://docs.godotengine.org/en/4.3/tutorials/scripting/c_sharp/index.html" },
-    { label: "C++ Reference (cppreference)", url: "https://en.cppreference.com/w/" },
-    { label: "Java SE Docs", url: "https://docs.oracle.com/en/java/" }
+    { label: "C++20 Reference (cppreference)", url: "https://en.cppreference.com/w/cpp/20" },
+    { label: "Pixel Art & Shader Reference", url: "https://learn.microsoft.com/en-us/dotnet/standard/" }
   ];
 
   function renderRemoteSidebar(container) {
@@ -35,11 +35,11 @@
 
     const queryInput = container.querySelector("#web-search-input");
     container.querySelector("#btn-google").addEventListener("click", () => {
-      const q = encodeURIComponent(queryInput.value.trim() || "Godot 4 C# documentation");
+      const q = encodeURIComponent(queryInput.value.trim() || "PMDoT C# game development");
       IDE.postToGodot("open_url_req", { url: `https://www.google.com/search?q=${q}` });
     });
     container.querySelector("#btn-so").addEventListener("click", () => {
-      const q = encodeURIComponent(queryInput.value.trim() || "godot c#");
+      const q = encodeURIComponent(queryInput.value.trim() || "pmdot c#");
       IDE.postToGodot("open_url_req", { url: `https://stackoverflow.com/search?q=${q}` });
     });
     container.querySelector("#btn-open-logs").addEventListener("click", () => {
@@ -60,7 +60,8 @@
       const el = document.createElement("div");
       el.className = "tree-item";
       const color = l.level === "error" ? "#f48771" : l.level === "warn" ? "#cca700" : "#cccccc";
-      el.innerHTML = `<span style="color:${color};">[${l.level}]</span><span>${l.text}</span>`;
+      const esc = IDE.escapeHtml || ((s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])));
+      el.innerHTML = `<span style="color:${color};">[${esc(l.level)}]</span><span>${esc(l.text)}</span>`;
       miniLogs.appendChild(el);
     });
   }
@@ -102,7 +103,8 @@
           const item = document.createElement("div");
           item.className = "tree-item";
           item.style.paddingLeft = n.parent === "root" ? "14px" : "24px";
-          item.innerHTML = `<span style="color:#569cd6;">◇</span><span>${n.name}</span>`;
+          const esc = IDE.escapeHtml || ((s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])));
+          item.innerHTML = `<span style="color:#569cd6;">◇</span><span>${esc(n.name)}</span>`;
           sceneList.appendChild(item);
         });
       });
@@ -118,7 +120,8 @@
       devexState.todos.forEach((t) => {
         const row = document.createElement("div");
         row.className = "tree-item";
-        row.innerHTML = `<span style="color:#dcdcaa;">L${t.line}</span><span>${t.name}: ${t.text}</span>`;
+        const esc = IDE.escapeHtml || ((s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])));
+        row.innerHTML = `<span style="color:#dcdcaa;">L${Number(t.line) || 0}</span><span>${esc(t.name)}: ${esc(t.text)}</span>`;
         row.addEventListener("click", () => IDE.postToGodot("open_file_req", { path: t.path }));
         todoList.appendChild(row);
       });

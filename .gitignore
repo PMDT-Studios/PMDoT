@@ -3,7 +3,24 @@ __pycache__/
 *.pyc
 *.log
 
-# Godot & C++ build artifacts and binaries
+# SCons & Visual Studio generated files
+.sconsign*
+.scons_*
+.sconf_temp/
+source-godot/.sconsign*
+source-godot/.scons_*
+source-godot/.sconf_temp/
+source-godot/config.log
+source-godot/*.sln
+source-godot/*.vcxproj*
+source-godot/*.generated.props
+source-godot/cpp.hint
+
+# Scratch & temporary files
+scratch*.diff
+tmp_*.log
+
+# Engine & C++ build artifacts and binaries
 *.exe
 *.lib
 *.obj
@@ -20,3 +37,12 @@ __pycache__/
 *.gen.cpp
 bin/
 source-godot/bin/
+
+tools/pmdot-build/pmdot-build
+tools/pmdot-build/pmdot-build.exe
+tools/pmdot-rust-core/target/
+source-godot/modules/pmdot_aseprite/thirdparty/aseprite/
+source-godot/modules/mono/glue/GodotSharp/*/obj/
+source-godot/modules/mono/glue/GodotSharp/*/bin/
+source-godot/modules/mono/editor/Godot.NET.Sdk/*/obj/
+source-godot/modules/mono/editor/Godot.NET.Sdk/*/bin/

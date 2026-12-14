@@ -34,17 +34,18 @@
 #include "core/math/vector2.h"
 #include "core/typedefs.h"
 
-static inline float undenormalize(volatile float f) {
+static inline float undenormalize(float f) {
 	union {
 		uint32_t i;
 		float f;
 	} v;
 
-	v.f = f;
+	volatile float vf = f;
+	v.f = vf;
 
 	// original: return (v.i & 0x7f800000) == 0 ? 0.0f : f;
 	// version from Tim Blechmann:
-	return (v.i & 0x7f800000) < 0x08000000 ? 0.0f : f;
+	return (v.i & 0x7f800000) < 0x08000000 ? 0.0f : vf;
 }
 
 static const float AUDIO_PEAK_OFFSET = 0.0000000001f;

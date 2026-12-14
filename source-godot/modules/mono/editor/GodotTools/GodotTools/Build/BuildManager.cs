@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using Godot;
 using GodotTools.Internals;
 using File = GodotTools.Utils.File;
@@ -97,6 +99,7 @@ namespace GodotTools.Build
 
                 try
                 {
+                    EnsureLocalNuGetSourceRegistered();
                     int exitCode = BuildSystem.Build(buildInfo, StdOutputReceived, StdErrorReceived);
 
                     if (exitCode != 0)
@@ -143,6 +146,7 @@ namespace GodotTools.Build
 
                 try
                 {
+                    EnsureLocalNuGetSourceRegistered();
                     int exitCode = await BuildSystem.BuildAsync(buildInfo, StdOutputReceived, StdErrorReceived);
 
                     if (exitCode != 0)
@@ -192,6 +196,7 @@ namespace GodotTools.Build
 
                 try
                 {
+                    EnsureLocalNuGetSourceRegistered();
                     int exitCode = BuildSystem.Publish(buildInfo, StdOutputReceived, StdErrorReceived);
 
                     if (exitCode != 0)
@@ -388,8 +393,89 @@ namespace GodotTools.Build
             return BuildProjectBlocking("Debug");
         }
 
+        public static void EnsureLocalNuGetSourceRegistered()
+        {
+            try
+            {
+                string nupkgsDir = Path.Combine(GodotSharpDirs.DataEditorToolsDir, "nupkgs");
+                if (!System.IO.Directory.Exists(nupkgsDir))
+                    return;
+
+                string fullNupkgsDir = Path.GetFullPath(nupkgsDir);
+                string nugetConfigPath = OperatingSystem.IsWindows()
+                    ? Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "NuGet", "NuGet.Config")
+                    : Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), ".nuget", "NuGet", "NuGet.Config");
+
+                XDocument doc;
+                bool fileExists = System.IO.File.Exists(nugetConfigPath);
+                if (fileExists)
+                {
+                    doc = XDocument.Load(nugetConfigPath);
+                }
+                else
+                {
+                    doc = new XDocument(
+                        new XDeclaration("1.0", "utf-8", null),
+                        new XElement("configuration",
+                            new XElement("packageSources",
+                                new XElement("add",
+                                    new XAttribute("key", "nuget.org"),
+                                    new XAttribute("value", "https://api.nuget.org/v3/index.json"),
+                                    new XAttribute("protocolVersion", "3")))));
+                }
+
+                XElement? root = doc.Root;
+                if (root == null || !string.Equals(root.Name.LocalName, "configuration", StringComparison.OrdinalIgnoreCase))
+                {
+                    root = new XElement("configuration");
+                    doc = new XDocument(new XDeclaration("1.0", "utf-8", null), root);
+                }
+
+                XElement? packageSources = root.Elements()
+                    .FirstOrDefault(e => string.Equals(e.Name.LocalName, "packageSources", StringComparison.OrdinalIgnoreCase));
+                if (packageSources == null)
+                {
+                    packageSources = new XElement("packageSources");
+                    root.Add(packageSources);
+                }
+
+                const string sourceKey = "PMDoTLocal";
+                XElement? existing = packageSources.Elements()
+                    .FirstOrDefault(e =>
+                        string.Equals(e.Name.LocalName, "add", StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals((string?)e.Attribute("key"), sourceKey, StringComparison.OrdinalIgnoreCase));
+
+                bool dirty = !fileExists;
+                if (existing == null)
+                {
+                    packageSources.AddFirst(new XElement("add",
+                        new XAttribute("key", sourceKey),
+                        new XAttribute("value", fullNupkgsDir)));
+                    dirty = true;
+                }
+                else if (!string.Equals((string?)existing.Attribute("value"), fullNupkgsDir, StringComparison.Ordinal))
+                {
+                    existing.SetAttributeValue("value", fullNupkgsDir);
+                    dirty = true;
+                }
+
+                if (dirty)
+                {
+                    string? parentDir = Path.GetDirectoryName(nugetConfigPath);
+                    if (!string.IsNullOrEmpty(parentDir))
+                        System.IO.Directory.CreateDirectory(parentDir);
+                    doc.Save(nugetConfigPath);
+                }
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine($"[PMDoT] Failed to register local NuGet package source: {e.Message}");
+            }
+        }
+
         public static void Initialize()
         {
+            EnsureLocalNuGetSourceRegistered();
         }
     }
 }

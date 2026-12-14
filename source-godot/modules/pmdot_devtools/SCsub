@@ -1,0 +1,35 @@
+# SCsub for pmdot_devtools module in PMDoT Engine
+
+Import("env")
+
+import os
+
+env_devtools = env.Clone()
+env_devtools.Prepend(CPPPATH=["#modules/pmdot_devtools"])
+
+_rust_inc = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "include"))
+_rust_lib_win = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "pmdot_rust_core.lib"))
+_rust_lib_unix = os.path.abspath(os.path.join(Dir("#").abspath, "..", "tools", "pmdot-rust-core", "target", "release", "libpmdot_rust_core.a"))
+if os.path.isfile(_rust_lib_win) or os.path.isfile(_rust_lib_unix):
+    env_devtools.Prepend(CPPPATH=[_rust_inc])
+    env_devtools.Append(CPPDEFINES=["PMDOT_RUST_CORE_ENABLED"])
+    _rust_lib = _rust_lib_win if os.path.isfile(_rust_lib_win) else _rust_lib_unix
+    env.AppendUnique(LIBS=[File(_rust_lib)])
+    if env["platform"] == "windows":
+        env.AppendUnique(LIBS=["ws2_32", "userenv", "bcrypt", "ntdll", "advapi32"])
+
+sources = [
+    "register_types.cpp",
+    "devtools_git_lanes.cpp",
+    "devtools_flowchart_parser.cpp",
+]
+
+if env.editor_build:
+    sources += [
+        "editor/devtools_plugin.cpp",
+        "editor/git_graph_panel.cpp",
+        "editor/scene_node_graph_panel.cpp",
+        "editor/code_flowchart_panel.cpp",
+    ]
+
+env_devtools.add_source_files(env.modules_sources, sources)

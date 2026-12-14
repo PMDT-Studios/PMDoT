@@ -5,7 +5,7 @@
 
 #include "core/string/ustring.h"
 #include "core/variant/dictionary.h"
-#include "platform/webview_backend.h"
+#include "../platform/webview_backend.h"
 
 class VSCodeLSPManager {
 public:

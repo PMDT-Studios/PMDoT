@@ -1443,9 +1443,11 @@ void ProjectList::_bind_methods() {
 	ADD_SIGNAL(MethodInfo(SIGNAL_PROJECT_ASK_OPEN));
 }
 
-ProjectList::ProjectList() {
-	connect(SceneStringName(gui_input), callable_mp(this, &ProjectList::_on_background_input));
+void ProjectList::gui_input(const Ref<InputEvent> &p_ev) {
+	_on_background_input(p_ev);
+}
 
+ProjectList::ProjectList() {
 	project_list_vbox = memnew(VBoxContainer);
 	project_list_vbox->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	project_list_vbox->set_v_size_flags(Control::SIZE_EXPAND_FILL);

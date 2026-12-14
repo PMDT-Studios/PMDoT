@@ -14,8 +14,9 @@
 #include "vcs/vscode_git_tracker.h"
 #include "vscode_bridge.h"
 #include "scene/gui/box_container.h"
-#include "scene/gui/control.h"
-#include "scene/gui/label.h"
+
+class Control;
+class Label;
 
 class VSCodeEditorDock : public VBoxContainer {
 	GDCLASS(VSCodeEditorDock, VBoxContainer);
@@ -33,9 +34,11 @@ private:
 	VSCodeGitTracker git_tracker;
 	VSCodeDevExHub devex_hub;
 	bool prewarmed = false;
+	bool fs_signal_connected = false;
 
 	void _ensure_backend_initialized();
 	void _sync_bounds();
+	void _on_filesystem_changed();
 
 protected:
 	static void _bind_methods();

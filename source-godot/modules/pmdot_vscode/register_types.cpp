@@ -9,8 +9,8 @@
 void initialize_pmdot_vscode_module(ModuleInitializationLevel p_level) {
 #ifdef TOOLS_ENABLED
 	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
-		GDREGISTER_CLASS(VSCodeEditorDock);
-		GDREGISTER_CLASS(PMDoTVSCodeEditorPlugin);
+		PMREGISTER_INTERNAL_CLASS(VSCodeEditorDock);
+		PMREGISTER_INTERNAL_CLASS(PMDoTVSCodeEditorPlugin);
 		EditorPlugins::add_by_type<PMDoTVSCodeEditorPlugin>();
 	}
 #endif

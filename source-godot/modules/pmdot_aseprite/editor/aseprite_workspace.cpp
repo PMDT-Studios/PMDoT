@@ -1,19 +1,42 @@
 #include "aseprite_workspace.h"
 #include "pixel_art_presets.h"
 #include "modules/pmdot_aseprite/pmdot_pixel_pipeline.h"
-#include "core/object/class_db.h"
-#include "core/io/dir_access.h"
-#include "core/os/keyboard.h"
-#include "scene/gui/scroll_container.h"
-#include "scene/gui/margin_container.h"
-#include "scene/gui/separator.h"
+#include "core/config/project_settings.h"
 #include "core/input/input_event.h"
-#include "aseprite_icons.h"
+#include "core/io/dir_access.h"
+#include "core/io/file_access.h"
+#include "core/io/image.h"
+#include "core/io/resource_loader.h"
+#include "core/object/class_db.h"
+#include "core/os/keyboard.h"
 #include "core/string/print_string.h"
+#include "core/templates/hash_set.h"
+#include "scene/gui/button.h"
+#include "scene/gui/center_container.h"
+#include "scene/gui/color_picker.h"
+#include "scene/gui/grid_container.h"
+#include "scene/gui/label.h"
+#include "scene/gui/line_edit.h"
+#include "scene/gui/margin_container.h"
+#include "scene/gui/option_button.h"
+#include "scene/gui/panel_container.h"
+#include "scene/gui/scroll_container.h"
+#include "scene/gui/separator.h"
+#include "scene/gui/spin_box.h"
+#include "scene/gui/texture_rect.h"
+#include "scene/main/viewport.h"
+#include "scene/resources/image_texture.h"
+#include "scene/resources/style_box_flat.h"
+#include "scene/resources/texture.h"
+#include "aseprite_icons.h"
+#include "pmdot_pixel_simd.h"
 
 #ifdef TOOLS_ENABLED
-#include "editor/editor_node.h"
 #include "editor/editor_file_system.h"
+#include "editor/editor_node.h"
+#include "editor/gui/editor_file_dialog.h"
+#include "editor/themes/editor_scale.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #endif
 
 EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
@@ -50,6 +73,12 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 	btn_browse_dir->set_text(" Browse... ");
 	toolbar->add_child(btn_browse_dir);
 	btn_browse_dir->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_on_browse_dir_pressed));
+
+	btn_open = memnew(Button);
+	btn_open->set_text(" Open PNG... ");
+	btn_open->set_tooltip_text("Open an existing PNG/WebP/BMP sprite from res:// [Ctrl+O]");
+	toolbar->add_child(btn_open);
+	btn_open->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_on_open_sprite_pressed));
 
 	toolbar->add_child(memnew(VSeparator));
 
@@ -115,6 +144,26 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 
 	btn_export = memnew(Button);
 	btn_export->set_text(" Export PNG ");
+	btn_export->set_tooltip_text("Export sprite to target directory [Ctrl+S / Ctrl+E]");
+#ifdef TOOLS_ENABLED
+	{
+		Ref<StyleBoxFlat> exp_normal;
+		exp_normal.instantiate();
+		exp_normal->set_bg_color(PMDoTThemeTokens::accent_green());
+		exp_normal->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		exp_normal->set_content_margin_individual(10, 4, 10, 4);
+		Ref<StyleBoxFlat> exp_hover = exp_normal->duplicate();
+		exp_hover->set_bg_color(PMDoTThemeTokens::accent_green_hover());
+		Ref<StyleBoxFlat> exp_pressed = exp_normal->duplicate();
+		exp_pressed->set_bg_color(PMDoTThemeTokens::accent_green_pressed());
+		btn_export->add_theme_style_override("normal", exp_normal);
+		btn_export->add_theme_style_override("hover", exp_hover);
+		btn_export->add_theme_style_override("pressed", exp_pressed);
+		btn_export->add_theme_color_override("font_color", PMDoTThemeTokens::text_on_accent_hover());
+		btn_export->add_theme_color_override("font_hover_color", PMDoTThemeTokens::text_on_accent_hover());
+		btn_export->add_theme_color_override("font_pressed_color", PMDoTThemeTokens::text_white());
+	}
+#endif
 	toolbar->add_child(btn_export);
 	btn_export->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_on_export_pressed));
 
@@ -268,6 +317,33 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 	scroll->add_child(canvas_center_container);
 
 	canvas_viewport_box = memnew(PanelContainer);
+#ifdef TOOLS_ENABLED
+	{
+		Ref<StyleBoxFlat> vp_style;
+		vp_style.instantiate();
+		vp_style->set_bg_color(PMDoTThemeTokens::bg_base());
+		vp_style->set_border_width_all(1);
+		vp_style->set_border_color(PMDoTThemeTokens::border_hairline());
+		vp_style->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		vp_style->set_content_margin_all(4);
+		canvas_viewport_box->add_theme_style_override("panel", vp_style);
+
+		style_tool_active.instantiate();
+		style_tool_active->set_bg_color(PMDoTThemeTokens::bg_selected());
+		style_tool_active->set_border_width_all(1);
+		style_tool_active->set_border_width(SIDE_LEFT, 3);
+		style_tool_active->set_border_color(PMDoTThemeTokens::primary_purple());
+		style_tool_active->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		style_tool_active->set_content_margin_individual(8, 5, 8, 5);
+
+		style_tool_inactive.instantiate();
+		style_tool_inactive->set_bg_color(PMDoTThemeTokens::bg_card());
+		style_tool_inactive->set_border_width_all(1);
+		style_tool_inactive->set_border_color(PMDoTThemeTokens::border_hairline());
+		style_tool_inactive->set_corner_radius_all(PMDoTThemeTokens::DEFAULT_CORNER_RADIUS);
+		style_tool_inactive->set_content_margin_individual(8, 5, 8, 5);
+	}
+#endif
 	canvas_center_container->add_child(canvas_viewport_box);
 
 	canvas_bg_texture_rect = memnew(TextureRect);
@@ -328,19 +404,26 @@ EditorAsepriteWorkspace::EditorAsepriteWorkspace() {
 
 	initialize_workspace(64, 64);
 	_update_tool_buttons();
-	set_process(true);
+	_update_process_mode();
 }
 
 EditorAsepriteWorkspace::~EditorAsepriteWorkspace() {}
 
 void EditorAsepriteWorkspace::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("initialize_workspace", "width", "height"), &EditorAsepriteWorkspace::initialize_workspace);
+	ClassDB::bind_method(D_METHOD("load_sprite_file", "res_path"), &EditorAsepriteWorkspace::load_sprite_file);
 	ClassDB::bind_method(D_METHOD("update_canvas_texture"), &EditorAsepriteWorkspace::update_canvas_texture);
 }
 
 void EditorAsepriteWorkspace::_notification(int p_what) {
 	switch (p_what) {
+		case NOTIFICATION_VISIBILITY_CHANGED: {
+			_update_process_mode();
+		} break;
 		case NOTIFICATION_PROCESS: {
+			if (canvas_texture_dirty) {
+				update_canvas_texture();
+			}
 			if (!is_animation || pages.size() <= 1 || frame_duration_ms <= 0.0) {
 				return;
 			}
@@ -359,30 +442,56 @@ void EditorAsepriteWorkspace::_notification(int p_what) {
 	}
 }
 
+void EditorAsepriteWorkspace::_update_process_mode() {
+	set_process(is_visible_in_tree() && (is_animation || canvas_texture_dirty));
+}
+
 void EditorAsepriteWorkspace::_create_checkerboard_texture() {
 	Ref<Image> checker_img = Image::create_empty(16, 16, false, Image::FORMAT_RGBA8);
-	Color col_a = Color(0.18f, 0.18f, 0.18f, 1.0f);
-	Color col_b = Color(0.28f, 0.28f, 0.28f, 1.0f);
+#ifdef TOOLS_ENABLED
+	const uint32_t col_a = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::bg_surface());
+	const uint32_t col_b = PMDoTPixelSIMD::pack_rgba8(PMDoTThemeTokens::bg_hover());
+#else
+	const uint32_t col_a = PMDoTPixelSIMD::pack_rgba8(Color::hex(0x101218FF));
+	const uint32_t col_b = PMDoTPixelSIMD::pack_rgba8(Color::hex(0x171A23FF));
+#endif
+	uint32_t *pixels = reinterpret_cast<uint32_t *>(checker_img->ptrw());
 	for (int y = 0; y < 16; ++y) {
 		for (int x = 0; x < 16; ++x) {
-			bool is_a = ((x / 8) + (y / 8)) % 2 == 0;
-			checker_img->set_pixel(x, y, is_a ? col_a : col_b);
+			const bool is_a = ((x / 8) + (y / 8)) % 2 == 0;
+			pixels[y * 16 + x] = is_a ? col_a : col_b;
 		}
 	}
 	checkerboard_texture = ImageTexture::create_from_image(checker_img);
 }
 
 Ref<Texture2D> EditorAsepriteWorkspace::_load_svg_icon(const char *p_svg) {
+	if (!p_svg) {
+		return Ref<Texture2D>();
+	}
+	if (const Ref<Texture2D> *cached = icon_cache.getptr(static_cast<const void *>(p_svg))) {
+		return *cached;
+	}
+
+	float scale = 1.0f;
+#ifdef TOOLS_ENABLED
+	scale = EDSCALE > 0.0f ? EDSCALE : 1.0f;
+#endif
+
 	Ref<Image> image;
 	image.instantiate();
 
-	Error err = image->load_svg_from_string(String::utf8(p_svg));
+	Error err = image->load_svg_from_string(String::utf8(p_svg), scale);
 	if (err != OK) {
 		ERR_PRINT("Failed to parse embedded SVG");
 		return Ref<Texture2D>();
 	}
 
-	return ImageTexture::create_from_image(image);
+	Ref<Texture2D> tex = ImageTexture::create_from_image(image);
+	if (tex.is_valid()) {
+		icon_cache.insert(static_cast<const void *>(p_svg), tex);
+	}
+	return tex;
 }
 
 void EditorAsepriteWorkspace::_update_canvas_rect_size() {
@@ -426,8 +535,16 @@ void EditorAsepriteWorkspace::_setup_palette() {
 }
 
 void EditorAsepriteWorkspace::initialize_workspace(int p_width, int p_height) {
-	canvas_width = p_width;
-	canvas_height = p_height;
+	if (is_animation) {
+		is_animation = false;
+		if (btn_play_animation) {
+			btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::PLAY));
+		}
+		_update_process_mode();
+	}
+
+	canvas_width = CLAMP(p_width, 1, 8192);
+	canvas_height = CLAMP(p_height, 1, 8192);
 
 	pages.clear();
 	Ref<Image> first_page = Image::create_empty(canvas_width, canvas_height, false, Image::FORMAT_RGBA8);
@@ -453,27 +570,199 @@ void EditorAsepriteWorkspace::initialize_workspace(int p_width, int p_height) {
 	}
 }
 
+bool EditorAsepriteWorkspace::load_sprite_file(const String &p_res_path) {
+	if (p_res_path.is_empty()) {
+		return false;
+	}
+
+	Ref<Image> loaded_img;
+	String disk_path = p_res_path;
+	if (ProjectSettings::get_singleton() && p_res_path.begins_with("res://")) {
+		disk_path = ProjectSettings::get_singleton()->globalize_path(p_res_path);
+	}
+	if (FileAccess::exists(disk_path)) {
+		loaded_img = Image::load_from_file(disk_path);
+	}
+	if (loaded_img.is_null() || loaded_img->is_empty()) {
+		Ref<Resource> res = ResourceLoader::load(p_res_path, "Texture2D");
+		Ref<Texture2D> tex = res;
+		if (tex.is_valid()) {
+			Ref<Image> tex_img = tex->get_image();
+			if (tex_img.is_valid()) {
+				loaded_img = tex_img->duplicate();
+			}
+		}
+	}
+
+	if (loaded_img.is_null() || loaded_img->is_empty()) {
+		if (status_label) {
+			status_label->set_text("Failed to load: " + p_res_path);
+		}
+		return false;
+	}
+
+	if (loaded_img->is_compressed()) {
+		loaded_img->decompress();
+	}
+	if (loaded_img->get_format() != Image::FORMAT_RGBA8) {
+		loaded_img->convert(Image::FORMAT_RGBA8);
+	}
+
+	if (is_animation) {
+		is_animation = false;
+		if (btn_play_animation) {
+			btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::PLAY));
+		}
+	}
+
+	if (!pages.is_empty()) {
+		_save_undo_state(true);
+	}
+
+	canvas_width = loaded_img->get_width();
+	canvas_height = loaded_img->get_height();
+
+	pages.clear();
+	pages.push_back(loaded_img);
+	current_page_index = 0;
+	canvas_image = pages[0];
+
+	if (sprite_name_input) {
+		sprite_name_input->set_text(p_res_path.get_file().get_basename());
+	}
+	if (export_dir_input) {
+		String base_dir = p_res_path.get_base_dir();
+		if (!base_dir.ends_with("/")) {
+			base_dir += "/";
+		}
+		export_dir_input->set_text(base_dir);
+	}
+
+	zoom_level = CLAMP(384.0f / MAX(canvas_width, canvas_height), 1.0f, 16.0f);
+	if (zoom_label) {
+		if (Math::is_equal_approx(zoom_level, Math::round(zoom_level))) {
+			zoom_label->set_text(vformat(" %.0fx ", zoom_level));
+		} else {
+			zoom_label->set_text(vformat(" %.1fx ", zoom_level));
+		}
+	}
+
+	if (canvas_w_spin) {
+		canvas_w_spin->set_value(canvas_width);
+	}
+	if (canvas_h_spin) {
+		canvas_h_spin->set_value(canvas_height);
+	}
+	if (canvas_size_label) {
+		canvas_size_label->set_text(vformat("Canvas: %dx%d", canvas_width, canvas_height));
+	}
+
+	if (!canvas_texture.is_valid()) {
+		canvas_texture = ImageTexture::create_from_image(canvas_image);
+	} else {
+		canvas_texture->set_image(canvas_image);
+	}
+	if (canvas_texture_rect) {
+		canvas_texture_rect->set_texture(canvas_texture);
+	}
+	canvas_texture_dirty = false;
+
+	_update_canvas_rect_size();
+	_update_pages_ui();
+	_update_process_mode();
+
+	if (status_label) {
+		status_label->set_text("Loaded: " + p_res_path);
+	}
+	return true;
+}
+
+void EditorAsepriteWorkspace::request_canvas_texture_update() {
+	canvas_texture_dirty = true;
+	_update_process_mode();
+}
+
 void EditorAsepriteWorkspace::update_canvas_texture() {
 	if (canvas_image.is_valid() && canvas_texture.is_valid()) {
-		canvas_texture->update(canvas_image);
+		if (canvas_texture->get_width() != canvas_image->get_width() ||
+				canvas_texture->get_height() != canvas_image->get_height() ||
+				canvas_texture->get_format() != canvas_image->get_format()) {
+			canvas_texture->set_image(canvas_image);
+		} else {
+			canvas_texture->update(canvas_image);
+		}
+	}
+	canvas_texture_dirty = false;
+	_update_process_mode();
+}
+
+int64_t EditorAsepriteWorkspace::_compute_undo_bytes() const {
+	HashSet<const Image *> seen;
+	int64_t total_bytes = 0;
+	auto accumulate_stack = [&seen, &total_bytes](const Vector<WorkspaceUndoState> &p_stack) {
+		for (int s = 0; s < p_stack.size(); ++s) {
+			const Vector<Ref<Image>> &backup = p_stack[s].pages_backup;
+			for (int i = 0; i < backup.size(); ++i) {
+				const Ref<Image> &img = backup[i];
+				if (img.is_valid() && !seen.has(img.ptr())) {
+					seen.insert(img.ptr());
+					total_bytes += (int64_t)img->get_width() * (int64_t)img->get_height() * 4LL;
+				}
+			}
+		}
+	};
+	accumulate_stack(undo_stack);
+	accumulate_stack(redo_stack);
+	return total_bytes;
+}
+
+void EditorAsepriteWorkspace::_enforce_undo_budget() {
+	while (undo_stack.size() > MAX_UNDO_STEPS) {
+		undo_stack.remove_at(0);
+	}
+	while (redo_stack.size() > MAX_UNDO_STEPS) {
+		redo_stack.remove_at(0);
+	}
+	while (_compute_undo_bytes() > MAX_UNDO_BYTES) {
+		if (undo_stack.size() > MIN_UNDO_STEPS) {
+			undo_stack.remove_at(0);
+		} else if (!redo_stack.is_empty()) {
+			redo_stack.remove_at(0);
+		} else {
+			break;
+		}
 	}
 }
 
-void EditorAsepriteWorkspace::_save_undo_state() {
+void EditorAsepriteWorkspace::_save_undo_state(bool p_all_pages) {
 	WorkspaceUndoState state;
 	state.width = canvas_width;
 	state.height = canvas_height;
 	state.page_index = current_page_index;
 	for (int i = 0; i < pages.size(); ++i) {
 		if (pages[i].is_valid()) {
-			state.pages_backup.push_back(pages[i]->duplicate());
+			state.pages_backup.push_back(pages[i]);
 		}
 	}
 	undo_stack.push_back(state);
-	if (undo_stack.size() > 50) {
-		undo_stack.remove_at(0);
-	}
 	redo_stack.clear();
+
+	// Copy-On-Write: detach only the page(s) about to be mutated while snapshots keep original Refs intact.
+	if (p_all_pages) {
+		for (int i = 0; i < pages.size(); ++i) {
+			if (pages[i].is_valid()) {
+				pages.write[i] = pages[i]->duplicate();
+			}
+		}
+	} else if (current_page_index >= 0 && current_page_index < pages.size() && pages[current_page_index].is_valid()) {
+		pages.write[current_page_index] = pages[current_page_index]->duplicate();
+	}
+
+	if (current_page_index >= 0 && current_page_index < pages.size()) {
+		canvas_image = pages[current_page_index];
+	}
+
+	_enforce_undo_budget();
 }
 
 void EditorAsepriteWorkspace::_undo() {
@@ -488,19 +777,22 @@ void EditorAsepriteWorkspace::_undo() {
 	curr.page_index = current_page_index;
 	for (int i = 0; i < pages.size(); ++i) {
 		if (pages[i].is_valid()) {
-			curr.pages_backup.push_back(pages[i]->duplicate());
+			curr.pages_backup.push_back(pages[i]);
 		}
 	}
 	redo_stack.push_back(curr);
 
 	WorkspaceUndoState prev = undo_stack[undo_stack.size() - 1];
 	undo_stack.remove_at(undo_stack.size() - 1);
+	_enforce_undo_budget();
 
 	canvas_width = prev.width;
 	canvas_height = prev.height;
-	pages.clear();
-	for (int i = 0; i < prev.pages_backup.size(); ++i) {
-		pages.push_back(prev.pages_backup[i]->duplicate());
+	pages = prev.pages_backup;
+	if (pages.is_empty()) {
+		Ref<Image> blank = Image::create_empty(canvas_width, canvas_height, false, Image::FORMAT_RGBA8);
+		blank->fill(Color(0, 0, 0, 0));
+		pages.push_back(blank);
 	}
 	current_page_index = CLAMP(prev.page_index, 0, (int)pages.size() - 1);
 	canvas_image = pages[current_page_index];
@@ -527,19 +819,22 @@ void EditorAsepriteWorkspace::_redo() {
 	curr.page_index = current_page_index;
 	for (int i = 0; i < pages.size(); ++i) {
 		if (pages[i].is_valid()) {
-			curr.pages_backup.push_back(pages[i]->duplicate());
+			curr.pages_backup.push_back(pages[i]);
 		}
 	}
 	undo_stack.push_back(curr);
+	_enforce_undo_budget();
 
 	WorkspaceUndoState next = redo_stack[redo_stack.size() - 1];
 	redo_stack.remove_at(redo_stack.size() - 1);
 
 	canvas_width = next.width;
 	canvas_height = next.height;
-	pages.clear();
-	for (int i = 0; i < next.pages_backup.size(); ++i) {
-		pages.push_back(next.pages_backup[i]->duplicate());
+	pages = next.pages_backup;
+	if (pages.is_empty()) {
+		Ref<Image> blank = Image::create_empty(canvas_width, canvas_height, false, Image::FORMAT_RGBA8);
+		blank->fill(Color(0, 0, 0, 0));
+		pages.push_back(blank);
 	}
 	current_page_index = CLAMP(next.page_index, 0, (int)pages.size() - 1);
 	canvas_image = pages[current_page_index];
@@ -555,6 +850,9 @@ void EditorAsepriteWorkspace::_redo() {
 }
 
 void EditorAsepriteWorkspace::unhandled_key_input(const Ref<InputEvent> &p_event) {
+	if (!is_visible_in_tree()) {
+		return;
+	}
 	Ref<InputEventKey> k = p_event;
 	if (k.is_valid() && k->is_pressed() && !k->is_echo()) {
 		if (k->is_command_or_control_pressed()) {
@@ -564,9 +862,27 @@ void EditorAsepriteWorkspace::unhandled_key_input(const Ref<InputEvent> &p_event
 				} else {
 					_undo();
 				}
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
 				return;
 			} else if (k->get_keycode() == Key::Y) {
 				_redo();
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
+				return;
+			} else if (k->get_keycode() == Key::O) {
+				_on_open_sprite_pressed();
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
+				return;
+			} else if (k->get_keycode() == Key::S || k->get_keycode() == Key::E) {
+				_on_export_pressed();
+				if (Viewport *vp = get_viewport()) {
+					vp->set_input_as_handled();
+				}
 				return;
 			}
 		} else if (!k->is_alt_pressed()) {
@@ -583,9 +899,6 @@ void EditorAsepriteWorkspace::unhandled_key_input(const Ref<InputEvent> &p_event
 	}
 }
 
-void _gui_input(const Ref<InputEvent> &p_event){
-
-}
 void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) {
 	Ref<InputEventMouseButton> mb = p_event;
 	Ref<InputEventMouseMotion> mm = p_event;
@@ -594,8 +907,10 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 		if(mb->get_button_index() == MouseButton::LEFT){
 			if(is_animation == true) return;
 			if (mb->is_pressed()) {
-				_save_undo_state();
-				is_drawing = true;
+				if (current_tool != TOOL_PICKER) {
+					_save_undo_state();
+				}
+				is_drawing = (current_tool == TOOL_PENCIL || current_tool == TOOL_ERASER);
 				Vector2 local_pos = canvas_texture_rect->get_local_mouse_position();
 				int px = Math::floor(local_pos.x / zoom_level);
 				int py = Math::floor(local_pos.y / zoom_level);
@@ -604,7 +919,9 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 
 				_apply_tool_at(px, py);
 				last_mouse_px = Vector2i(px, py);
-				update_canvas_texture();
+				if (current_tool != TOOL_PICKER) {
+					request_canvas_texture_update();
+				}
 			} else {
 				is_drawing = false;
 				last_mouse_px = Vector2i(-1, -1);
@@ -614,10 +931,10 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 
 		if(mb->is_pressed()){
 			if (mb->get_button_index() == MouseButton::WHEEL_UP) {
-                _on_zoom_in();
-            } else if (mb->get_button_index() == MouseButton::WHEEL_DOWN) {
-                _on_zoom_out();
-            }
+				_on_zoom_in();
+			} else if (mb->get_button_index() == MouseButton::WHEEL_DOWN) {
+				_on_zoom_out();
+			}
 		}
 
 		return;
@@ -642,7 +959,7 @@ void EditorAsepriteWorkspace::_gui_input_canvas(const Ref<InputEvent> &p_event) 
 				_apply_tool_at(px, py);
 			}
 			last_mouse_px = Vector2i(px, py);
-			update_canvas_texture();
+			request_canvas_texture_update();
 		}
 	}
 }
@@ -689,14 +1006,26 @@ void EditorAsepriteWorkspace::_draw_line_brush(int p_x0, int p_y0, int p_x1, int
 }
 
 void EditorAsepriteWorkspace::_draw_brush_at(int p_x, int p_y, Color p_color) {
-	if (!canvas_image.is_valid()) return;
+	if (!canvas_image.is_valid()) {
+		return;
+	}
 
-	int size = (int)brush_size_spin->get_value();
+	const int img_w = canvas_image->get_width();
+	const int img_h = canvas_image->get_height();
+	const int size = MAX(1, (int)brush_size_spin->get_value());
+	if (canvas_image->get_format() == Image::FORMAT_RGBA8) {
+		uint32_t *pixels = reinterpret_cast<uint32_t *>(canvas_image->ptrw());
+		const uint32_t rgba = PMDoTPixelSIMD::pack_rgba8(p_color);
+		// Preserve top-left anchor behavior for even/odd sizes by centering on p_x + size/2.
+		PMDoTPixelSIMD::draw_brush_rect_rgba8(pixels, img_w, img_h, p_x + size / 2, p_y + size / 2, size, rgba);
+		return;
+	}
+
 	for (int dx = 0; dx < size; ++dx) {
 		for (int dy = 0; dy < size; ++dy) {
-			int target_x = p_x + dx;
-			int target_y = p_y + dy;
-			if (target_x >= 0 && target_x < canvas_width && target_y >= 0 && target_y < canvas_height) {
+			const int target_x = p_x + dx;
+			const int target_y = p_y + dy;
+			if (target_x >= 0 && target_x < img_w && target_y >= 0 && target_y < img_h) {
 				canvas_image->set_pixel(target_x, target_y, p_color);
 			}
 		}
@@ -704,23 +1033,35 @@ void EditorAsepriteWorkspace::_draw_brush_at(int p_x, int p_y, Color p_color) {
 }
 
 void EditorAsepriteWorkspace::_flood_fill(int p_x, int p_y, Color p_target, Color p_replacement) {
-	if (p_target == p_replacement) return;
-	if (p_x < 0 || p_x >= canvas_width || p_y < 0 || p_y >= canvas_height) return;
-	if (canvas_image->get_pixel(p_x, p_y) != p_target) return;
-
-	canvas_image->set_pixel(p_x, p_y, p_replacement);
-
-	_flood_fill(p_x + 1, p_y, p_target, p_replacement);
-	_flood_fill(p_x - 1, p_y, p_target, p_replacement);
-	_flood_fill(p_x, p_y + 1, p_target, p_replacement);
-	_flood_fill(p_x, p_y - 1, p_target, p_replacement);
+	if (!canvas_image.is_valid()) {
+		return;
+	}
+	if (canvas_image->get_format() == Image::FORMAT_RGBA8) {
+		uint32_t *pixels = reinterpret_cast<uint32_t *>(canvas_image->ptrw());
+		const uint32_t target_rgba = PMDoTPixelSIMD::pack_rgba8(p_target);
+		const uint32_t repl_rgba = PMDoTPixelSIMD::pack_rgba8(p_replacement);
+		PMDoTPixelSIMD::flood_fill_scanline_rgba8(pixels, canvas_image->get_width(), canvas_image->get_height(), p_x, p_y, target_rgba, repl_rgba);
+	}
 }
 
 void EditorAsepriteWorkspace::_update_tool_buttons() {
-	btn_pencil->set_flat(current_tool != TOOL_PENCIL);
-	btn_eraser->set_flat(current_tool != TOOL_ERASER);
-	btn_picker->set_flat(current_tool != TOOL_PICKER);
-	btn_fill->set_flat(current_tool != TOOL_FILL);
+	auto apply_tool_style = [this](Button *p_btn, bool p_active) {
+		if (!p_btn) {
+			return;
+		}
+		p_btn->set_flat(false);
+		if (style_tool_active.is_valid() && style_tool_inactive.is_valid()) {
+			p_btn->add_theme_style_override("normal", p_active ? style_tool_active : style_tool_inactive);
+#ifdef TOOLS_ENABLED
+			p_btn->add_theme_color_override("font_color", p_active ? PMDoTThemeTokens::primary_purple_light() : PMDoTThemeTokens::text_secondary());
+#endif
+		}
+	};
+
+	apply_tool_style(btn_pencil, current_tool == TOOL_PENCIL);
+	apply_tool_style(btn_eraser, current_tool == TOOL_ERASER);
+	apply_tool_style(btn_picker, current_tool == TOOL_PICKER);
+	apply_tool_style(btn_fill, current_tool == TOOL_FILL);
 }
 
 void EditorAsepriteWorkspace::_on_tool_selected(int p_tool_id) {
@@ -749,6 +1090,7 @@ void EditorAsepriteWorkspace::_on_play_animation_pressed(){
 	if(is_animation){
 		is_animation = false;
 		btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::PLAY));
+		_update_process_mode();
 		return;
 	}
 
@@ -761,7 +1103,7 @@ void EditorAsepriteWorkspace::_on_play_animation_pressed(){
 
 	if(pages.size() == 1){
 		animation_status_label->set_text("No frames available.");
-        return;
+		return;
 	}
 
 	int fps = fps_text.to_int();
@@ -770,7 +1112,7 @@ void EditorAsepriteWorkspace::_on_play_animation_pressed(){
 	is_drawing = false;
 	animation_status_label->set_text("");
 	btn_play_animation->set_icon(_load_svg_icon(AsepriteIcons::STOP));
-
+	_update_process_mode();
 }
 
 void EditorAsepriteWorkspace::_on_add_page_pressed() {
@@ -833,6 +1175,17 @@ void EditorAsepriteWorkspace::_select_page(int p_index) {
 void EditorAsepriteWorkspace::_update_pages_ui() {
 	if (!page_buttons_hb) return;
 
+	// Fast path: reuse existing page buttons in-place (eliminates 24-60 FPS UI allocation churn during playback).
+	if (page_buttons_hb->get_child_count() == pages.size()) {
+		for (int i = 0; i < pages.size(); ++i) {
+			Button *pb = Object::cast_to<Button>(page_buttons_hb->get_child(i));
+			if (pb) {
+				pb->set_flat(i != current_page_index);
+			}
+		}
+		return;
+	}
+
 	while (page_buttons_hb->get_child_count() > 0) {
 		Node *child = page_buttons_hb->get_child(0);
 		page_buttons_hb->remove_child(child);
@@ -842,11 +1195,7 @@ void EditorAsepriteWorkspace::_update_pages_ui() {
 	for (int i = 0; i < pages.size(); ++i) {
 		Button *pb = memnew(Button);
 		pb->set_text(vformat(" Page %d ", i + 1));
-		if (i == current_page_index) {
-			pb->set_flat(false);
-		} else {
-			pb->set_flat(true);
-		}
+		pb->set_flat(i != current_page_index);
 		page_buttons_hb->add_child(pb);
 		pb->connect("pressed", callable_mp(this, &EditorAsepriteWorkspace::_select_page).bind(i));
 	}
@@ -875,9 +1224,28 @@ void EditorAsepriteWorkspace::_on_export_dir_selected(const String &p_dir) {
 	}
 }
 
+void EditorAsepriteWorkspace::_on_open_sprite_pressed() {
+#ifdef TOOLS_ENABLED
+	if (!open_file_dialog) {
+		open_file_dialog = memnew(EditorFileDialog);
+		open_file_dialog->set_file_mode(EditorFileDialog::FILE_MODE_OPEN_FILE);
+		open_file_dialog->set_access(EditorFileDialog::ACCESS_RESOURCES);
+		open_file_dialog->add_filter("*.png, *.webp, *.bmp", "Sprite Images");
+		open_file_dialog->set_current_dir("res://");
+		open_file_dialog->connect("file_selected", callable_mp(this, &EditorAsepriteWorkspace::_on_open_sprite_selected));
+		add_child(open_file_dialog);
+	}
+	open_file_dialog->popup_file_dialog();
+#endif
+}
+
+void EditorAsepriteWorkspace::_on_open_sprite_selected(const String &p_path) {
+	load_sprite_file(p_path);
+}
+
 void EditorAsepriteWorkspace::_resize_canvas(int p_new_width, int p_new_height, bool p_scale) {
 	if (p_new_width <= 0 || p_new_height <= 0) return;
-	_save_undo_state();
+	_save_undo_state(true);
 
 	canvas_width = p_new_width;
 	canvas_height = p_new_height;
@@ -917,7 +1285,7 @@ void EditorAsepriteWorkspace::_on_resize_pressed() {
 void EditorAsepriteWorkspace::_on_new_canvas_pressed() {
 	int w = (int)canvas_w_spin->get_value();
 	int h = (int)canvas_h_spin->get_value();
-	_save_undo_state();
+	_save_undo_state(true);
 	initialize_workspace(w, h);
 	if (status_label) status_label->set_text(vformat(" New Canvas Created (%dx%d) ", w, h));
 }
@@ -941,11 +1309,14 @@ void EditorAsepriteWorkspace::_on_export_pressed() {
 	String main_export_path = dir_path + sname + ".png";
 	Error err = canvas_image->save_png(main_export_path);
 
-	if (pages.size() > 1) {
+	if (err == OK && pages.size() > 1) {
 		for (int i = 0; i < pages.size(); ++i) {
 			if (pages[i].is_valid()) {
 				String page_path = dir_path + sname + vformat("_page_%d.png", i + 1);
-				pages[i]->save_png(page_path);
+				Error page_err = pages[i]->save_png(page_path);
+				if (page_err != OK) {
+					err = page_err;
+				}
 			}
 		}
 	}
@@ -954,9 +1325,19 @@ void EditorAsepriteWorkspace::_on_export_pressed() {
 		if (status_label) status_label->set_text(vformat(" Exported (%d pages) to %s ", pages.size(), main_export_path));
 #ifdef TOOLS_ENABLED
 		if (EditorFileSystem::get_singleton()) {
-			EditorFileSystem::get_singleton()->scan();
+			EditorFileSystem::get_singleton()->update_file(main_export_path);
+			if (pages.size() > 1) {
+				for (int i = 0; i < pages.size(); ++i) {
+					if (pages[i].is_valid()) {
+						String page_path = dir_path + sname + vformat("_page_%d.png", i + 1);
+						EditorFileSystem::get_singleton()->update_file(page_path);
+					}
+				}
+			}
+			EditorFileSystem::get_singleton()->scan_changes();
 		}
 #endif
+		print_line(vformat("[HOT-RELOAD] Sprite exported and synced: %s", main_export_path));
 	} else {
 		if (status_label) status_label->set_text(vformat(" Failed to export PNG (Error: %d) ", (int)err));
 	}
@@ -1014,6 +1395,9 @@ void AsepriteEditorPlugin::make_visible(bool p_visible) {
 }
 
 AsepriteEditorPlugin::AsepriteEditorPlugin() {
+	if (!EditorNode::get_singleton() || !EditorNode::get_singleton()->get_main_screen_control()) {
+		return;
+	}
 	aseprite_workspace = memnew(EditorAsepriteWorkspace);
 	aseprite_workspace->set_v_size_flags(Control::SIZE_EXPAND_FILL);
 	EditorNode::get_singleton()->get_main_screen_control()->add_child(aseprite_workspace);

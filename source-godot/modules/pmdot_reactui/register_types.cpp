@@ -3,7 +3,7 @@
 
 void initialize_pmdot_reactui_module(ModuleInitializationLevel p_level) {
 	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-		GDREGISTER_CLASS(ReactUI);
+		PMREGISTER_CLASS(ReactUI);
 	}
 }
 

@@ -792,6 +792,8 @@ CreateDialog::CreateDialog() {
 	hsc->add_child(vbc);
 
 	search_box = memnew(LineEdit);
+	search_box->set_placeholder(TTR("Search nodes...  [Ctrl+A]"));
+	search_box->set_custom_minimum_size(Size2(0, 32 * EDSCALE));
 	search_box->set_clear_button_enabled(true);
 	search_box->set_h_size_flags(Control::SIZE_EXPAND_FILL);
 	search_box->connect(SceneStringName(text_changed), callable_mp(this, &CreateDialog::_text_changed));

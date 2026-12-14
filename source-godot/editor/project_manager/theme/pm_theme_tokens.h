@@ -8,6 +8,7 @@
 #define PM_THEME_TOKENS_H
 
 #include "core/math/color.h"
+#include "editor/themes/pmdot_theme_tokens.h"
 #include "scene/gui/button.h"
 #include "scene/resources/style_box_flat.h"
 #include "scene/resources/theme.h"
@@ -38,48 +39,49 @@ enum DialogButtonRole {
 	DIALOG_OK_DANGER,
 };
 
-// Palette tokens (single source of truth for Project Manager colors).
-inline Color bg_base() { return Color::hex(0x07080BFF); }
-inline Color bg_surface() { return Color::hex(0x101218FF); }
-inline Color bg_tag() { return Color::hex(0x141720FF); }
-inline Color bg_hover() { return Color::hex(0x171A23FF); }
-inline Color bg_selected() { return Color::hex(0x151422FF); }
-inline Color border_hairline() { return Color::hex(0x1F2330FF); }
-inline Color border_hover() { return Color::hex(0x2E3446FF); }
+// Palette tokens (forwarded from shared PMDoTThemeTokens single source of truth).
+inline Color bg_base() { return PMDoTThemeTokens::bg_base(); }
+inline Color bg_surface() { return PMDoTThemeTokens::bg_surface(); }
+inline Color bg_tag() { return PMDoTThemeTokens::bg_card(); }
+inline Color bg_hover() { return PMDoTThemeTokens::bg_hover(); }
+inline Color bg_selected() { return PMDoTThemeTokens::bg_selected(); }
+inline Color border_hairline() { return PMDoTThemeTokens::border_hairline(); }
+inline Color border_hover() { return PMDoTThemeTokens::border_hover(); }
 
-inline Color primary_purple() { return Color::hex(0x8B5CF6FF); }
-inline Color primary_purple_hover() { return Color::hex(0x9D74F7FF); }
-inline Color primary_purple_pressed() { return Color::hex(0x7C3AEDFF); }
-inline Color primary_purple_light() { return Color::hex(0xC4B5FDFF); }
-inline Color primary_purple_icon() { return Color::hex(0xA78BFAFF); }
-inline Color purple_bg_hover() { return Color::hex(0x1A162DFF); }
-inline Color purple_bg_pressed() { return Color::hex(0x1B1630FF); }
-inline Color purple_bg_hover_pressed() { return Color::hex(0x221C3BFF); }
-inline Color purple_border_hover() { return Color::hex(0x7C5CE6FF); }
-inline Color purple_selection() { return Color::hex(0x8B5CF645); }
-inline Color purple_selection_input() { return Color::hex(0x8B5CF655); }
+inline Color primary_purple() { return PMDoTThemeTokens::primary_purple(); }
+inline Color primary_purple_hover() { return PMDoTThemeTokens::primary_purple_hover(); }
+inline Color primary_purple_pressed() { return PMDoTThemeTokens::primary_purple_pressed(); }
+inline Color primary_purple_light() { return PMDoTThemeTokens::primary_purple_light(); }
+inline Color primary_purple_icon() { return PMDoTThemeTokens::primary_purple_icon(); }
+inline Color purple_bg_hover() { return PMDoTThemeTokens::purple_bg_hover(); }
+inline Color purple_bg_pressed() { return PMDoTThemeTokens::purple_bg_pressed(); }
+inline Color purple_bg_hover_pressed() { return PMDoTThemeTokens::purple_bg_hover_pressed(); }
+inline Color purple_border_hover() { return PMDoTThemeTokens::purple_border_hover(); }
+inline Color purple_selection() { return PMDoTThemeTokens::purple_selection(); }
+inline Color purple_selection_input() { return PMDoTThemeTokens::purple_selection_input(); }
 
-inline Color accent_green() { return Color::hex(0x10B981FF); }
-inline Color accent_green_hover() { return Color::hex(0x34D399FF); }
-inline Color accent_green_pressed() { return Color::hex(0x059669FF); }
-inline Color accent_green_light() { return Color::hex(0xA7F3D0FF); }
-inline Color text_on_accent_hover() { return Color::hex(0x031A10FF); }
+inline Color accent_green() { return PMDoTThemeTokens::accent_green(); }
+inline Color accent_green_hover() { return PMDoTThemeTokens::accent_green_hover(); }
+inline Color accent_green_pressed() { return PMDoTThemeTokens::accent_green_pressed(); }
+inline Color accent_green_light() { return PMDoTThemeTokens::accent_green_light(); }
+inline Color text_on_accent_hover() { return PMDoTThemeTokens::text_on_accent_hover(); }
 
-inline Color danger_red() { return Color::hex(0xEF4444FF); }
-inline Color danger_red_hover() { return Color::hex(0xF87171FF); }
-inline Color danger_bg_normal() { return Color::hex(0x141016FF); }
-inline Color danger_border_normal() { return Color::hex(0x2C1F28FF); }
-inline Color danger_bg_hover() { return Color::hex(0x261319FF); }
-inline Color danger_bg_pressed() { return Color::hex(0x36141BFF); }
+inline Color danger_red() { return PMDoTThemeTokens::danger_red(); }
+inline Color danger_red_hover() { return PMDoTThemeTokens::danger_red_hover(); }
+inline Color danger_bg_normal() { return PMDoTThemeTokens::danger_bg_normal(); }
+inline Color danger_border_normal() { return PMDoTThemeTokens::danger_border_normal(); }
+inline Color danger_bg_hover() { return PMDoTThemeTokens::danger_bg_hover(); }
+inline Color danger_bg_pressed() { return PMDoTThemeTokens::danger_bg_pressed(); }
 
-inline Color warning_amber() { return Color::hex(0xF59E0BFF); }
+inline Color warning_amber() { return PMDoTThemeTokens::warning_amber(); }
+inline Color semantic_info() { return PMDoTThemeTokens::semantic_info(); }
 
-inline Color text_white() { return Color::hex(0xFFFFFFFF); }
-inline Color text_primary() { return Color::hex(0xF9FAFBFF); }
-inline Color text_secondary() { return Color::hex(0xA8B0C0FF); }
-inline Color text_muted() { return Color::hex(0x788296FF); }
-inline Color favorite_inactive() { return Color(0.61f, 0.64f, 0.69f, 0.35f); }
-inline Color transparent() { return Color(0, 0, 0, 0); }
+inline Color text_white() { return PMDoTThemeTokens::text_white(); }
+inline Color text_primary() { return PMDoTThemeTokens::text_primary(); }
+inline Color text_secondary() { return PMDoTThemeTokens::text_secondary(); }
+inline Color text_muted() { return PMDoTThemeTokens::text_muted(); }
+inline Color favorite_inactive() { return PMDoTThemeTokens::favorite_inactive(); }
+inline Color transparent() { return PMDoTThemeTokens::transparent(); }
 
 // Theme & StyleBox builders.
 Ref<StyleBoxFlat> make_stylebox(Color p_bg, Color p_border, int p_border_w = 1, int p_radius = 8, int p_pad_x = 12, int p_pad_y = 7);

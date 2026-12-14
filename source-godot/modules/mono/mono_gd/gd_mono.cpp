@@ -263,9 +263,8 @@ godot_plugins_initialize_fn initialize_hostfxr_and_godot_plugins(bool &r_runtime
 			initialize_hostfxr_for_config(get_data(config_path));
 
 	if (load_assembly_and_get_function_pointer == nullptr) {
-		// Show a message box to the user to make the problem explicit (and explain a potential crash).
-		OS::get_singleton()->alert(TTR("Unable to load .NET runtime, no compatible version was found.\nAttempting to create/edit a project will lead to a crash.\n\nPlease install the .NET SDK 6.0 or later from https://dotnet.microsoft.com/en-us/download and restart Godot."), TTR("Failed to load .NET runtime"));
-		ERR_FAIL_V_MSG(nullptr, ".NET: Failed to load compatible .NET runtime");
+		WARN_PRINT("PMDoT .NET: Unable to load .NET runtime, no compatible version was found; C# runtime disabled. Please install the .NET SDK 6.0 or later from https://dotnet.microsoft.com/en-us/download and restart PMDoT.");
+		return nullptr;
 	}
 
 	r_runtime_initialized = true;
@@ -376,8 +375,13 @@ void GDMono::initialize() {
 
 	// Check that the .NET assemblies directory exists before trying to use it.
 	if (!DirAccess::exists(GodotSharpDirs::get_api_assemblies_dir())) {
+#ifdef TOOLS_ENABLED
+		WARN_PRINT(vformat("PMDoT .NET: Assemblies directory '%s' not found; C# runtime disabled until assemblies are built.", GodotSharpDirs::get_api_assemblies_dir()));
+		return;
+#else
 		OS::get_singleton()->alert(vformat(RTR("Unable to find the .NET assemblies directory.\nMake sure the '%s' directory exists and contains the .NET assemblies."), GodotSharpDirs::get_api_assemblies_dir()), RTR(".NET assemblies not found"));
 		ERR_FAIL_MSG(".NET: Assemblies not found");
+#endif
 	}
 
 	if (!load_hostfxr(hostfxr_dll_handle)) {
@@ -391,10 +395,8 @@ void GDMono::initialize() {
 			ERR_FAIL_MSG(".NET: Failed to load hostfxr");
 		}
 #else
-
-		// Show a message box to the user to make the problem explicit (and explain a potential crash).
-		OS::get_singleton()->alert(TTR("Unable to load .NET runtime, specifically hostfxr.\nAttempting to create/edit a project will lead to a crash.\n\nPlease install the .NET SDK 6.0 or later from https://dotnet.microsoft.com/en-us/download and restart Godot."), TTR("Failed to load .NET runtime"));
-		ERR_FAIL_MSG(".NET: Failed to load hostfxr");
+		WARN_PRINT("PMDoT .NET: Unable to load .NET runtime (hostfxr); C# runtime disabled. Please install the .NET SDK 6.0 or later from https://dotnet.microsoft.com/en-us/download and restart PMDoT.");
+		return;
 #endif
 	}
 

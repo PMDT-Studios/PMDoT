@@ -66,7 +66,8 @@
       lines.forEach((ln) => {
         const row = document.createElement("div");
         row.className = "tree-item";
-        row.innerHTML = `<span style="color:#e51400;">●</span><span>${path.split("/").pop()}:${ln}</span>`;
+        const esc = IDE.escapeHtml || ((s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])));
+        row.innerHTML = `<span style="color:#e51400;">●</span><span>${esc(path.split("/").pop())}:${Number(ln) || 0}</span>`;
         row.addEventListener("click", () => IDE.postToGodot("open_file_req", { path }));
         bpsEl.appendChild(row);
       });
@@ -110,14 +111,19 @@
       const color = t.status === "passed" ? "#2ea043" : t.status === "failed" ? "#f85149" : "#858585";
       const row = document.createElement("div");
       row.className = "tree-item";
-      row.innerHTML = `<span style="color:${color};font-weight:700;">[${t.type.toUpperCase()}]</span><span>${t.name}</span>`;
+      const esc = IDE.escapeHtml || ((s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])));
+      row.innerHTML = `<span style="color:${color};font-weight:700;">[${esc(String(t.type || "").toUpperCase())}]</span><span>${esc(t.name)}</span>`;
       row.addEventListener("click", () => IDE.postToGodot("test_run_req", { filter: t.id }));
       tree.appendChild(row);
     });
   }
 
   function renderTestOutputTab(el) {
-    el.innerHTML = `<pre style="margin:0;white-space:pre-wrap;color:#cccccc;font-family:monospace;">${debugState.testOutput}</pre>`;
+    el.innerHTML = "";
+    const pre = document.createElement("pre");
+    pre.style.cssText = "margin:0;white-space:pre-wrap;color:#cccccc;font-family:monospace;";
+    pre.textContent = debugState.testOutput || "";
+    el.appendChild(pre);
   }
 
   function boot() {

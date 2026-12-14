@@ -6,8 +6,6 @@
 #include "editor/editor_settings.h"
 
 void VSCodeLSPManager::register_editor_settings() {
-	EDITOR_DEF("pmdot/vscode/theme", "vs-dark");
-	EditorSettings::get_singleton()->add_property_hint(PropertyInfo(Variant::STRING, "pmdot/vscode/theme", PROPERTY_HINT_ENUM, "vs-dark,vs,hc-black"));
 	EDITOR_DEF("pmdot/vscode/font_size", 14);
 	EDITOR_DEF("pmdot/vscode/minimap_enabled", true);
 	EDITOR_DEF("pmdot/vscode/font_ligatures", true);
@@ -36,7 +34,7 @@ String VSCodeLSPManager::get_server_command(LanguageTarget p_lang) const {
 Dictionary VSCodeLSPManager::build_theme_config() const {
 	Dictionary cfg;
 	EditorSettings *es = EditorSettings::get_singleton();
-	cfg["theme"] = es ? String(es->get("pmdot/vscode/theme")) : String("vs-dark");
+	cfg["theme"] = String("pmdot-dark");
 	cfg["fontSize"] = es ? int(es->get("pmdot/vscode/font_size")) : 14;
 	cfg["minimap"] = es ? bool(es->get("pmdot/vscode/minimap_enabled")) : true;
 	cfg["fontLigatures"] = es ? bool(es->get("pmdot/vscode/font_ligatures")) : true;

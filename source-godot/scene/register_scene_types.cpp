@@ -357,127 +357,127 @@ void register_scene_types() {
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_CLASS(Object);
+	PMREGISTER_CLASS(Object);
 
-	GDREGISTER_CLASS(Node);
-	GDREGISTER_VIRTUAL_CLASS(MissingNode);
-	GDREGISTER_ABSTRACT_CLASS(InstancePlaceholder);
+	PMREGISTER_CLASS(Node);
+	PMREGISTER_VIRTUAL_CLASS(MissingNode);
+	PMREGISTER_ABSTRACT_CLASS(InstancePlaceholder);
 
-	GDREGISTER_ABSTRACT_CLASS(Viewport);
-	GDREGISTER_CLASS(SubViewport);
-	GDREGISTER_CLASS(ViewportTexture);
+	PMREGISTER_ABSTRACT_CLASS(Viewport);
+	PMREGISTER_CLASS(SubViewport);
+	PMREGISTER_CLASS(ViewportTexture);
 
-	GDREGISTER_VIRTUAL_CLASS(CompositorEffect);
+	PMREGISTER_VIRTUAL_CLASS(CompositorEffect);
 
-	GDREGISTER_ABSTRACT_CLASS(MultiplayerPeer);
-	GDREGISTER_CLASS(MultiplayerPeerExtension);
-	GDREGISTER_ABSTRACT_CLASS(MultiplayerAPI);
-	GDREGISTER_CLASS(MultiplayerAPIExtension);
+	PMREGISTER_ABSTRACT_CLASS(MultiplayerPeer);
+	PMREGISTER_CLASS(MultiplayerPeerExtension);
+	PMREGISTER_ABSTRACT_CLASS(MultiplayerAPI);
+	PMREGISTER_CLASS(MultiplayerAPIExtension);
 
-	GDREGISTER_CLASS(HTTPRequest);
-	GDREGISTER_CLASS(Timer);
-	GDREGISTER_CLASS(CanvasLayer);
-	GDREGISTER_CLASS(CanvasModulate);
-	GDREGISTER_CLASS(ResourcePreloader);
-	GDREGISTER_CLASS(Window);
+	PMREGISTER_CLASS(HTTPRequest);
+	PMREGISTER_CLASS(Timer);
+	PMREGISTER_CLASS(CanvasLayer);
+	PMREGISTER_CLASS(CanvasModulate);
+	PMREGISTER_CLASS(ResourcePreloader);
+	PMREGISTER_CLASS(Window);
 
-	GDREGISTER_CLASS(StatusIndicator);
+	PMREGISTER_CLASS(StatusIndicator);
 
 	/* REGISTER GUI */
 
-	GDREGISTER_CLASS(ButtonGroup);
-	GDREGISTER_VIRTUAL_CLASS(BaseButton);
+	PMREGISTER_CLASS(ButtonGroup);
+	PMREGISTER_VIRTUAL_CLASS(BaseButton);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_CLASS(Control);
-	GDREGISTER_CLASS(Button);
-	GDREGISTER_CLASS(Label);
-	GDREGISTER_ABSTRACT_CLASS(ScrollBar);
-	GDREGISTER_CLASS(HScrollBar);
-	GDREGISTER_CLASS(VScrollBar);
-	GDREGISTER_CLASS(ProgressBar);
-	GDREGISTER_ABSTRACT_CLASS(Slider);
-	GDREGISTER_CLASS(HSlider);
-	GDREGISTER_CLASS(VSlider);
-	GDREGISTER_CLASS(Popup);
-	GDREGISTER_CLASS(PopupPanel);
-	GDREGISTER_CLASS(MenuBar);
-	GDREGISTER_CLASS(MenuButton);
-	GDREGISTER_CLASS(CheckBox);
-	GDREGISTER_CLASS(CheckButton);
-	GDREGISTER_CLASS(LinkButton);
-	GDREGISTER_CLASS(Panel);
-	GDREGISTER_VIRTUAL_CLASS(Range);
+	PMREGISTER_CLASS(Control);
+	PMREGISTER_CLASS(Button);
+	PMREGISTER_CLASS(Label);
+	PMREGISTER_ABSTRACT_CLASS(ScrollBar);
+	PMREGISTER_CLASS(HScrollBar);
+	PMREGISTER_CLASS(VScrollBar);
+	PMREGISTER_CLASS(ProgressBar);
+	PMREGISTER_ABSTRACT_CLASS(Slider);
+	PMREGISTER_CLASS(HSlider);
+	PMREGISTER_CLASS(VSlider);
+	PMREGISTER_CLASS(Popup);
+	PMREGISTER_CLASS(PopupPanel);
+	PMREGISTER_CLASS(MenuBar);
+	PMREGISTER_CLASS(MenuButton);
+	PMREGISTER_CLASS(CheckBox);
+	PMREGISTER_CLASS(CheckButton);
+	PMREGISTER_CLASS(LinkButton);
+	PMREGISTER_CLASS(Panel);
+	PMREGISTER_VIRTUAL_CLASS(Range);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_CLASS(TextureRect);
-	GDREGISTER_CLASS(ColorRect);
-	GDREGISTER_CLASS(NinePatchRect);
-	GDREGISTER_CLASS(ReferenceRect);
-	GDREGISTER_CLASS(AspectRatioContainer);
-	GDREGISTER_CLASS(TabContainer);
-	GDREGISTER_CLASS(TabBar);
-	GDREGISTER_ABSTRACT_CLASS(Separator);
-	GDREGISTER_CLASS(HSeparator);
-	GDREGISTER_CLASS(VSeparator);
-	GDREGISTER_CLASS(TextureButton);
-	GDREGISTER_CLASS(Container);
-	GDREGISTER_CLASS(BoxContainer);
-	GDREGISTER_CLASS(HBoxContainer);
-	GDREGISTER_CLASS(VBoxContainer);
-	GDREGISTER_CLASS(GridContainer);
-	GDREGISTER_CLASS(CenterContainer);
-	GDREGISTER_CLASS(ScrollContainer);
-	GDREGISTER_CLASS(PanelContainer);
-	GDREGISTER_CLASS(FlowContainer);
-	GDREGISTER_CLASS(HFlowContainer);
-	GDREGISTER_CLASS(VFlowContainer);
-	GDREGISTER_CLASS(MarginContainer);
+	PMREGISTER_CLASS(TextureRect);
+	PMREGISTER_CLASS(ColorRect);
+	PMREGISTER_CLASS(NinePatchRect);
+	PMREGISTER_CLASS(ReferenceRect);
+	PMREGISTER_CLASS(AspectRatioContainer);
+	PMREGISTER_CLASS(TabContainer);
+	PMREGISTER_CLASS(TabBar);
+	PMREGISTER_ABSTRACT_CLASS(Separator);
+	PMREGISTER_CLASS(HSeparator);
+	PMREGISTER_CLASS(VSeparator);
+	PMREGISTER_CLASS(TextureButton);
+	PMREGISTER_CLASS(Container);
+	PMREGISTER_CLASS(BoxContainer);
+	PMREGISTER_CLASS(HBoxContainer);
+	PMREGISTER_CLASS(VBoxContainer);
+	PMREGISTER_CLASS(GridContainer);
+	PMREGISTER_CLASS(CenterContainer);
+	PMREGISTER_CLASS(ScrollContainer);
+	PMREGISTER_CLASS(PanelContainer);
+	PMREGISTER_CLASS(FlowContainer);
+	PMREGISTER_CLASS(HFlowContainer);
+	PMREGISTER_CLASS(VFlowContainer);
+	PMREGISTER_CLASS(MarginContainer);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_CLASS(TextureProgressBar);
-	GDREGISTER_CLASS(ItemList);
+	PMREGISTER_CLASS(TextureProgressBar);
+	PMREGISTER_CLASS(ItemList);
 
-	GDREGISTER_CLASS(LineEdit);
-	GDREGISTER_CLASS(VideoStreamPlayer);
-	GDREGISTER_VIRTUAL_CLASS(VideoStreamPlayback);
-	GDREGISTER_VIRTUAL_CLASS(VideoStream);
+	PMREGISTER_CLASS(LineEdit);
+	PMREGISTER_CLASS(VideoStreamPlayer);
+	PMREGISTER_VIRTUAL_CLASS(VideoStreamPlayback);
+	PMREGISTER_VIRTUAL_CLASS(VideoStream);
 
 #ifndef ADVANCED_GUI_DISABLED
-	GDREGISTER_CLASS(FileDialog);
+	PMREGISTER_CLASS(FileDialog);
 
-	GDREGISTER_CLASS(PopupMenu);
-	GDREGISTER_CLASS(Tree);
+	PMREGISTER_CLASS(PopupMenu);
+	PMREGISTER_CLASS(Tree);
 
-	GDREGISTER_CLASS(TextEdit);
-	GDREGISTER_CLASS(CodeEdit);
-	GDREGISTER_CLASS(SyntaxHighlighter);
-	GDREGISTER_CLASS(CodeHighlighter);
+	PMREGISTER_CLASS(TextEdit);
+	PMREGISTER_CLASS(CodeEdit);
+	PMREGISTER_CLASS(SyntaxHighlighter);
+	PMREGISTER_CLASS(CodeHighlighter);
 
-	GDREGISTER_ABSTRACT_CLASS(TreeItem);
-	GDREGISTER_CLASS(OptionButton);
-	GDREGISTER_CLASS(SpinBox);
-	GDREGISTER_CLASS(ColorPicker);
-	GDREGISTER_CLASS(ColorPickerButton);
-	GDREGISTER_CLASS(RichTextLabel);
-	GDREGISTER_CLASS(RichTextEffect);
-	GDREGISTER_CLASS(CharFXTransform);
+	PMREGISTER_ABSTRACT_CLASS(TreeItem);
+	PMREGISTER_CLASS(OptionButton);
+	PMREGISTER_CLASS(SpinBox);
+	PMREGISTER_CLASS(ColorPicker);
+	PMREGISTER_CLASS(ColorPickerButton);
+	PMREGISTER_CLASS(RichTextLabel);
+	PMREGISTER_CLASS(RichTextEffect);
+	PMREGISTER_CLASS(CharFXTransform);
 
-	GDREGISTER_CLASS(AcceptDialog);
-	GDREGISTER_CLASS(ConfirmationDialog);
+	PMREGISTER_CLASS(AcceptDialog);
+	PMREGISTER_CLASS(ConfirmationDialog);
 
-	GDREGISTER_CLASS(SubViewportContainer);
-	GDREGISTER_CLASS(SplitContainer);
-	GDREGISTER_CLASS(HSplitContainer);
-	GDREGISTER_CLASS(VSplitContainer);
+	PMREGISTER_CLASS(SubViewportContainer);
+	PMREGISTER_CLASS(SplitContainer);
+	PMREGISTER_CLASS(HSplitContainer);
+	PMREGISTER_CLASS(VSplitContainer);
 
-	GDREGISTER_CLASS(GraphElement);
-	GDREGISTER_CLASS(GraphNode);
-	GDREGISTER_CLASS(GraphFrame);
-	GDREGISTER_CLASS(GraphEdit);
+	PMREGISTER_CLASS(GraphElement);
+	PMREGISTER_CLASS(GraphNode);
+	PMREGISTER_CLASS(GraphFrame);
+	PMREGISTER_CLASS(GraphEdit);
 
 	OS::get_singleton()->yield(); // may take time to init
 
@@ -493,534 +493,534 @@ void register_scene_types() {
 	Window::set_root_layout_direction(root_dir);
 
 	/* REGISTER ANIMATION */
-	GDREGISTER_CLASS(Tween);
-	GDREGISTER_ABSTRACT_CLASS(Tweener);
-	GDREGISTER_CLASS(PropertyTweener);
-	GDREGISTER_CLASS(IntervalTweener);
-	GDREGISTER_CLASS(CallbackTweener);
-	GDREGISTER_CLASS(MethodTweener);
+	PMREGISTER_CLASS(Tween);
+	PMREGISTER_ABSTRACT_CLASS(Tweener);
+	PMREGISTER_CLASS(PropertyTweener);
+	PMREGISTER_CLASS(IntervalTweener);
+	PMREGISTER_CLASS(CallbackTweener);
+	PMREGISTER_CLASS(MethodTweener);
 
-	GDREGISTER_ABSTRACT_CLASS(AnimationMixer);
-	GDREGISTER_CLASS(AnimationPlayer);
-	GDREGISTER_CLASS(AnimationTree);
-	GDREGISTER_CLASS(AnimationNode);
-	GDREGISTER_CLASS(AnimationRootNode);
-	GDREGISTER_CLASS(AnimationNodeBlendTree);
-	GDREGISTER_CLASS(AnimationNodeBlendSpace1D);
-	GDREGISTER_CLASS(AnimationNodeBlendSpace2D);
-	GDREGISTER_CLASS(AnimationNodeStateMachine);
-	GDREGISTER_CLASS(AnimationNodeStateMachinePlayback);
+	PMREGISTER_ABSTRACT_CLASS(AnimationMixer);
+	PMREGISTER_CLASS(AnimationPlayer);
+	PMREGISTER_CLASS(AnimationTree);
+	PMREGISTER_CLASS(AnimationNode);
+	PMREGISTER_CLASS(AnimationRootNode);
+	PMREGISTER_CLASS(AnimationNodeBlendTree);
+	PMREGISTER_CLASS(AnimationNodeBlendSpace1D);
+	PMREGISTER_CLASS(AnimationNodeBlendSpace2D);
+	PMREGISTER_CLASS(AnimationNodeStateMachine);
+	PMREGISTER_CLASS(AnimationNodeStateMachinePlayback);
 
-	GDREGISTER_CLASS(AnimationNodeSync);
-	GDREGISTER_CLASS(AnimationNodeStateMachineTransition);
-	GDREGISTER_CLASS(AnimationNodeOutput);
-	GDREGISTER_CLASS(AnimationNodeOneShot);
-	GDREGISTER_CLASS(AnimationNodeAnimation);
-	GDREGISTER_CLASS(AnimationNodeAdd2);
-	GDREGISTER_CLASS(AnimationNodeAdd3);
-	GDREGISTER_CLASS(AnimationNodeBlend2);
-	GDREGISTER_CLASS(AnimationNodeBlend3);
-	GDREGISTER_CLASS(AnimationNodeSub2);
-	GDREGISTER_CLASS(AnimationNodeTimeScale);
-	GDREGISTER_CLASS(AnimationNodeTimeSeek);
-	GDREGISTER_CLASS(AnimationNodeTransition);
+	PMREGISTER_CLASS(AnimationNodeSync);
+	PMREGISTER_CLASS(AnimationNodeStateMachineTransition);
+	PMREGISTER_CLASS(AnimationNodeOutput);
+	PMREGISTER_CLASS(AnimationNodeOneShot);
+	PMREGISTER_CLASS(AnimationNodeAnimation);
+	PMREGISTER_CLASS(AnimationNodeAdd2);
+	PMREGISTER_CLASS(AnimationNodeAdd3);
+	PMREGISTER_CLASS(AnimationNodeBlend2);
+	PMREGISTER_CLASS(AnimationNodeBlend3);
+	PMREGISTER_CLASS(AnimationNodeSub2);
+	PMREGISTER_CLASS(AnimationNodeTimeScale);
+	PMREGISTER_CLASS(AnimationNodeTimeSeek);
+	PMREGISTER_CLASS(AnimationNodeTransition);
 
-	GDREGISTER_CLASS(ShaderGlobalsOverride); // can be used in any shader
+	PMREGISTER_CLASS(ShaderGlobalsOverride); // can be used in any shader
 
 	OS::get_singleton()->yield(); // may take time to init
 
 	/* REGISTER 3D */
 
 #ifndef _3D_DISABLED
-	GDREGISTER_CLASS(Node3D);
-	GDREGISTER_ABSTRACT_CLASS(Node3DGizmo);
-	GDREGISTER_CLASS(Skin);
-	GDREGISTER_ABSTRACT_CLASS(SkinReference);
-	GDREGISTER_CLASS(Skeleton3D);
-	GDREGISTER_CLASS(ImporterMesh);
-	GDREGISTER_CLASS(ImporterMeshInstance3D);
-	GDREGISTER_VIRTUAL_CLASS(VisualInstance3D);
-	GDREGISTER_VIRTUAL_CLASS(GeometryInstance3D);
-	GDREGISTER_CLASS(Camera3D);
-	GDREGISTER_CLASS(AudioListener3D);
-	GDREGISTER_CLASS(XRCamera3D);
-	GDREGISTER_CLASS(XRNode3D);
-	GDREGISTER_CLASS(XRController3D);
-	GDREGISTER_CLASS(XRAnchor3D);
-	GDREGISTER_CLASS(XROrigin3D);
-	GDREGISTER_CLASS(XRBodyModifier3D);
-	GDREGISTER_CLASS(XRHandModifier3D);
-	GDREGISTER_CLASS(XRFaceModifier3D);
-	GDREGISTER_CLASS(MeshInstance3D);
-	GDREGISTER_CLASS(OccluderInstance3D);
-	GDREGISTER_ABSTRACT_CLASS(Occluder3D);
-	GDREGISTER_CLASS(ArrayOccluder3D);
-	GDREGISTER_CLASS(QuadOccluder3D);
-	GDREGISTER_CLASS(BoxOccluder3D);
-	GDREGISTER_CLASS(SphereOccluder3D);
-	GDREGISTER_CLASS(PolygonOccluder3D);
-	GDREGISTER_ABSTRACT_CLASS(SpriteBase3D);
-	GDREGISTER_CLASS(Sprite3D);
-	GDREGISTER_CLASS(AnimatedSprite3D);
-	GDREGISTER_CLASS(Label3D);
-	GDREGISTER_ABSTRACT_CLASS(Light3D);
-	GDREGISTER_CLASS(DirectionalLight3D);
-	GDREGISTER_CLASS(OmniLight3D);
-	GDREGISTER_CLASS(SpotLight3D);
-	GDREGISTER_CLASS(ReflectionProbe);
-	GDREGISTER_CLASS(Decal);
-	GDREGISTER_CLASS(VoxelGI);
-	GDREGISTER_CLASS(VoxelGIData);
-	GDREGISTER_CLASS(LightmapGI);
-	GDREGISTER_CLASS(LightmapGIData);
-	GDREGISTER_CLASS(LightmapProbe);
-	GDREGISTER_ABSTRACT_CLASS(Lightmapper);
-	GDREGISTER_CLASS(GPUParticles3D);
-	GDREGISTER_ABSTRACT_CLASS(GPUParticlesCollision3D);
-	GDREGISTER_CLASS(GPUParticlesCollisionBox3D);
-	GDREGISTER_CLASS(GPUParticlesCollisionSphere3D);
-	GDREGISTER_CLASS(GPUParticlesCollisionSDF3D);
-	GDREGISTER_CLASS(GPUParticlesCollisionHeightField3D);
-	GDREGISTER_ABSTRACT_CLASS(GPUParticlesAttractor3D);
-	GDREGISTER_CLASS(GPUParticlesAttractorBox3D);
-	GDREGISTER_CLASS(GPUParticlesAttractorSphere3D);
-	GDREGISTER_CLASS(GPUParticlesAttractorVectorField3D);
-	GDREGISTER_CLASS(CPUParticles3D);
-	GDREGISTER_CLASS(Marker3D);
-	GDREGISTER_CLASS(RootMotionView);
-	GDREGISTER_VIRTUAL_CLASS(SkeletonModifier3D);
+	PMREGISTER_CLASS(Node3D);
+	PMREGISTER_ABSTRACT_CLASS(Node3DGizmo);
+	PMREGISTER_CLASS(Skin);
+	PMREGISTER_ABSTRACT_CLASS(SkinReference);
+	PMREGISTER_CLASS(Skeleton3D);
+	PMREGISTER_CLASS(ImporterMesh);
+	PMREGISTER_CLASS(ImporterMeshInstance3D);
+	PMREGISTER_VIRTUAL_CLASS(VisualInstance3D);
+	PMREGISTER_VIRTUAL_CLASS(GeometryInstance3D);
+	PMREGISTER_CLASS(Camera3D);
+	PMREGISTER_CLASS(AudioListener3D);
+	PMREGISTER_CLASS(XRCamera3D);
+	PMREGISTER_CLASS(XRNode3D);
+	PMREGISTER_CLASS(XRController3D);
+	PMREGISTER_CLASS(XRAnchor3D);
+	PMREGISTER_CLASS(XROrigin3D);
+	PMREGISTER_CLASS(XRBodyModifier3D);
+	PMREGISTER_CLASS(XRHandModifier3D);
+	PMREGISTER_CLASS(XRFaceModifier3D);
+	PMREGISTER_CLASS(MeshInstance3D);
+	PMREGISTER_CLASS(OccluderInstance3D);
+	PMREGISTER_ABSTRACT_CLASS(Occluder3D);
+	PMREGISTER_CLASS(ArrayOccluder3D);
+	PMREGISTER_CLASS(QuadOccluder3D);
+	PMREGISTER_CLASS(BoxOccluder3D);
+	PMREGISTER_CLASS(SphereOccluder3D);
+	PMREGISTER_CLASS(PolygonOccluder3D);
+	PMREGISTER_ABSTRACT_CLASS(SpriteBase3D);
+	PMREGISTER_CLASS(Sprite3D);
+	PMREGISTER_CLASS(AnimatedSprite3D);
+	PMREGISTER_CLASS(Label3D);
+	PMREGISTER_ABSTRACT_CLASS(Light3D);
+	PMREGISTER_CLASS(DirectionalLight3D);
+	PMREGISTER_CLASS(OmniLight3D);
+	PMREGISTER_CLASS(SpotLight3D);
+	PMREGISTER_CLASS(ReflectionProbe);
+	PMREGISTER_CLASS(Decal);
+	PMREGISTER_CLASS(VoxelGI);
+	PMREGISTER_CLASS(VoxelGIData);
+	PMREGISTER_CLASS(LightmapGI);
+	PMREGISTER_CLASS(LightmapGIData);
+	PMREGISTER_CLASS(LightmapProbe);
+	PMREGISTER_ABSTRACT_CLASS(Lightmapper);
+	PMREGISTER_CLASS(GPUParticles3D);
+	PMREGISTER_ABSTRACT_CLASS(GPUParticlesCollision3D);
+	PMREGISTER_CLASS(GPUParticlesCollisionBox3D);
+	PMREGISTER_CLASS(GPUParticlesCollisionSphere3D);
+	PMREGISTER_CLASS(GPUParticlesCollisionSDF3D);
+	PMREGISTER_CLASS(GPUParticlesCollisionHeightField3D);
+	PMREGISTER_ABSTRACT_CLASS(GPUParticlesAttractor3D);
+	PMREGISTER_CLASS(GPUParticlesAttractorBox3D);
+	PMREGISTER_CLASS(GPUParticlesAttractorSphere3D);
+	PMREGISTER_CLASS(GPUParticlesAttractorVectorField3D);
+	PMREGISTER_CLASS(CPUParticles3D);
+	PMREGISTER_CLASS(Marker3D);
+	PMREGISTER_CLASS(RootMotionView);
+	PMREGISTER_VIRTUAL_CLASS(SkeletonModifier3D);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_ABSTRACT_CLASS(CollisionObject3D);
-	GDREGISTER_ABSTRACT_CLASS(PhysicsBody3D);
-	GDREGISTER_CLASS(StaticBody3D);
-	GDREGISTER_CLASS(AnimatableBody3D);
-	GDREGISTER_CLASS(RigidBody3D);
-	GDREGISTER_CLASS(KinematicCollision3D);
-	GDREGISTER_CLASS(CharacterBody3D);
-	GDREGISTER_CLASS(SpringArm3D);
+	PMREGISTER_ABSTRACT_CLASS(CollisionObject3D);
+	PMREGISTER_ABSTRACT_CLASS(PhysicsBody3D);
+	PMREGISTER_CLASS(StaticBody3D);
+	PMREGISTER_CLASS(AnimatableBody3D);
+	PMREGISTER_CLASS(RigidBody3D);
+	PMREGISTER_CLASS(KinematicCollision3D);
+	PMREGISTER_CLASS(CharacterBody3D);
+	PMREGISTER_CLASS(SpringArm3D);
 
-	GDREGISTER_CLASS(PhysicalBoneSimulator3D);
-	GDREGISTER_CLASS(PhysicalBone3D);
-	GDREGISTER_CLASS(SoftBody3D);
+	PMREGISTER_CLASS(PhysicalBoneSimulator3D);
+	PMREGISTER_CLASS(PhysicalBone3D);
+	PMREGISTER_CLASS(SoftBody3D);
 
-	GDREGISTER_CLASS(SkeletonIK3D);
-	GDREGISTER_CLASS(BoneAttachment3D);
+	PMREGISTER_CLASS(SkeletonIK3D);
+	PMREGISTER_CLASS(BoneAttachment3D);
 
-	GDREGISTER_CLASS(VehicleBody3D);
-	GDREGISTER_CLASS(VehicleWheel3D);
-	GDREGISTER_CLASS(Area3D);
-	GDREGISTER_CLASS(CollisionShape3D);
-	GDREGISTER_CLASS(CollisionPolygon3D);
-	GDREGISTER_CLASS(RayCast3D);
-	GDREGISTER_CLASS(ShapeCast3D);
-	GDREGISTER_CLASS(MultiMeshInstance3D);
+	PMREGISTER_CLASS(VehicleBody3D);
+	PMREGISTER_CLASS(VehicleWheel3D);
+	PMREGISTER_CLASS(Area3D);
+	PMREGISTER_CLASS(CollisionShape3D);
+	PMREGISTER_CLASS(CollisionPolygon3D);
+	PMREGISTER_CLASS(RayCast3D);
+	PMREGISTER_CLASS(ShapeCast3D);
+	PMREGISTER_CLASS(MultiMeshInstance3D);
 
-	GDREGISTER_CLASS(Curve3D);
-	GDREGISTER_CLASS(Path3D);
-	GDREGISTER_CLASS(PathFollow3D);
-	GDREGISTER_CLASS(VisibleOnScreenNotifier3D);
-	GDREGISTER_CLASS(VisibleOnScreenEnabler3D);
-	GDREGISTER_CLASS(WorldEnvironment);
-	GDREGISTER_CLASS(FogVolume);
-	GDREGISTER_CLASS(FogMaterial);
-	GDREGISTER_CLASS(RemoteTransform3D);
+	PMREGISTER_CLASS(Curve3D);
+	PMREGISTER_CLASS(Path3D);
+	PMREGISTER_CLASS(PathFollow3D);
+	PMREGISTER_CLASS(VisibleOnScreenNotifier3D);
+	PMREGISTER_CLASS(VisibleOnScreenEnabler3D);
+	PMREGISTER_CLASS(WorldEnvironment);
+	PMREGISTER_CLASS(FogVolume);
+	PMREGISTER_CLASS(FogMaterial);
+	PMREGISTER_CLASS(RemoteTransform3D);
 
-	GDREGISTER_ABSTRACT_CLASS(Joint3D);
-	GDREGISTER_CLASS(PinJoint3D);
-	GDREGISTER_CLASS(HingeJoint3D);
-	GDREGISTER_CLASS(SliderJoint3D);
-	GDREGISTER_CLASS(ConeTwistJoint3D);
-	GDREGISTER_CLASS(Generic6DOFJoint3D);
+	PMREGISTER_ABSTRACT_CLASS(Joint3D);
+	PMREGISTER_CLASS(PinJoint3D);
+	PMREGISTER_CLASS(HingeJoint3D);
+	PMREGISTER_CLASS(SliderJoint3D);
+	PMREGISTER_CLASS(ConeTwistJoint3D);
+	PMREGISTER_CLASS(Generic6DOFJoint3D);
 
-	GDREGISTER_CLASS(NavigationRegion3D);
-	GDREGISTER_CLASS(NavigationAgent3D);
-	GDREGISTER_CLASS(NavigationObstacle3D);
-	GDREGISTER_CLASS(NavigationLink3D);
+	PMREGISTER_CLASS(NavigationRegion3D);
+	PMREGISTER_CLASS(NavigationAgent3D);
+	PMREGISTER_CLASS(NavigationObstacle3D);
+	PMREGISTER_CLASS(NavigationLink3D);
 
 	OS::get_singleton()->yield(); // may take time to init
 #endif // _3D_DISABLED
 
 	/* REGISTER SHADER */
 
-	GDREGISTER_CLASS(Shader);
-	GDREGISTER_CLASS(VisualShader);
-	GDREGISTER_CLASS(ShaderInclude);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNode);
-	GDREGISTER_CLASS(VisualShaderNodeCustom);
-	GDREGISTER_CLASS(VisualShaderNodeInput);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeOutput);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeResizableBase);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeGroupBase);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeConstant);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeVectorBase);
-	GDREGISTER_CLASS(VisualShaderNodeFrame);
+	PMREGISTER_CLASS(Shader);
+	PMREGISTER_CLASS(VisualShader);
+	PMREGISTER_CLASS(ShaderInclude);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNode);
+	PMREGISTER_CLASS(VisualShaderNodeCustom);
+	PMREGISTER_CLASS(VisualShaderNodeInput);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeOutput);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeResizableBase);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeGroupBase);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeConstant);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeVectorBase);
+	PMREGISTER_CLASS(VisualShaderNodeFrame);
 #ifndef DISABLE_DEPRECATED
-	GDREGISTER_CLASS(VisualShaderNodeComment); // Deprecated, just for compatibility.
+	PMREGISTER_CLASS(VisualShaderNodeComment); // Deprecated, just for compatibility.
 #endif
-	GDREGISTER_CLASS(VisualShaderNodeFloatConstant);
-	GDREGISTER_CLASS(VisualShaderNodeIntConstant);
-	GDREGISTER_CLASS(VisualShaderNodeUIntConstant);
-	GDREGISTER_CLASS(VisualShaderNodeBooleanConstant);
-	GDREGISTER_CLASS(VisualShaderNodeColorConstant);
-	GDREGISTER_CLASS(VisualShaderNodeVec2Constant);
-	GDREGISTER_CLASS(VisualShaderNodeVec3Constant);
-	GDREGISTER_CLASS(VisualShaderNodeVec4Constant);
-	GDREGISTER_CLASS(VisualShaderNodeTransformConstant);
-	GDREGISTER_CLASS(VisualShaderNodeFloatOp);
-	GDREGISTER_CLASS(VisualShaderNodeIntOp);
-	GDREGISTER_CLASS(VisualShaderNodeUIntOp);
-	GDREGISTER_CLASS(VisualShaderNodeVectorOp);
-	GDREGISTER_CLASS(VisualShaderNodeColorOp);
-	GDREGISTER_CLASS(VisualShaderNodeTransformOp);
-	GDREGISTER_CLASS(VisualShaderNodeTransformVecMult);
-	GDREGISTER_CLASS(VisualShaderNodeFloatFunc);
-	GDREGISTER_CLASS(VisualShaderNodeIntFunc);
-	GDREGISTER_CLASS(VisualShaderNodeUIntFunc);
-	GDREGISTER_CLASS(VisualShaderNodeVectorFunc);
-	GDREGISTER_CLASS(VisualShaderNodeColorFunc);
-	GDREGISTER_CLASS(VisualShaderNodeTransformFunc);
-	GDREGISTER_CLASS(VisualShaderNodeUVFunc);
-	GDREGISTER_CLASS(VisualShaderNodeUVPolarCoord);
-	GDREGISTER_CLASS(VisualShaderNodeDotProduct);
-	GDREGISTER_CLASS(VisualShaderNodeVectorLen);
-	GDREGISTER_CLASS(VisualShaderNodeDeterminant);
-	GDREGISTER_CLASS(VisualShaderNodeDerivativeFunc);
-	GDREGISTER_CLASS(VisualShaderNodeClamp);
-	GDREGISTER_CLASS(VisualShaderNodeFaceForward);
-	GDREGISTER_CLASS(VisualShaderNodeOuterProduct);
-	GDREGISTER_CLASS(VisualShaderNodeSmoothStep);
-	GDREGISTER_CLASS(VisualShaderNodeStep);
-	GDREGISTER_CLASS(VisualShaderNodeVectorDistance);
-	GDREGISTER_CLASS(VisualShaderNodeVectorRefract);
-	GDREGISTER_CLASS(VisualShaderNodeMix);
-	GDREGISTER_CLASS(VisualShaderNodeVectorCompose);
-	GDREGISTER_CLASS(VisualShaderNodeTransformCompose);
-	GDREGISTER_CLASS(VisualShaderNodeVectorDecompose);
-	GDREGISTER_CLASS(VisualShaderNodeTransformDecompose);
-	GDREGISTER_CLASS(VisualShaderNodeTexture);
-	GDREGISTER_CLASS(VisualShaderNodeCurveTexture);
-	GDREGISTER_CLASS(VisualShaderNodeCurveXYZTexture);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeSample3D);
-	GDREGISTER_CLASS(VisualShaderNodeTexture2DArray);
-	GDREGISTER_CLASS(VisualShaderNodeTexture3D);
-	GDREGISTER_CLASS(VisualShaderNodeCubemap);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeParameter);
-	GDREGISTER_CLASS(VisualShaderNodeParameterRef);
-	GDREGISTER_CLASS(VisualShaderNodeFloatParameter);
-	GDREGISTER_CLASS(VisualShaderNodeIntParameter);
-	GDREGISTER_CLASS(VisualShaderNodeUIntParameter);
-	GDREGISTER_CLASS(VisualShaderNodeBooleanParameter);
-	GDREGISTER_CLASS(VisualShaderNodeColorParameter);
-	GDREGISTER_CLASS(VisualShaderNodeVec2Parameter);
-	GDREGISTER_CLASS(VisualShaderNodeVec3Parameter);
-	GDREGISTER_CLASS(VisualShaderNodeVec4Parameter);
-	GDREGISTER_CLASS(VisualShaderNodeTransformParameter);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeTextureParameter);
-	GDREGISTER_CLASS(VisualShaderNodeTexture2DParameter);
-	GDREGISTER_CLASS(VisualShaderNodeTextureParameterTriplanar);
-	GDREGISTER_CLASS(VisualShaderNodeTexture2DArrayParameter);
-	GDREGISTER_CLASS(VisualShaderNodeTexture3DParameter);
-	GDREGISTER_CLASS(VisualShaderNodeCubemapParameter);
-	GDREGISTER_CLASS(VisualShaderNodeLinearSceneDepth);
-	GDREGISTER_CLASS(VisualShaderNodeWorldPositionFromDepth);
-	GDREGISTER_CLASS(VisualShaderNodeScreenNormalWorldSpace);
-	GDREGISTER_CLASS(VisualShaderNodeIf);
-	GDREGISTER_CLASS(VisualShaderNodeSwitch);
-	GDREGISTER_CLASS(VisualShaderNodeFresnel);
-	GDREGISTER_CLASS(VisualShaderNodeExpression);
-	GDREGISTER_CLASS(VisualShaderNodeGlobalExpression);
-	GDREGISTER_CLASS(VisualShaderNodeIs);
-	GDREGISTER_CLASS(VisualShaderNodeCompare);
-	GDREGISTER_CLASS(VisualShaderNodeMultiplyAdd);
-	GDREGISTER_CLASS(VisualShaderNodeBillboard);
-	GDREGISTER_CLASS(VisualShaderNodeDistanceFade);
-	GDREGISTER_CLASS(VisualShaderNodeProximityFade);
-	GDREGISTER_CLASS(VisualShaderNodeRandomRange);
-	GDREGISTER_CLASS(VisualShaderNodeRemap);
-	GDREGISTER_CLASS(VisualShaderNodeRotationByAxis);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeVarying);
-	GDREGISTER_CLASS(VisualShaderNodeVaryingSetter);
-	GDREGISTER_CLASS(VisualShaderNodeVaryingGetter);
-	GDREGISTER_CLASS(VisualShaderNodeReroute);
+	PMREGISTER_CLASS(VisualShaderNodeFloatConstant);
+	PMREGISTER_CLASS(VisualShaderNodeIntConstant);
+	PMREGISTER_CLASS(VisualShaderNodeUIntConstant);
+	PMREGISTER_CLASS(VisualShaderNodeBooleanConstant);
+	PMREGISTER_CLASS(VisualShaderNodeColorConstant);
+	PMREGISTER_CLASS(VisualShaderNodeVec2Constant);
+	PMREGISTER_CLASS(VisualShaderNodeVec3Constant);
+	PMREGISTER_CLASS(VisualShaderNodeVec4Constant);
+	PMREGISTER_CLASS(VisualShaderNodeTransformConstant);
+	PMREGISTER_CLASS(VisualShaderNodeFloatOp);
+	PMREGISTER_CLASS(VisualShaderNodeIntOp);
+	PMREGISTER_CLASS(VisualShaderNodeUIntOp);
+	PMREGISTER_CLASS(VisualShaderNodeVectorOp);
+	PMREGISTER_CLASS(VisualShaderNodeColorOp);
+	PMREGISTER_CLASS(VisualShaderNodeTransformOp);
+	PMREGISTER_CLASS(VisualShaderNodeTransformVecMult);
+	PMREGISTER_CLASS(VisualShaderNodeFloatFunc);
+	PMREGISTER_CLASS(VisualShaderNodeIntFunc);
+	PMREGISTER_CLASS(VisualShaderNodeUIntFunc);
+	PMREGISTER_CLASS(VisualShaderNodeVectorFunc);
+	PMREGISTER_CLASS(VisualShaderNodeColorFunc);
+	PMREGISTER_CLASS(VisualShaderNodeTransformFunc);
+	PMREGISTER_CLASS(VisualShaderNodeUVFunc);
+	PMREGISTER_CLASS(VisualShaderNodeUVPolarCoord);
+	PMREGISTER_CLASS(VisualShaderNodeDotProduct);
+	PMREGISTER_CLASS(VisualShaderNodeVectorLen);
+	PMREGISTER_CLASS(VisualShaderNodeDeterminant);
+	PMREGISTER_CLASS(VisualShaderNodeDerivativeFunc);
+	PMREGISTER_CLASS(VisualShaderNodeClamp);
+	PMREGISTER_CLASS(VisualShaderNodeFaceForward);
+	PMREGISTER_CLASS(VisualShaderNodeOuterProduct);
+	PMREGISTER_CLASS(VisualShaderNodeSmoothStep);
+	PMREGISTER_CLASS(VisualShaderNodeStep);
+	PMREGISTER_CLASS(VisualShaderNodeVectorDistance);
+	PMREGISTER_CLASS(VisualShaderNodeVectorRefract);
+	PMREGISTER_CLASS(VisualShaderNodeMix);
+	PMREGISTER_CLASS(VisualShaderNodeVectorCompose);
+	PMREGISTER_CLASS(VisualShaderNodeTransformCompose);
+	PMREGISTER_CLASS(VisualShaderNodeVectorDecompose);
+	PMREGISTER_CLASS(VisualShaderNodeTransformDecompose);
+	PMREGISTER_CLASS(VisualShaderNodeTexture);
+	PMREGISTER_CLASS(VisualShaderNodeCurveTexture);
+	PMREGISTER_CLASS(VisualShaderNodeCurveXYZTexture);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeSample3D);
+	PMREGISTER_CLASS(VisualShaderNodeTexture2DArray);
+	PMREGISTER_CLASS(VisualShaderNodeTexture3D);
+	PMREGISTER_CLASS(VisualShaderNodeCubemap);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeParameter);
+	PMREGISTER_CLASS(VisualShaderNodeParameterRef);
+	PMREGISTER_CLASS(VisualShaderNodeFloatParameter);
+	PMREGISTER_CLASS(VisualShaderNodeIntParameter);
+	PMREGISTER_CLASS(VisualShaderNodeUIntParameter);
+	PMREGISTER_CLASS(VisualShaderNodeBooleanParameter);
+	PMREGISTER_CLASS(VisualShaderNodeColorParameter);
+	PMREGISTER_CLASS(VisualShaderNodeVec2Parameter);
+	PMREGISTER_CLASS(VisualShaderNodeVec3Parameter);
+	PMREGISTER_CLASS(VisualShaderNodeVec4Parameter);
+	PMREGISTER_CLASS(VisualShaderNodeTransformParameter);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeTextureParameter);
+	PMREGISTER_CLASS(VisualShaderNodeTexture2DParameter);
+	PMREGISTER_CLASS(VisualShaderNodeTextureParameterTriplanar);
+	PMREGISTER_CLASS(VisualShaderNodeTexture2DArrayParameter);
+	PMREGISTER_CLASS(VisualShaderNodeTexture3DParameter);
+	PMREGISTER_CLASS(VisualShaderNodeCubemapParameter);
+	PMREGISTER_CLASS(VisualShaderNodeLinearSceneDepth);
+	PMREGISTER_CLASS(VisualShaderNodeWorldPositionFromDepth);
+	PMREGISTER_CLASS(VisualShaderNodeScreenNormalWorldSpace);
+	PMREGISTER_CLASS(VisualShaderNodeIf);
+	PMREGISTER_CLASS(VisualShaderNodeSwitch);
+	PMREGISTER_CLASS(VisualShaderNodeFresnel);
+	PMREGISTER_CLASS(VisualShaderNodeExpression);
+	PMREGISTER_CLASS(VisualShaderNodeGlobalExpression);
+	PMREGISTER_CLASS(VisualShaderNodeIs);
+	PMREGISTER_CLASS(VisualShaderNodeCompare);
+	PMREGISTER_CLASS(VisualShaderNodeMultiplyAdd);
+	PMREGISTER_CLASS(VisualShaderNodeBillboard);
+	PMREGISTER_CLASS(VisualShaderNodeDistanceFade);
+	PMREGISTER_CLASS(VisualShaderNodeProximityFade);
+	PMREGISTER_CLASS(VisualShaderNodeRandomRange);
+	PMREGISTER_CLASS(VisualShaderNodeRemap);
+	PMREGISTER_CLASS(VisualShaderNodeRotationByAxis);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeVarying);
+	PMREGISTER_CLASS(VisualShaderNodeVaryingSetter);
+	PMREGISTER_CLASS(VisualShaderNodeVaryingGetter);
+	PMREGISTER_CLASS(VisualShaderNodeReroute);
 
-	GDREGISTER_CLASS(VisualShaderNodeSDFToScreenUV);
-	GDREGISTER_CLASS(VisualShaderNodeScreenUVToSDF);
-	GDREGISTER_CLASS(VisualShaderNodeTextureSDF);
-	GDREGISTER_CLASS(VisualShaderNodeTextureSDFNormal);
-	GDREGISTER_CLASS(VisualShaderNodeSDFRaymarch);
+	PMREGISTER_CLASS(VisualShaderNodeSDFToScreenUV);
+	PMREGISTER_CLASS(VisualShaderNodeScreenUVToSDF);
+	PMREGISTER_CLASS(VisualShaderNodeTextureSDF);
+	PMREGISTER_CLASS(VisualShaderNodeTextureSDFNormal);
+	PMREGISTER_CLASS(VisualShaderNodeSDFRaymarch);
 
-	GDREGISTER_CLASS(VisualShaderNodeParticleOutput);
-	GDREGISTER_ABSTRACT_CLASS(VisualShaderNodeParticleEmitter);
-	GDREGISTER_CLASS(VisualShaderNodeParticleSphereEmitter);
-	GDREGISTER_CLASS(VisualShaderNodeParticleBoxEmitter);
-	GDREGISTER_CLASS(VisualShaderNodeParticleRingEmitter);
-	GDREGISTER_CLASS(VisualShaderNodeParticleMeshEmitter);
-	GDREGISTER_CLASS(VisualShaderNodeParticleMultiplyByAxisAngle);
-	GDREGISTER_CLASS(VisualShaderNodeParticleConeVelocity);
-	GDREGISTER_CLASS(VisualShaderNodeParticleRandomness);
-	GDREGISTER_CLASS(VisualShaderNodeParticleAccelerator);
-	GDREGISTER_CLASS(VisualShaderNodeParticleEmit);
+	PMREGISTER_CLASS(VisualShaderNodeParticleOutput);
+	PMREGISTER_ABSTRACT_CLASS(VisualShaderNodeParticleEmitter);
+	PMREGISTER_CLASS(VisualShaderNodeParticleSphereEmitter);
+	PMREGISTER_CLASS(VisualShaderNodeParticleBoxEmitter);
+	PMREGISTER_CLASS(VisualShaderNodeParticleRingEmitter);
+	PMREGISTER_CLASS(VisualShaderNodeParticleMeshEmitter);
+	PMREGISTER_CLASS(VisualShaderNodeParticleMultiplyByAxisAngle);
+	PMREGISTER_CLASS(VisualShaderNodeParticleConeVelocity);
+	PMREGISTER_CLASS(VisualShaderNodeParticleRandomness);
+	PMREGISTER_CLASS(VisualShaderNodeParticleAccelerator);
+	PMREGISTER_CLASS(VisualShaderNodeParticleEmit);
 
-	GDREGISTER_VIRTUAL_CLASS(Material);
-	GDREGISTER_CLASS(PlaceholderMaterial);
-	GDREGISTER_CLASS(ShaderMaterial);
-	GDREGISTER_ABSTRACT_CLASS(CanvasItem);
-	GDREGISTER_CLASS(CanvasTexture);
-	GDREGISTER_CLASS(CanvasItemMaterial);
+	PMREGISTER_VIRTUAL_CLASS(Material);
+	PMREGISTER_CLASS(PlaceholderMaterial);
+	PMREGISTER_CLASS(ShaderMaterial);
+	PMREGISTER_ABSTRACT_CLASS(CanvasItem);
+	PMREGISTER_CLASS(CanvasTexture);
+	PMREGISTER_CLASS(CanvasItemMaterial);
 	SceneTree::add_idle_callback(CanvasItemMaterial::flush_changes);
 	CanvasItemMaterial::init_shaders();
 
 	/* REGISTER 2D */
 
-	GDREGISTER_CLASS(Node2D);
-	GDREGISTER_CLASS(CanvasGroup);
-	GDREGISTER_CLASS(CPUParticles2D);
-	GDREGISTER_CLASS(GPUParticles2D);
-	GDREGISTER_CLASS(Sprite2D);
-	GDREGISTER_CLASS(SpriteFrames);
-	GDREGISTER_CLASS(AnimatedSprite2D);
-	GDREGISTER_CLASS(Marker2D);
-	GDREGISTER_CLASS(Line2D);
-	GDREGISTER_CLASS(MeshInstance2D);
-	GDREGISTER_CLASS(MultiMeshInstance2D);
-	GDREGISTER_ABSTRACT_CLASS(CollisionObject2D);
-	GDREGISTER_ABSTRACT_CLASS(PhysicsBody2D);
-	GDREGISTER_CLASS(StaticBody2D);
-	GDREGISTER_CLASS(AnimatableBody2D);
-	GDREGISTER_CLASS(RigidBody2D);
-	GDREGISTER_CLASS(CharacterBody2D);
-	GDREGISTER_CLASS(KinematicCollision2D);
-	GDREGISTER_CLASS(Area2D);
-	GDREGISTER_CLASS(CollisionShape2D);
-	GDREGISTER_CLASS(CollisionPolygon2D);
-	GDREGISTER_CLASS(RayCast2D);
-	GDREGISTER_CLASS(ShapeCast2D);
-	GDREGISTER_CLASS(VisibleOnScreenNotifier2D);
-	GDREGISTER_CLASS(VisibleOnScreenEnabler2D);
-	GDREGISTER_CLASS(Polygon2D);
-	GDREGISTER_CLASS(Skeleton2D);
-	GDREGISTER_CLASS(Bone2D);
-	GDREGISTER_ABSTRACT_CLASS(Light2D);
-	GDREGISTER_CLASS(PointLight2D);
-	GDREGISTER_CLASS(DirectionalLight2D);
-	GDREGISTER_CLASS(LightOccluder2D);
-	GDREGISTER_CLASS(OccluderPolygon2D);
-	GDREGISTER_CLASS(BackBufferCopy);
+	PMREGISTER_CLASS(Node2D);
+	PMREGISTER_CLASS(CanvasGroup);
+	PMREGISTER_CLASS(CPUParticles2D);
+	PMREGISTER_CLASS(GPUParticles2D);
+	PMREGISTER_CLASS(Sprite2D);
+	PMREGISTER_CLASS(SpriteFrames);
+	PMREGISTER_CLASS(AnimatedSprite2D);
+	PMREGISTER_CLASS(Marker2D);
+	PMREGISTER_CLASS(Line2D);
+	PMREGISTER_CLASS(MeshInstance2D);
+	PMREGISTER_CLASS(MultiMeshInstance2D);
+	PMREGISTER_ABSTRACT_CLASS(CollisionObject2D);
+	PMREGISTER_ABSTRACT_CLASS(PhysicsBody2D);
+	PMREGISTER_CLASS(StaticBody2D);
+	PMREGISTER_CLASS(AnimatableBody2D);
+	PMREGISTER_CLASS(RigidBody2D);
+	PMREGISTER_CLASS(CharacterBody2D);
+	PMREGISTER_CLASS(KinematicCollision2D);
+	PMREGISTER_CLASS(Area2D);
+	PMREGISTER_CLASS(CollisionShape2D);
+	PMREGISTER_CLASS(CollisionPolygon2D);
+	PMREGISTER_CLASS(RayCast2D);
+	PMREGISTER_CLASS(ShapeCast2D);
+	PMREGISTER_CLASS(VisibleOnScreenNotifier2D);
+	PMREGISTER_CLASS(VisibleOnScreenEnabler2D);
+	PMREGISTER_CLASS(Polygon2D);
+	PMREGISTER_CLASS(Skeleton2D);
+	PMREGISTER_CLASS(Bone2D);
+	PMREGISTER_ABSTRACT_CLASS(Light2D);
+	PMREGISTER_CLASS(PointLight2D);
+	PMREGISTER_CLASS(DirectionalLight2D);
+	PMREGISTER_CLASS(LightOccluder2D);
+	PMREGISTER_CLASS(OccluderPolygon2D);
+	PMREGISTER_CLASS(BackBufferCopy);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_CLASS(Camera2D);
-	GDREGISTER_CLASS(AudioListener2D);
-	GDREGISTER_ABSTRACT_CLASS(Joint2D);
-	GDREGISTER_CLASS(PinJoint2D);
-	GDREGISTER_CLASS(GrooveJoint2D);
-	GDREGISTER_CLASS(DampedSpringJoint2D);
-	GDREGISTER_CLASS(TileSet);
-	GDREGISTER_ABSTRACT_CLASS(TileSetSource);
-	GDREGISTER_CLASS(TileSetAtlasSource);
-	GDREGISTER_CLASS(TileSetScenesCollectionSource);
-	GDREGISTER_CLASS(TileMapPattern);
-	GDREGISTER_CLASS(TileData);
-	GDREGISTER_CLASS(TileMap);
-	GDREGISTER_CLASS(TileMapLayer);
-	GDREGISTER_CLASS(Parallax2D);
-	GDREGISTER_CLASS(ParallaxBackground);
-	GDREGISTER_CLASS(ParallaxLayer);
-	GDREGISTER_CLASS(TouchScreenButton);
-	GDREGISTER_CLASS(RemoteTransform2D);
+	PMREGISTER_CLASS(Camera2D);
+	PMREGISTER_CLASS(AudioListener2D);
+	PMREGISTER_ABSTRACT_CLASS(Joint2D);
+	PMREGISTER_CLASS(PinJoint2D);
+	PMREGISTER_CLASS(GrooveJoint2D);
+	PMREGISTER_CLASS(DampedSpringJoint2D);
+	PMREGISTER_CLASS(TileSet);
+	PMREGISTER_ABSTRACT_CLASS(TileSetSource);
+	PMREGISTER_CLASS(TileSetAtlasSource);
+	PMREGISTER_CLASS(TileSetScenesCollectionSource);
+	PMREGISTER_CLASS(TileMapPattern);
+	PMREGISTER_CLASS(TileData);
+	PMREGISTER_CLASS(TileMap);
+	PMREGISTER_CLASS(TileMapLayer);
+	PMREGISTER_CLASS(Parallax2D);
+	PMREGISTER_CLASS(ParallaxBackground);
+	PMREGISTER_CLASS(ParallaxLayer);
+	PMREGISTER_CLASS(TouchScreenButton);
+	PMREGISTER_CLASS(RemoteTransform2D);
 
-	GDREGISTER_CLASS(SkeletonModificationStack2D);
-	GDREGISTER_CLASS(SkeletonModification2D);
-	GDREGISTER_CLASS(SkeletonModification2DLookAt);
-	GDREGISTER_CLASS(SkeletonModification2DCCDIK);
-	GDREGISTER_CLASS(SkeletonModification2DFABRIK);
-	GDREGISTER_CLASS(SkeletonModification2DJiggle);
-	GDREGISTER_CLASS(SkeletonModification2DTwoBoneIK);
-	GDREGISTER_CLASS(SkeletonModification2DStackHolder);
+	PMREGISTER_CLASS(SkeletonModificationStack2D);
+	PMREGISTER_CLASS(SkeletonModification2D);
+	PMREGISTER_CLASS(SkeletonModification2DLookAt);
+	PMREGISTER_CLASS(SkeletonModification2DCCDIK);
+	PMREGISTER_CLASS(SkeletonModification2DFABRIK);
+	PMREGISTER_CLASS(SkeletonModification2DJiggle);
+	PMREGISTER_CLASS(SkeletonModification2DTwoBoneIK);
+	PMREGISTER_CLASS(SkeletonModification2DStackHolder);
 
-	GDREGISTER_CLASS(PhysicalBone2D);
-	GDREGISTER_CLASS(SkeletonModification2DPhysicalBones);
+	PMREGISTER_CLASS(PhysicalBone2D);
+	PMREGISTER_CLASS(SkeletonModification2DPhysicalBones);
 
 	OS::get_singleton()->yield(); // may take time to init
 
 	/* REGISTER RESOURCES */
 
-	GDREGISTER_ABSTRACT_CLASS(Shader);
-	GDREGISTER_CLASS(ParticleProcessMaterial);
+	PMREGISTER_ABSTRACT_CLASS(Shader);
+	PMREGISTER_CLASS(ParticleProcessMaterial);
 	SceneTree::add_idle_callback(ParticleProcessMaterial::flush_changes);
 	ParticleProcessMaterial::init_shaders();
 
-	GDREGISTER_VIRTUAL_CLASS(Mesh);
-	GDREGISTER_CLASS(MeshConvexDecompositionSettings);
-	GDREGISTER_CLASS(ArrayMesh);
-	GDREGISTER_CLASS(PlaceholderMesh);
-	GDREGISTER_CLASS(ImmediateMesh);
-	GDREGISTER_CLASS(MultiMesh);
-	GDREGISTER_CLASS(SurfaceTool);
-	GDREGISTER_CLASS(MeshDataTool);
+	PMREGISTER_VIRTUAL_CLASS(Mesh);
+	PMREGISTER_CLASS(MeshConvexDecompositionSettings);
+	PMREGISTER_CLASS(ArrayMesh);
+	PMREGISTER_CLASS(PlaceholderMesh);
+	PMREGISTER_CLASS(ImmediateMesh);
+	PMREGISTER_CLASS(MultiMesh);
+	PMREGISTER_CLASS(SurfaceTool);
+	PMREGISTER_CLASS(MeshDataTool);
 
 #ifndef _3D_DISABLED
-	GDREGISTER_CLASS(AudioStreamPlayer3D);
-	GDREGISTER_VIRTUAL_CLASS(PrimitiveMesh);
-	GDREGISTER_CLASS(BoxMesh);
-	GDREGISTER_CLASS(CapsuleMesh);
-	GDREGISTER_CLASS(CylinderMesh);
-	GDREGISTER_CLASS(PlaneMesh);
-	GDREGISTER_CLASS(PrismMesh);
-	GDREGISTER_CLASS(QuadMesh);
-	GDREGISTER_CLASS(SphereMesh);
-	GDREGISTER_CLASS(TextMesh);
-	GDREGISTER_CLASS(TorusMesh);
-	GDREGISTER_CLASS(TubeTrailMesh);
-	GDREGISTER_CLASS(RibbonTrailMesh);
-	GDREGISTER_CLASS(PointMesh);
-	GDREGISTER_ABSTRACT_CLASS(BaseMaterial3D);
-	GDREGISTER_CLASS(StandardMaterial3D);
-	GDREGISTER_CLASS(ORMMaterial3D);
-	GDREGISTER_CLASS(ProceduralSkyMaterial);
-	GDREGISTER_CLASS(PanoramaSkyMaterial);
-	GDREGISTER_CLASS(PhysicalSkyMaterial);
+	PMREGISTER_CLASS(AudioStreamPlayer3D);
+	PMREGISTER_VIRTUAL_CLASS(PrimitiveMesh);
+	PMREGISTER_CLASS(BoxMesh);
+	PMREGISTER_CLASS(CapsuleMesh);
+	PMREGISTER_CLASS(CylinderMesh);
+	PMREGISTER_CLASS(PlaneMesh);
+	PMREGISTER_CLASS(PrismMesh);
+	PMREGISTER_CLASS(QuadMesh);
+	PMREGISTER_CLASS(SphereMesh);
+	PMREGISTER_CLASS(TextMesh);
+	PMREGISTER_CLASS(TorusMesh);
+	PMREGISTER_CLASS(TubeTrailMesh);
+	PMREGISTER_CLASS(RibbonTrailMesh);
+	PMREGISTER_CLASS(PointMesh);
+	PMREGISTER_ABSTRACT_CLASS(BaseMaterial3D);
+	PMREGISTER_CLASS(StandardMaterial3D);
+	PMREGISTER_CLASS(ORMMaterial3D);
+	PMREGISTER_CLASS(ProceduralSkyMaterial);
+	PMREGISTER_CLASS(PanoramaSkyMaterial);
+	PMREGISTER_CLASS(PhysicalSkyMaterial);
 	SceneTree::add_idle_callback(BaseMaterial3D::flush_changes);
 	BaseMaterial3D::init_shaders();
 
-	GDREGISTER_CLASS(MeshLibrary);
-	GDREGISTER_CLASS(NavigationMeshSourceGeometryData3D);
+	PMREGISTER_CLASS(MeshLibrary);
+	PMREGISTER_CLASS(NavigationMeshSourceGeometryData3D);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_ABSTRACT_CLASS(Shape3D);
-	GDREGISTER_CLASS(SeparationRayShape3D);
-	GDREGISTER_CLASS(SphereShape3D);
-	GDREGISTER_CLASS(BoxShape3D);
-	GDREGISTER_CLASS(CapsuleShape3D);
-	GDREGISTER_CLASS(CylinderShape3D);
-	GDREGISTER_CLASS(HeightMapShape3D);
-	GDREGISTER_CLASS(WorldBoundaryShape3D);
-	GDREGISTER_CLASS(ConvexPolygonShape3D);
-	GDREGISTER_CLASS(ConcavePolygonShape3D);
-	GDREGISTER_CLASS(World3D);
+	PMREGISTER_ABSTRACT_CLASS(Shape3D);
+	PMREGISTER_CLASS(SeparationRayShape3D);
+	PMREGISTER_CLASS(SphereShape3D);
+	PMREGISTER_CLASS(BoxShape3D);
+	PMREGISTER_CLASS(CapsuleShape3D);
+	PMREGISTER_CLASS(CylinderShape3D);
+	PMREGISTER_CLASS(HeightMapShape3D);
+	PMREGISTER_CLASS(WorldBoundaryShape3D);
+	PMREGISTER_CLASS(ConvexPolygonShape3D);
+	PMREGISTER_CLASS(ConcavePolygonShape3D);
+	PMREGISTER_CLASS(World3D);
 
 	OS::get_singleton()->yield(); // may take time to init
 #endif // _3D_DISABLED
 
-	GDREGISTER_CLASS(PhysicsMaterial);
-	GDREGISTER_CLASS(Compositor);
-	GDREGISTER_CLASS(Environment);
-	GDREGISTER_VIRTUAL_CLASS(CameraAttributes);
-	GDREGISTER_CLASS(CameraAttributesPhysical);
-	GDREGISTER_CLASS(CameraAttributesPractical);
-	GDREGISTER_CLASS(World2D);
-	GDREGISTER_VIRTUAL_CLASS(Texture);
-	GDREGISTER_VIRTUAL_CLASS(Texture2D);
-	GDREGISTER_CLASS(Sky);
-	GDREGISTER_CLASS(CompressedTexture2D);
-	GDREGISTER_CLASS(PortableCompressedTexture2D);
-	GDREGISTER_CLASS(ImageTexture);
-	GDREGISTER_CLASS(AtlasTexture);
-	GDREGISTER_CLASS(MeshTexture);
-	GDREGISTER_CLASS(CurveTexture);
-	GDREGISTER_CLASS(CurveXYZTexture);
-	GDREGISTER_CLASS(GradientTexture1D);
-	GDREGISTER_CLASS(GradientTexture2D);
-	GDREGISTER_CLASS(AnimatedTexture);
-	GDREGISTER_CLASS(CameraTexture);
-	GDREGISTER_VIRTUAL_CLASS(TextureLayered);
-	GDREGISTER_ABSTRACT_CLASS(ImageTextureLayered);
-	GDREGISTER_VIRTUAL_CLASS(Texture3D);
-	GDREGISTER_CLASS(ImageTexture3D);
-	GDREGISTER_CLASS(CompressedTexture3D);
-	GDREGISTER_CLASS(Cubemap);
-	GDREGISTER_CLASS(CubemapArray);
-	GDREGISTER_CLASS(Texture2DArray);
-	GDREGISTER_ABSTRACT_CLASS(CompressedTextureLayered);
-	GDREGISTER_CLASS(CompressedCubemap);
-	GDREGISTER_CLASS(CompressedCubemapArray);
-	GDREGISTER_CLASS(CompressedTexture2DArray);
-	GDREGISTER_CLASS(PlaceholderTexture2D);
-	GDREGISTER_CLASS(PlaceholderTexture3D);
-	GDREGISTER_ABSTRACT_CLASS(PlaceholderTextureLayered);
-	GDREGISTER_CLASS(PlaceholderTexture2DArray);
-	GDREGISTER_CLASS(PlaceholderCubemap);
-	GDREGISTER_CLASS(PlaceholderCubemapArray);
+	PMREGISTER_CLASS(PhysicsMaterial);
+	PMREGISTER_CLASS(Compositor);
+	PMREGISTER_CLASS(Environment);
+	PMREGISTER_VIRTUAL_CLASS(CameraAttributes);
+	PMREGISTER_CLASS(CameraAttributesPhysical);
+	PMREGISTER_CLASS(CameraAttributesPractical);
+	PMREGISTER_CLASS(World2D);
+	PMREGISTER_VIRTUAL_CLASS(Texture);
+	PMREGISTER_VIRTUAL_CLASS(Texture2D);
+	PMREGISTER_CLASS(Sky);
+	PMREGISTER_CLASS(CompressedTexture2D);
+	PMREGISTER_CLASS(PortableCompressedTexture2D);
+	PMREGISTER_CLASS(ImageTexture);
+	PMREGISTER_CLASS(AtlasTexture);
+	PMREGISTER_CLASS(MeshTexture);
+	PMREGISTER_CLASS(CurveTexture);
+	PMREGISTER_CLASS(CurveXYZTexture);
+	PMREGISTER_CLASS(GradientTexture1D);
+	PMREGISTER_CLASS(GradientTexture2D);
+	PMREGISTER_CLASS(AnimatedTexture);
+	PMREGISTER_CLASS(CameraTexture);
+	PMREGISTER_VIRTUAL_CLASS(TextureLayered);
+	PMREGISTER_ABSTRACT_CLASS(ImageTextureLayered);
+	PMREGISTER_VIRTUAL_CLASS(Texture3D);
+	PMREGISTER_CLASS(ImageTexture3D);
+	PMREGISTER_CLASS(CompressedTexture3D);
+	PMREGISTER_CLASS(Cubemap);
+	PMREGISTER_CLASS(CubemapArray);
+	PMREGISTER_CLASS(Texture2DArray);
+	PMREGISTER_ABSTRACT_CLASS(CompressedTextureLayered);
+	PMREGISTER_CLASS(CompressedCubemap);
+	PMREGISTER_CLASS(CompressedCubemapArray);
+	PMREGISTER_CLASS(CompressedTexture2DArray);
+	PMREGISTER_CLASS(PlaceholderTexture2D);
+	PMREGISTER_CLASS(PlaceholderTexture3D);
+	PMREGISTER_ABSTRACT_CLASS(PlaceholderTextureLayered);
+	PMREGISTER_CLASS(PlaceholderTexture2DArray);
+	PMREGISTER_CLASS(PlaceholderCubemap);
+	PMREGISTER_CLASS(PlaceholderCubemapArray);
 
 	// These classes are part of renderer_rd
-	GDREGISTER_CLASS(Texture2DRD);
-	GDREGISTER_ABSTRACT_CLASS(TextureLayeredRD);
-	GDREGISTER_CLASS(Texture2DArrayRD);
-	GDREGISTER_CLASS(TextureCubemapRD);
-	GDREGISTER_CLASS(TextureCubemapArrayRD);
-	GDREGISTER_CLASS(Texture3DRD);
+	PMREGISTER_CLASS(Texture2DRD);
+	PMREGISTER_ABSTRACT_CLASS(TextureLayeredRD);
+	PMREGISTER_CLASS(Texture2DArrayRD);
+	PMREGISTER_CLASS(TextureCubemapRD);
+	PMREGISTER_CLASS(TextureCubemapArrayRD);
+	PMREGISTER_CLASS(Texture3DRD);
 
-	GDREGISTER_CLASS(Animation);
-	GDREGISTER_CLASS(AnimationLibrary);
+	PMREGISTER_CLASS(Animation);
+	PMREGISTER_CLASS(AnimationLibrary);
 
-	GDREGISTER_ABSTRACT_CLASS(Font);
-	GDREGISTER_CLASS(FontFile);
-	GDREGISTER_CLASS(FontVariation);
-	GDREGISTER_CLASS(SystemFont);
+	PMREGISTER_ABSTRACT_CLASS(Font);
+	PMREGISTER_CLASS(FontFile);
+	PMREGISTER_CLASS(FontVariation);
+	PMREGISTER_CLASS(SystemFont);
 
-	GDREGISTER_CLASS(Curve);
+	PMREGISTER_CLASS(Curve);
 
-	GDREGISTER_CLASS(LabelSettings);
+	PMREGISTER_CLASS(LabelSettings);
 
-	GDREGISTER_CLASS(TextLine);
-	GDREGISTER_CLASS(TextParagraph);
+	PMREGISTER_CLASS(TextLine);
+	PMREGISTER_CLASS(TextParagraph);
 
-	GDREGISTER_VIRTUAL_CLASS(StyleBox);
-	GDREGISTER_CLASS(StyleBoxEmpty);
-	GDREGISTER_CLASS(StyleBoxTexture);
-	GDREGISTER_CLASS(StyleBoxFlat);
-	GDREGISTER_CLASS(StyleBoxLine);
-	GDREGISTER_CLASS(Theme);
+	PMREGISTER_VIRTUAL_CLASS(StyleBox);
+	PMREGISTER_CLASS(StyleBoxEmpty);
+	PMREGISTER_CLASS(StyleBoxTexture);
+	PMREGISTER_CLASS(StyleBoxFlat);
+	PMREGISTER_CLASS(StyleBoxLine);
+	PMREGISTER_CLASS(Theme);
 
-	GDREGISTER_CLASS(BitMap);
-	GDREGISTER_CLASS(Gradient);
+	PMREGISTER_CLASS(BitMap);
+	PMREGISTER_CLASS(Gradient);
 
-	GDREGISTER_CLASS(SkeletonProfile);
-	GDREGISTER_CLASS(SkeletonProfileHumanoid);
-	GDREGISTER_CLASS(BoneMap);
-
-	OS::get_singleton()->yield(); // may take time to init
-
-	GDREGISTER_CLASS(AudioStreamPlayer);
-	GDREGISTER_CLASS(AudioStreamWAV);
-	GDREGISTER_CLASS(AudioStreamPolyphonic);
-	GDREGISTER_ABSTRACT_CLASS(AudioStreamPlaybackPolyphonic);
+	PMREGISTER_CLASS(SkeletonProfile);
+	PMREGISTER_CLASS(SkeletonProfileHumanoid);
+	PMREGISTER_CLASS(BoneMap);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_CLASS(AudioStreamPlayer2D);
-	GDREGISTER_ABSTRACT_CLASS(Shape2D);
-	GDREGISTER_CLASS(WorldBoundaryShape2D);
-	GDREGISTER_CLASS(SegmentShape2D);
-	GDREGISTER_CLASS(SeparationRayShape2D);
-	GDREGISTER_CLASS(CircleShape2D);
-	GDREGISTER_CLASS(RectangleShape2D);
-	GDREGISTER_CLASS(CapsuleShape2D);
-	GDREGISTER_CLASS(ConvexPolygonShape2D);
-	GDREGISTER_CLASS(ConcavePolygonShape2D);
-	GDREGISTER_CLASS(Curve2D);
-	GDREGISTER_CLASS(Path2D);
-	GDREGISTER_CLASS(PathFollow2D);
-	GDREGISTER_CLASS(PolygonPathFinder);
-
-	GDREGISTER_CLASS(NavigationMesh);
-	GDREGISTER_CLASS(NavigationMeshSourceGeometryData2D);
-	GDREGISTER_CLASS(NavigationPolygon);
-	GDREGISTER_CLASS(NavigationRegion2D);
-	GDREGISTER_CLASS(NavigationAgent2D);
-	GDREGISTER_CLASS(NavigationObstacle2D);
-	GDREGISTER_CLASS(NavigationLink2D);
+	PMREGISTER_CLASS(AudioStreamPlayer);
+	PMREGISTER_CLASS(AudioStreamWAV);
+	PMREGISTER_CLASS(AudioStreamPolyphonic);
+	PMREGISTER_ABSTRACT_CLASS(AudioStreamPlaybackPolyphonic);
 
 	OS::get_singleton()->yield(); // may take time to init
 
-	GDREGISTER_ABSTRACT_CLASS(SceneState);
-	GDREGISTER_CLASS(PackedScene);
+	PMREGISTER_CLASS(AudioStreamPlayer2D);
+	PMREGISTER_ABSTRACT_CLASS(Shape2D);
+	PMREGISTER_CLASS(WorldBoundaryShape2D);
+	PMREGISTER_CLASS(SegmentShape2D);
+	PMREGISTER_CLASS(SeparationRayShape2D);
+	PMREGISTER_CLASS(CircleShape2D);
+	PMREGISTER_CLASS(RectangleShape2D);
+	PMREGISTER_CLASS(CapsuleShape2D);
+	PMREGISTER_CLASS(ConvexPolygonShape2D);
+	PMREGISTER_CLASS(ConcavePolygonShape2D);
+	PMREGISTER_CLASS(Curve2D);
+	PMREGISTER_CLASS(Path2D);
+	PMREGISTER_CLASS(PathFollow2D);
+	PMREGISTER_CLASS(PolygonPathFinder);
 
-	GDREGISTER_CLASS(SceneTree);
-	GDREGISTER_ABSTRACT_CLASS(SceneTreeTimer); // sorry, you can't create it
+	PMREGISTER_CLASS(NavigationMesh);
+	PMREGISTER_CLASS(NavigationMeshSourceGeometryData2D);
+	PMREGISTER_CLASS(NavigationPolygon);
+	PMREGISTER_CLASS(NavigationRegion2D);
+	PMREGISTER_CLASS(NavigationAgent2D);
+	PMREGISTER_CLASS(NavigationObstacle2D);
+	PMREGISTER_CLASS(NavigationLink2D);
+
+	OS::get_singleton()->yield(); // may take time to init
+
+	PMREGISTER_ABSTRACT_CLASS(SceneState);
+	PMREGISTER_CLASS(PackedScene);
+
+	PMREGISTER_CLASS(SceneTree);
+	PMREGISTER_ABSTRACT_CLASS(SceneTreeTimer); // sorry, you can't create it
 
 #ifndef DISABLE_DEPRECATED
 	// Dropped in 4.0, near approximation.
@@ -1289,7 +1289,7 @@ void unregister_scene_types() {
 void register_scene_singletons() {
 	OS::get_singleton()->benchmark_begin_measure("Scene", "Register Singletons");
 
-	GDREGISTER_CLASS(ThemeDB);
+	PMREGISTER_CLASS(ThemeDB);
 
 	Engine::get_singleton()->add_singleton(Engine::Singleton("ThemeDB", ThemeDB::get_singleton()));
 
