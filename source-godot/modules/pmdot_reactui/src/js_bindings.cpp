@@ -12,7 +12,7 @@ static int to_int(JSContext *ctx, JSValueConst value) {
 static JSValue js_create_element(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
     const char *type = JS_ToCString(ctx, argv[1]);
     const char *props = JS_ToCString(ctx, argv[2]);
-    if (type && props) get_tree(ctx)->create_element(to_int(ctx, argv[0]), type, props);
+    if (type && props) ui_tree->create_element(to_int(ctx, argv[0]), type, props);
     JS_FreeCString(ctx, type);
     JS_FreeCString(ctx, props);
     return JS_UNDEFINED;
@@ -20,42 +20,42 @@ static JSValue js_create_element(JSContext *ctx, JSValueConst, int, JSValueConst
 
 static JSValue js_create_text(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
     const char *text = JS_ToCString(ctx, argv[1]);
-    if (text) get_tree(ctx)->create_text(to_int(ctx, argv[0]), text);
+    if (text) ui_tree->create_text(to_int(ctx, argv[0]), text);
     JS_FreeCString(ctx, text);
     return JS_UNDEFINED;
 }
 
 static JSValue js_append_child(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
-    get_tree(ctx)->append_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
+    ui_tree->append_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
     return JS_UNDEFINED;
 }
 
 static JSValue js_insert_before(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
-    get_tree(ctx)->insert_before(to_int(ctx, argv[0]), to_int(ctx, argv[1]), to_int(ctx, argv[2]));
+    ui_tree->insert_before(to_int(ctx, argv[0]), to_int(ctx, argv[1]), to_int(ctx, argv[2]));
     return JS_UNDEFINED;
 }
 
 static JSValue js_remove_child(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
-    get_tree(ctx)->remove_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
+    ui_tree->remove_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
     return JS_UNDEFINED;
 }
 
 static JSValue js_update_element(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
     const char *props = JS_ToCString(ctx, argv[1]);
-    if (props) get_tree(ctx)->update_element(to_int(ctx, argv[0]), props);
+    if (props) ui_tree->update_element(to_int(ctx, argv[0]), props);
     JS_FreeCString(ctx, props);
     return JS_UNDEFINED;
 }
 
 static JSValue js_update_text(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
     const char *text = JS_ToCString(ctx, argv[1]);
-    if (text) get_tree(ctx)->update_text(to_int(ctx, argv[0]), text);
+    if (text) ui_tree->update_text(to_int(ctx, argv[0]), text);
     JS_FreeCString(ctx, text);
     return JS_UNDEFINED;
 }
 
 static JSValue js_commit(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
-    get_tree(ctx)->commit();
+    ui_tree->commit();
     return JS_UNDEFINED;
 }
 
