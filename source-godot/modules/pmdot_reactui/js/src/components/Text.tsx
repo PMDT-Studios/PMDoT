@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type TextProps = {
     color?: string;
     fontSize?: number;
@@ -7,7 +9,9 @@ export type TextProps = {
 
     textAlign?: "left" | "center" | "right";
 
-    children?: string;
+    callFunction?: () => void;
+
+    children?: ReactNode;
 };
 
 export function Text({
@@ -16,6 +20,7 @@ export function Text({
     fontFamily,
     fontWeight,
     textAlign,
+    callFunction,
     children
 }: TextProps) {
     return (
@@ -25,6 +30,7 @@ export function Text({
             fontFamily={fontFamily}
             fontWeight={fontWeight}
             textAlign={textAlign}
+            callFunction={callFunction}
         >
             {children}
         </ui-text>
