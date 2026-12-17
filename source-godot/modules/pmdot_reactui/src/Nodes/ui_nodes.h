@@ -23,7 +23,7 @@ public:
 
 	virtual ~UINode() = default;
 
-}
+};
 
 
 class UIView : public UINode{
@@ -35,31 +35,30 @@ public:
 	int margin = 0;
 	int gap = 0;
 	String direction = "column";
-	String align = "start;"
+	String align = "start";
 	String justify = "start";
 	bool disable = false;
 	bool has_on_click = false;
-}
+
+	void fill_props(const Dictionary &p) override;
+};
 
 
 class UIText : public UINode{
-private:
+public:
 	String text;
 	Color color = Color(0, 0, 0, 0);
-	String text;
 	int fontSize = 16;
 	String fontFamily = "";
 	String fontWeight = "normal";
 	String fontAlign = "left";
 
-	String get_full_text() const;
-
 	void fill_props(const Dictionary &p) override;
-}
+};
 
 
 class UIScroll : public UINode{
-private:
+public:
 	int width = -1;
 	int height = -1;
 	String direction = "vertical";
@@ -68,11 +67,11 @@ private:
 	bool scrollBarVisible = false;
 
 	void fill_props(const Dictionary &p) override;
-}
+};
 
 
 class UIImage : public UINode{
-private:
+public:
 	String source = "";
 	int width = -1;
 	int height = -1;
@@ -80,17 +79,15 @@ private:
 	int opacity = 1;
 
 	void fill_props(const Dictionary &p) override;
-}
+};
 
 
 class UICustomShader : public UINode{
-private:
+public:
 	String shader = "";
 	Dictionary uniforms;
 
 	void fill_props(const Dictionary &p) override;
-}
+};
 
-
-
-#endif
+#endif // UI_NODES_H
