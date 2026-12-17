@@ -163,6 +163,7 @@ void UITree::update_text(int id, const char *text) {}
 
 void UITree::commit(){
 	dirty = true;
+	print_tree();
 }
 
 void UITree::clear(){

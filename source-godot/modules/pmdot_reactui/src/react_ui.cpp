@@ -2,7 +2,11 @@
 #include "js_bindings.h"
 #include "core/config/engine.h"
 #include "core/io/file_access.h"
+#include "core/string/print_string.h"
+#include "core/variant/variant.h"
+#include "core/object/ref_counted.h"
 
+// THIS 3 FIRST FUNCTIONS IS JUST FO .TSX OF GAME CREATOR
 void ReactUI::set_bundle_path(const String &p_path) {
     bundle_path = p_path;
 }
@@ -12,7 +16,17 @@ String ReactUI::get_bundle_path() const {
 }
 
 void ReactUI::load_code() {
-    //Implement
+    Ref<FileAccess> file = FileAccess::open(bundle_path, FileAccess::READ);
+
+    if(file.is_null()){
+        ERR_PRINT("Could not open your .tsx file");
+        return;
+    }
+
+    String source = file->get_as_text();
+    CharString code = source.utf8();
+
+    runtime.load_scene(code.get_data(), code.length());
 }
 
 void ReactUI::on_click(int id) {
