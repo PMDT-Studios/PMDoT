@@ -8,6 +8,8 @@ export type ImageProps = {
 
     opacity?: number;
 
+    callFunction?: () => void;
+
     children?: never;
 };
 
@@ -16,7 +18,8 @@ export function Image({
     width,
     height,
     fit,
-    opacity
+    opacity,
+    callFunction
 }: ImageProps) {
     return (
         <ui-image
@@ -25,6 +28,7 @@ export function Image({
             height={height}
             fit={fit}
             opacity={opacity}
+            callFunction={callFunction}
         />
     );
 }

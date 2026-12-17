@@ -16,6 +16,11 @@ export type ViewProps = {
     align?: "start" | "center" | "end";
     justify?: "start" | "center" | "end" | "space-between";
 
+    onClick?: () => void;
+    callFunction?: () => void;
+
+    disable?: boolean;
+
     children?: ReactNode;
 };
 
@@ -29,7 +34,10 @@ export function View({
     direction,
     align,
     justify,
-    children
+    children,
+    disable,
+    onCLick,
+    callFunction
 }: ViewProps) {
     return (
         <ui-view
@@ -42,6 +50,9 @@ export function View({
             direction={direction}
             align={align}
             justify={justify}
+            onClick={onClick}
+            disable={disable}
+            callFunction={callFunction}
         >
             {children}
         </ui-view>

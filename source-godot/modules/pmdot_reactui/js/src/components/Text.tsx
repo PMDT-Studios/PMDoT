@@ -7,6 +7,8 @@ export type TextProps = {
 
     textAlign?: "left" | "center" | "right";
 
+    callFunction?: () => void;
+
     children?: string;
 };
 
@@ -16,6 +18,7 @@ export function Text({
     fontFamily,
     fontWeight,
     textAlign,
+    callFunction,
     children
 }: TextProps) {
     return (
@@ -25,6 +28,7 @@ export function Text({
             fontFamily={fontFamily}
             fontWeight={fontWeight}
             textAlign={textAlign}
+            callFunction={callFunction}
         >
             {children}
         </ui-text>

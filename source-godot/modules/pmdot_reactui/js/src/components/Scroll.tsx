@@ -11,6 +11,8 @@ export type ScrollProps = {
 
     scrollbarVisible?: boolean;
 
+    callFunction?: () => void;
+
     children?: ReactNode;
 };
 
@@ -21,6 +23,7 @@ export function Scroll({
     scrollX,
     scrollY,
     scrollbarVisible,
+    callFunction,
     children
 }: ScrollProps) {
     return (
@@ -31,6 +34,7 @@ export function Scroll({
             scrollX={scrollX}
             scrollY={scrollY}
             scrollbarVisible={scrollbarVisible}
+            callFunction={callFunction}
         >
             {children}
         </ui-scroll>
