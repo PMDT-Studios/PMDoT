@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type TextProps = {
     color?: string;
     fontSize?: number;
@@ -9,7 +11,7 @@ export type TextProps = {
 
     callFunction?: () => void;
 
-    children?: string;
+    children?: ReactNode;
 };
 
 export function Text({
