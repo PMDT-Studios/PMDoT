@@ -1,4 +1,5 @@
 #include "register_types.h"
+#include "core/object/class_db.h"
 #include "src/react_ui.h"
 
 void initialize_pmdot_reactui_module(ModuleInitializationLevel p_level) {

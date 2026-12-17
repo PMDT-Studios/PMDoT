@@ -1,3 +1,30 @@
-Import('env')
 
-env.add_source_files(env.modules_sources, "*.cpp")
+Import("env")
+Import("env_modules")
+
+env_ui = env_modules.Clone()
+env_ui.Prepend(CPPPATH=[
+    "#modules/pmdot_reactui/thirdparty/quickjs",
+])
+
+env_qjs = env_ui.Clone()
+env_qjs.disable_warnings()
+env_qjs.Append(CPPDEFINES=[
+    "_GNU_SOURCE",
+    ("CONFIG_VERSION", '\\"2026-06-04\\"')
+])
+
+for name in ["quickjs", "dtoa", "libregexp", "libunicode", "cutils"]:
+    env_qjs.add_source_files(
+        env.modules_sources,
+        "thirdparty/quickjs/" + name + ".c"
+    )
+
+# esbuild (Go - C Archive)
+env_ui.Append(LIBS=["esbuild"])
+env_ui.Append(LIBPATH=[
+    "#modules/pmdot_reactui/thirdparty/esbuild/lib"
+])
+
+env_ui.add_source_files(env.modules_sources, "*.cpp")
+env_ui.add_source_files(env.modules_sources, "src/*.cpp")
