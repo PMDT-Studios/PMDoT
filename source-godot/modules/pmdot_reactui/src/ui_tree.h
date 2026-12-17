@@ -5,24 +5,16 @@
 #include <unordered_map>
 #include <vector>
 
-struct UINode {
-    int id = 0;
-    std::string type;
-    std::string props;
-    std::string text;
-    UINode *parent = nullptr;
-    std::vector<UINode *> children;
-    virtual ~UINode() = default;
-};
+using namespace std;
 
 class UITree {
-    std::unordered_map<int, std::unique_ptr<UINode>> nodes;
+    unordered_map<int, unique_ptr<UINode>> nodes;
     UINode *find(int id);
     void detach(UINode *node);
     void destroy(UINode *node);
 
 public:
-    UINode root; // id 0
+    UINode root;
     bool dirty = false;
 
     void create_element(int id, const char *type, const char *props);
