@@ -1,6 +1,7 @@
 import Reconciler from "react-reconciler";
 import { DefaultEventPriority, NoEventPriority } from "react-reconciler/constants";
-import { createContext, type ReactNode } from "react";
+import { Children, createContext, type ReactNode } from "react";
+
 
 const cpp = globalThis as any;
 
@@ -8,8 +9,9 @@ let nextId = 1;
 let priority: number = NoEventPriority;
 const handlers = new Map<number, any>();
 
-const serialize = (props: any) =>
-    JSON.stringify(props, (key, value) =>
+const serialize = (type: string, props: any) =>
+    const data = type === "ui-text" ? { ...props, Children.toArray(props.children).join("") } : props;
+    return JSON.stringify(data, (key, value) =>
         key === "children" ? undefined : typeof value === "function" ? true : value);
 
 const append = (parent: any, child: any) => cpp.append_child(parent.id, child.id);
@@ -71,7 +73,7 @@ const HostConfig: any = {
     resolveUpdatePriority: () => priority || DefaultEventPriority,
     resolveEventType: returnNull, resolveEventTimeStamp: () => -1.1,
     shouldAttemptEagerTransition: returnFalse, maySuspendCommit: returnFalse, preloadInstance: () => true,
-    finalizeInitialChildren: returnFalse, shouldSetTextContent: returnFalse,
+    finalizeInitialChildren: returnFalse, shouldSetTextContent: (type: string) => type === "ui-text",
     getRootHostContext: () => ({}), getChildHostContext: (c: any) => c,
     getPublicInstance: (i: any) => i,
     prepareForCommit: returnNull, waitForCommitToBeReady: returnNull,
