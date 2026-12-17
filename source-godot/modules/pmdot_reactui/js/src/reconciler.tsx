@@ -9,10 +9,19 @@ let nextId = 1;
 let priority: number = NoEventPriority;
 const handlers = new Map<number, any>();
 
-const serialize = (type: string, props: any) =>
-    const data = type === "ui-text" ? { ...props, Children.toArray(props.children).join("") } : props;
+const serialize = (type: string, props: any) => {
+    const data = type === "ui-text"
+        ? { ...props, text: Children.toArray(props.children).join("") }
+        : props;
+
     return JSON.stringify(data, (key, value) =>
-        key === "children" ? undefined : typeof value === "function" ? true : value);
+        key === "children"
+            ? undefined
+            : typeof value === "function"
+                ? true
+                : value
+    );
+};
 
 const append = (parent: any, child: any) => cpp.append_child(parent.id, child.id);
 const insert = (parent: any, child: any, before: any) => cpp.insert_before(parent.id, child.id, before.id);

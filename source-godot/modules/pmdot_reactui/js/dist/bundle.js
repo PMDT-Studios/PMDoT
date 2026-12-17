@@ -261,7 +261,7 @@
         }
         console.error(error);
       };
-      var Children = {
+      var Children2 = {
         map: mapChildren,
         forEach: function(children, forEachFunc, forEachContext) {
           mapChildren(
@@ -293,7 +293,7 @@
         }
       };
       exports.Activity = REACT_ACTIVITY_TYPE;
-      exports.Children = Children;
+      exports.Children = Children2;
       exports.Component = Component;
       exports.Fragment = REACT_FRAGMENT_TYPE;
       exports.Profiler = REACT_PROFILER_TYPE;
@@ -9050,7 +9050,13 @@
   var nextId = 1;
   var priority = import_constants.NoEventPriority;
   var handlers = /* @__PURE__ */ new Map();
-  var serialize = (props) => JSON.stringify(props, (key, value) => key === "children" ? void 0 : typeof value === "function" ? true : value);
+  var serialize = (type, props) => {
+    const data = type === "ui-text" ? { ...props, text: import_react.Children.toArray(props.children).join("") } : props;
+    return JSON.stringify(
+      data,
+      (key, value) => key === "children" ? void 0 : typeof value === "function" ? true : value
+    );
+  };
   var append = (parent, child) => cpp.append_child(parent.id, child.id);
   var insert = (parent, child, before) => cpp.insert_before(parent.id, child.id, before.id);
   var remove = (parent, child) => cpp.remove_child(parent.id, child.id);
@@ -9112,7 +9118,7 @@
     maySuspendCommit: returnFalse,
     preloadInstance: () => true,
     finalizeInitialChildren: returnFalse,
-    shouldSetTextContent: returnFalse,
+    shouldSetTextContent: (type) => type === "ui-text",
     getRootHostContext: () => ({}),
     getChildHostContext: (c) => c,
     getPublicInstance: (i) => i,
