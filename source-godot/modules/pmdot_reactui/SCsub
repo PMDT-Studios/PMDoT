@@ -3,12 +3,15 @@ Import("env")
 Import("env_modules")
 
 env_ui = env_modules.Clone()
+
+# Quick JS
 env_ui.Prepend(CPPPATH=[
     "#modules/pmdot_reactui/thirdparty/quickjs",
 ])
 
 env_qjs = env_ui.Clone()
 env_qjs.disable_warnings()
+
 env_qjs.Append(CPPDEFINES=[
     "_GNU_SOURCE",
     ("CONFIG_VERSION", '\\"2026-06-04\\"')
@@ -20,11 +23,35 @@ for name in ["quickjs", "dtoa", "libregexp", "libunicode", "cutils"]:
         "thirdparty/quickjs/" + name + ".c"
     )
 
-# esbuild (Go - C Archive)
-env_ui.Append(LIBS=["esbuild"])
-env_ui.Append(LIBPATH=[
-    "#modules/pmdot_reactui/thirdparty/esbuild/lib"
+# Esbuild
+
+esbuild_dir = "#modules/pmdot_reactui/thirdparty/esbuild"
+
+platform = env["platform"]
+
+if platform == "windows":
+    esbuild_platform = "windows"
+elif platform == "linux":
+    esbuild_platform = "linux"
+else:
+    raise Exception("Esbuild unsupported platform: " + platform)
+
+esbuild_lib_dir = esbuild_dir + "/lib/" + esbuild_platform
+
+env_ui.Append(CPPPATH=[
+    esbuild_lib_dir
 ])
 
+env_ui.Append(LIBPATH=[
+    esbuild_lib_dir
+])
+
+env_ui.Append(LIBS=[
+    "esbuild"
+])
+
+
+# ReactUI sources
 env_ui.add_source_files(env.modules_sources, "*.cpp")
 env_ui.add_source_files(env.modules_sources, "src/*.cpp")
+
