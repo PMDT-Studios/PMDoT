@@ -31,25 +31,21 @@ platform = env["platform"]
 
 if platform == "windows":
     esbuild_platform = "windows"
-elif platform == "linux":
+    go_system_libs = ["ws2_32", "winmm", "ntdll", "userenv", "bcrypt"]
+elif platform == "linuxbsd":
     esbuild_platform = "linux"
+    go_system_libs = ["pthread", "dl"]
 else:
     raise Exception("Esbuild unsupported platform: " + platform)
 
 esbuild_lib_dir = esbuild_dir + "/lib/" + esbuild_platform
 
-env_ui.Append(CPPPATH=[
-    esbuild_lib_dir
-])
+# só o include (para achar o esbuild.h) fica no clone
+env_ui.Append(CPPPATH=[esbuild_lib_dir])
 
-env_ui.Append(LIBPATH=[
-    esbuild_lib_dir
-])
-
-env_ui.Append(LIBS=[
-    "esbuild"
-])
-
+# o link tem que ir no env principal
+env.Append(LIBS=[env.File(esbuild_lib_dir + "/esbuild.a")])
+env.Append(LIBS=go_system_libs)
 
 # ReactUI sources
 env_ui.add_source_files(env.modules_sources, "*.cpp")

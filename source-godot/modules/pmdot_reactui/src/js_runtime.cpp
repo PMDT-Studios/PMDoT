@@ -3,6 +3,14 @@
 #include "core/error/error_macros.h"
 #include <cstring>
 
+void JSRuntimeHost::init(const char *base_code, int length) {
+    shutdown();
+    rt = JS_NewRuntime();
+    ctx = JS_NewContext(rt);
+    register_bindings(ctx, tree); 
+    eval(base_code, length, "bundle.js");
+}
+
 void JSRuntimeHost::eval(const char *code, int length, const char *filename) {
     JSValue result = JS_Eval(ctx, code, length, filename, JS_EVAL_TYPE_GLOBAL);
     if (JS_IsException(result)) {
@@ -13,14 +21,6 @@ void JSRuntimeHost::eval(const char *code, int length, const char *filename) {
         JS_FreeValue(ctx, error);
     }
     JS_FreeValue(ctx, result);
-}
-
-void JSRuntimeHost::init(const char *base_code, int length) {
-    shutdown();
-    rt = JS_NewRuntime();
-    ctx = JS_NewContext(rt);
-    register_bindings(ctx, tree); 
-    eval(base_code, length, "bundle.js");
 }
 
 void JSRuntimeHost::load_scene(const char *code, int length) {
