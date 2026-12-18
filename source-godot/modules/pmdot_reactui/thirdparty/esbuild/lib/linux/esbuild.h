@@ -24,6 +24,7 @@ extern const char *_GoStringPtr(_GoString_ s);
 #line 4 "esbuild.go"
 
 #include <stdbool.h>
+#include <stdlib.h>
 
 #line 1 "cgo-generated-wrapper"
 
@@ -87,7 +88,9 @@ typedef struct { void *data; GoInt len; GoInt cap; } GoSlice;
 extern "C" {
 #endif
 
-extern _Bool BuildBundle(char* entryPoint, char* outFile, _Bool write);
+extern _Bool BuildBundleInDisc(char* entryPoint, char* outFile);
+extern char* BuildBundleToMemory(char* entryPoint);
+extern void FreeString(char* s);
 
 #ifdef __cplusplus
 }
