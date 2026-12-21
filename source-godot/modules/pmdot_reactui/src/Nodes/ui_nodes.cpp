@@ -41,7 +41,7 @@ void UIImage::fill_props(const Dictionary &p) {
 	width = p.get("width", -1);
 	height = p.get("height", -1);
 	fit = p.get("fit", "contain");
-	opacity = p.get("opacity", 1);
+	opacity = p.get("opacity", 1.0f);
 }
 
 void UICustomShader::fill_props(const Dictionary &p) {

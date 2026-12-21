@@ -4,6 +4,7 @@
 #include "core/math/color.h"
 #include "core/string/ustring.h"
 #include "core/variant/dictionary.h"
+#include "core/variant/variant.h"
 #include <vector>
 
 using namespace std;
@@ -69,7 +70,7 @@ public:
 	int width = -1;
 	int height = -1;
 	String fit = "contain";
-	float opacity = 1;
+	float opacity = 1.0f;
 
 	void fill_props(const Dictionary &p) override;
 };
