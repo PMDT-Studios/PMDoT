@@ -50,5 +50,4 @@ env.Append(LIBS=go_system_libs)
 # ReactUI sources
 env_ui.add_source_files(env.modules_sources, "*.cpp")
 env_ui.add_source_files(env.modules_sources, "src/*.cpp")
-env_ui.add_source_files(env.modules_sources, "nodes/*.cpp")
-
+env_ui.add_source_files(env.modules_sources, "nodes/ui_nodes.cpp")
