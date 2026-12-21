@@ -28,6 +28,7 @@ public:
     void remove_child(int parent, int child);
     void update_element(int id, const char *props);
     void update_text(int id, const char *text);
+    void print_tree_for_debug();
     void commit();
     void clear();
 };

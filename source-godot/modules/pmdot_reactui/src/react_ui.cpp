@@ -47,7 +47,7 @@ void ReactUI::build_bundle_to_memory(const String &p_entry) {
 
     char *result = BuildBundleToMemory(const_cast<char *>(entry_utf8.get_data()));
     if (!result) {
-        return String();
+        return;
     }
 
     source = String::utf8(result);
@@ -62,7 +62,7 @@ void ReactUI::load_code() {
         return;
     }
 
-    BuildBundleToMemory(scene_tsx_path);
+    build_bundle_to_memory(scene_tsx_path);
     if(source.is_empty()){
         ERR_PRINT("Source generate by esbuild is empty");
         return;
@@ -104,7 +104,7 @@ void ReactUI::initialize(){
     runtime = std::make_unique<JSRuntimeHost>();
 
     runtime->init(pmdot_base_bundle->get_code(), pmdot_base_bundle->get_length());
-    runtime->set_ui_tree(ui_tree);
+    runtime->set_ui_tree(ui_tree.get());
 }
 
 void ReactUI::_bind_methods() {

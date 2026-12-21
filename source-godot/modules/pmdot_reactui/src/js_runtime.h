@@ -9,18 +9,21 @@
 #include <memory>
  
 class JSRuntimeHost {
-    UITree* tree = nullptr;
-    std::unique_ptr<JSRuntime> rt;
-    std::unique_ptr<JSContext> ctx;
+    UITree* ui_tree = nullptr;
+    JSRuntime* rt = nullptr;
+    JSContext* ctx = nullptr;
+    std::unique_ptr<JSBindings> bindings;
     void eval(const char *code, int length, const char *filename);
  
 public:
-    void init(UITree *tree, const char *base_code, int length);
+    void init(const char *base_code, int length);
     void load_scene(const char *code, int length);
     void run_pending_jobs();
     void shutdown();
     void set_ui_tree(UITree *p_tree);
-    JSContext *get_context() const { return ctx.get(); }
+    void js_on_click(JSContext *ctx, int id);
+    void js_call_function(JSContext *ctx, int id);
+    JSContext *get_context() const { return ctx; }
     ~JSRuntimeHost() { shutdown(); }
 };
 

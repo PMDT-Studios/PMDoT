@@ -5,7 +5,9 @@ void JSRuntimeHost::init(const char *base_code, int length) {
     shutdown();
     rt = JS_NewRuntime();
     ctx = JS_NewContext(rt);
-    register_bindings(ctx, tree); 
+    bindings = std::make_unique<JSBindings>();
+    if (!bindings) return; 
+    bindings->register_bindings(ctx, ui_tree); 
     eval(base_code, length, "bundle.js");
 }
 
@@ -40,8 +42,31 @@ void JSRuntimeHost::shutdown() {
     ctx = nullptr;
     rt = nullptr;
     ui_tree = nullptr;
+    bindings = nullptr;
 }
 
 void JSRuntimeHost::set_ui_tree(UITree *p_tree){
-    tree = p_tree;
+    ui_tree = p_tree;
+}
+
+// ---------- C++ -> JS ----------
+
+void JSRuntimeHost::js_on_click(JSContext *ctx, int id) {
+    JSValue global = JS_GetGlobalObject(ctx);
+    JSValue pmdot = JS_GetPropertyStr(ctx, global, "PMDot");
+    JSValue func = JS_GetPropertyStr(ctx, pmdot, "onClick");
+    JSValue arg = JS_NewInt32(ctx, id);
+    JS_FreeValue(ctx, JS_Call(ctx, func, pmdot, 1, &arg));
+    JS_FreeValue(ctx, func);
+    JS_FreeValue(ctx, pmdot);
+    JS_FreeValue(ctx, global);
+}
+
+void JSRuntimeHost::js_call_function(JSContext *ctx, int id) {
+    JSValue global = JS_GetGlobalObject(ctx);
+    JSValue func = JS_GetPropertyStr(ctx, global, "callFunction");
+    JSValue arg = JS_NewInt32(ctx, id);
+    JS_FreeValue(ctx, JS_Call(ctx, func, global, 1, &arg));
+    JS_FreeValue(ctx, func);
+    JS_FreeValue(ctx, global);
 }

@@ -1,4 +1,5 @@
 #include "ui_tree.h"
+#include "core/io/json.h"
 
 using namespace std;
 
@@ -10,13 +11,13 @@ UINode *UITree::find(int id) {
 
 void UITree::detach(UINode *node) {
     if (!node->parent) return;
-    auto &list = node->parent->children;
+    auto &list = node->parent->childrens;
     list.erase(remove(list.begin(), list.end(), node), list.end());
     node->parent = nullptr;
 }
 
 void UITree::destroy(UINode *node){
-    for (UINode *child : node->children) destroy(child);
+    for (UINode *child : node->childrens) destroy(child);
     nodes.erase(node->id);
 }
 
@@ -67,7 +68,7 @@ void UITree::append_child(int parent, int child){
 
     detach(child_node);
     child_node->parent = parent_node;
-	parent_node->children.push_back(child_node);
+	parent_node->childrens.push_back(child_node);
 }
 
 
@@ -93,9 +94,9 @@ void UITree::insert_before(int parent, int child, int before){
 	detach(child_node);
 	child_node->parent = parent_node;
 
-	auto &children = parent_node->children;
+	auto &childrens = parent_node->childrens;
 
-	children.insert(std::find(children.begin(), children.end(), before_node), child_node);
+	childrens.insert(std::find(childrens.begin(), childrens.end(), before_node), child_node);
 }
 
 void UITree::remove_child(int parent, int child){
@@ -136,17 +137,17 @@ void UITree::update_text(int id, const char *text) {}
 
 void UITree::commit(){
 	dirty = true;
-	print_tree();
+	print_tree_for_debug();
 }
 
 void UITree::clear(){
-	root.children.clear();
+	root.childrens.clear();
 	nodes.clear();
-	disty = true;
+	dirty = true;
 }
 
 
-void print_tree() const {
+void UITree::print_tree_for_debug(){
     for (const auto& [id, node_ptr] : nodes) {
         print_line("Key (ID): ", id);
     }
