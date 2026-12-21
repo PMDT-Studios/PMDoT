@@ -1,5 +1,9 @@
-#ifdef UI_TREE_H
+#ifndef UI_TREE_H
 #define UI_TREE_H
+
+#include "core/string/print_string.h"
+#include "core/variant/variant.h"
+#include "Nodes/ui_nodes.h"
 #include <memory>
 #include <string>
 #include <unordered_map>

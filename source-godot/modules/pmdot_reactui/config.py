@@ -1,6 +1,5 @@
 def can_build(env, platform):
-    # Disabled until ReactUI C++ implementation & register_types.h are completed.
-    return False
+    return True
 
 def configure(env):
     pass

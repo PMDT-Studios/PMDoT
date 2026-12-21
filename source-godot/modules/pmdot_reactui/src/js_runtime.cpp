@@ -1,7 +1,5 @@
 #include "js_runtime.h"
-#include "js_bindings.h"
-#include "core/error/error_macros.h"
-#include <cstring>
+
 
 void JSRuntimeHost::init(const char *base_code, int length) {
     shutdown();
@@ -41,6 +39,7 @@ void JSRuntimeHost::shutdown() {
     if (rt) JS_FreeRuntime(rt);
     ctx = nullptr;
     rt = nullptr;
+    ui_tree = nullptr;
 }
 
 void JSRuntimeHost::set_ui_tree(UITree *p_tree){

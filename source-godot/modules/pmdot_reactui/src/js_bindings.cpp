@@ -1,5 +1,4 @@
 #include "js_bindings.h"
-#include "ui_tree.h"
 
 static int to_int(JSContext *ctx, JSValueConst value) {
     int32_t result = 0;
@@ -75,7 +74,7 @@ void register_bindings(JSContext *ctx, UITree *tree) {
 
 // ---------- C++ -> JS ----------
 
-void js_on_click(JSContext *ctx, int id) {
+void JSBindings::js_on_click(JSContext *ctx, int id) {
     JSValue global = JS_GetGlobalObject(ctx);
     JSValue pmdot = JS_GetPropertyStr(ctx, global, "PMDot");
     JSValue func = JS_GetPropertyStr(ctx, pmdot, "onClick");
@@ -86,11 +85,15 @@ void js_on_click(JSContext *ctx, int id) {
     JS_FreeValue(ctx, global);
 }
 
-void js_call_function(JSContext *ctx, int id) {
+void JSBindings::js_call_function(JSContext *ctx, int id) {
     JSValue global = JS_GetGlobalObject(ctx);
     JSValue func = JS_GetPropertyStr(ctx, global, "callFunction");
     JSValue arg = JS_NewInt32(ctx, id);
     JS_FreeValue(ctx, JS_Call(ctx, func, global, 1, &arg));
     JS_FreeValue(ctx, func);
     JS_FreeValue(ctx, global);
+}
+
+JSBindings::~JSBindings(){
+    ui_tree = nullptr;
 }

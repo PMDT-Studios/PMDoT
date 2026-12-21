@@ -73,11 +73,11 @@ void ReactUI::load_code() {
 }
 
 void ReactUI::on_click(int id) {
-    if (runtime && runtime->get_context()) js_on_click(runtime->get_context(), id);
+    if (runtime && runtime->get_context()) runtime->js_on_click(runtime->get_context(), id);
 }
 
 void ReactUI::call_function(int id) {
-    if (runtime && runtime->get_context()) js_call_function(runtime->get_context(), id);
+    if (runtime && runtime->get_context()) runtime->js_call_function(runtime->get_context(), id);
 }
 
 void ReactUI::_notification(int p_what) {
@@ -104,6 +104,7 @@ void ReactUI::initialize(){
     runtime = std::make_unique<JSRuntimeHost>();
 
     runtime->init(pmdot_base_bundle->get_code(), pmdot_base_bundle->get_length());
+    runtime->set_ui_tree(ui_tree);
 }
 
 void ReactUI::_bind_methods() {
