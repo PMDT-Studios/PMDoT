@@ -69,7 +69,7 @@ public:
 	int width = -1;
 	int height = -1;
 	String fit = "contain";
-	int opacity = 1;
+	float opacity = 1;
 
 	void fill_props(const Dictionary &p) override;
 };
