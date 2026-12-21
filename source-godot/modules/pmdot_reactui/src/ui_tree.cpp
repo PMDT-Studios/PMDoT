@@ -1,7 +1,7 @@
 #include "ui_tree.h"
 #include "core/io/json.h"
-
-using namespace std;
+#include <algorithm>
+#include <utility>
 
 UINode *UITree::find(int id) {
 	if (id == 0) return &root;	
@@ -12,7 +12,7 @@ UINode *UITree::find(int id) {
 void UITree::detach(UINode *node) {
     if (!node->parent) return;
     auto &list = node->parent->childrens;
-    list.erase(remove(list.begin(), list.end(), node), list.end());
+    list.erase(std::remove(list.begin(), list.end(), node), list.end());
     node->parent = nullptr;
 }
 
@@ -48,7 +48,7 @@ void UITree::create_element(int id, const char *type, const char *props) {
 
 	node->id = id;
 	node->fill_props(parse_props(props));
-	nodes[id] = move(node);
+	nodes[id] = std::move(node);
 }
 
 void UITree::append_child(int parent, int child){
@@ -86,7 +86,7 @@ void UITree::insert_before(int parent, int child, int before){
 	}
 
 	UINode *before_node = find(before);
-	if(!child_node){
+	if(!before_node){
 		ERR_PRINT(vformat("before node doesn't exist! \n FUNCTION: insert_before \n Parent ID: %d \nChild ID: %d \nBefore Node ID: %d", parent, child, before));
 		return;
 	}
@@ -141,6 +141,10 @@ void UITree::commit(){
 }
 
 void UITree::clear(){
+	for (UINode *child : root.childrens) {
+        child->parent = nullptr;
+    }
+    
 	root.childrens.clear();
 	nodes.clear();
 	dirty = true;
