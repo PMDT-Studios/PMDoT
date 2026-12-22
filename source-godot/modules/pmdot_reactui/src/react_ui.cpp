@@ -34,9 +34,7 @@ bool ReactUI::build_bundle_to_disk(const String &p_entry, const String &p_out) {
     CharString entry_utf8 = entry.utf8();
     CharString out_utf8 = out.utf8();
 
-    return BuildBundleInDisc(
-            const_cast<char *>(entry_utf8.get_data()),
-            const_cast<char *>(out_utf8.get_data()));
+    return BuildBundleInDisc(const_cast<char *>(entry_utf8.get_data()), const_cast<char *>(out_utf8.get_data()));
 }
 
 void ReactUI::build_bundle_to_memory(const String &p_entry) {
@@ -103,8 +101,7 @@ void ReactUI::initialize(){
     ui_tree = std::make_unique<UITree>();
     runtime = std::make_unique<JSRuntimeHost>();
 
-    runtime->init(pmdot_base_bundle->get_code(), pmdot_base_bundle->get_length());
-    runtime->set_ui_tree(ui_tree.get());
+    runtime->init(pmdot_base_bundle->get_code(), pmdot_base_bundle->get_length(), ui_tree.get());
 }
 
 void ReactUI::_bind_methods() {

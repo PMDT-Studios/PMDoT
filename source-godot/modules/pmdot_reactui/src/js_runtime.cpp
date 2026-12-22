@@ -1,8 +1,9 @@
 #include "js_runtime.h"
 
 
-void JSRuntimeHost::init(const char *base_code, int length) {
+void JSRuntimeHost::init(const char *base_code, int length, UITree *p_ui_tree) {
     shutdown();
+    ui_tree = p_ui_tree;
     rt = JS_NewRuntime();
     ctx = JS_NewContext(rt);
     bindings = std::make_unique<JSBindings>();
@@ -43,10 +44,6 @@ void JSRuntimeHost::shutdown() {
     rt = nullptr;
     ui_tree = nullptr;
     bindings = nullptr;
-}
-
-void JSRuntimeHost::set_ui_tree(UITree *p_tree){
-    ui_tree = p_tree;
 }
 
 // ---------- C++ -> JS ----------

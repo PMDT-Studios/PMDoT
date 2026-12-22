@@ -16,11 +16,10 @@ class JSRuntimeHost {
     void eval(const char *code, int length, const char *filename);
  
 public:
-    void init(const char *base_code, int length);
+    void init(const char *base_code, int length, UITree *p_ui_tree);
     void load_scene(const char *code, int length);
     void run_pending_jobs();
     void shutdown();
-    void set_ui_tree(UITree *p_tree);
     void js_on_click(JSContext *ctx, int id);
     void js_call_function(JSContext *ctx, int id);
     JSContext *get_context() const { return ctx; }
