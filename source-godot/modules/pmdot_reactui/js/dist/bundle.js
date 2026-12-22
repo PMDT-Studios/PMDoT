@@ -9068,13 +9068,11 @@
     createInstance(type, props) {
       const id = nextId++;
       handlers.set(id, props);
-      cpp.create_element(id, type, serialize(props));
+      cpp.create_element(id, type, serialize(type, props));
       return { id };
     },
     createTextInstance(text) {
-      const id = nextId++;
-      cpp.create_text(id, text);
-      return { id };
+      throw new Error(`Texto "${text}" precisa estar dentro de <Text>`);
     },
     appendInitialChild: append,
     appendChild: append,
@@ -9085,8 +9083,8 @@
     removeChildFromContainer: remove,
     commitUpdate(node, type, oldProps, newProps) {
       handlers.set(node.id, newProps);
-      const next = serialize(newProps);
-      if (serialize(oldProps) !== next) cpp.update_element(node.id, next);
+      const next = serialize(type, newProps);
+      if (serialize(type, oldProps) !== next) cpp.update_element(node.id, next);
     },
     commitTextUpdate(node, oldText, newText) {
       cpp.update_text(node.id, newText);
@@ -9151,7 +9149,7 @@
     onError,
     onError,
     onError,
-    nada,
+    null,
     null
   );
   var RendererPublicAPI = {
@@ -9183,7 +9181,7 @@
     justify,
     children,
     disable,
-    onCLick,
+    onClick,
     callFunction
   }) {
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
@@ -9308,6 +9306,12 @@
     render: (Scene, props) => reconciler_default.render(React.createElement(Scene, props)),
     onClick: reconciler_default.onClick
   };
+  var modules = {
+    pmdot: { View, Text, Image, Scroll, CustomShader },
+    react: React,
+    "react/jsx-runtime": jsxRuntime
+  };
+  globalThis.require = (name) => modules[name];
   globalThis.callFunction = reconciler_default.callFunction;
 })();
 /*! Bundled license information:
