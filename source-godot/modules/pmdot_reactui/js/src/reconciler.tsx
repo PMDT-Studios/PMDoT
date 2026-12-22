@@ -35,14 +35,12 @@ const HostConfig: any = {
     createInstance(type: string, props: any) {
         const id = nextId++;
         handlers.set(id, props);
-        cpp.create_element(id, type, serialize(props));
+        cpp.create_element(id, type, serialize(type, props));
         return { id };
     },
 
     createTextInstance(text: string) {
-        const id = nextId++;
-        cpp.create_text(id, text);
-        return { id };
+        throw new Error(`Texto "${text}" precisa estar dentro de <Text>`);
     },
 
     appendInitialChild: append,
@@ -55,8 +53,8 @@ const HostConfig: any = {
 
     commitUpdate(node: any, type: string, oldProps: any, newProps: any) {
         handlers.set(node.id, newProps);
-        const next = serialize(newProps);
-        if (serialize(oldProps) !== next) cpp.update_element(node.id, next);
+        const next = serialize(type, newProps);
+        if (serialize(type, oldProps) !== next) cpp.update_element(node.id, next);
     },
 
     commitTextUpdate(node: any, oldText: string, newText: string) {
@@ -97,7 +95,7 @@ const HostConfig: any = {
 const MyRenderer: any = Reconciler(HostConfig);
 const onError = (error: any) => console.error(String(error?.stack ?? error));
 const container = MyRenderer.createContainer(
-    { id: 0 }, 0, null, false, null, "", onError, onError, onError, nada, null,
+    { id: 0 }, 0, null, false, null, "", onError, onError, onError, null, null,
 );
 
 const RendererPublicAPI = {

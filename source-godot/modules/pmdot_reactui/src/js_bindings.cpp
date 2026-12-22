@@ -1,5 +1,5 @@
+
 #include "js_bindings.h"
-#include "ui_tree.h"
 
 static int to_int(JSContext *ctx, JSValueConst value) {
     int32_t result = 0;
@@ -7,90 +7,179 @@ static int to_int(JSContext *ctx, JSValueConst value) {
     return result;
 }
 
-// ---------- React reconciler -> UITree ----------
+JSBindings *JSBindings::get_instance(JSContext *ctx, JSValue *func_data) {
+    int64_t ptr = 0;
 
-static JSValue js_create_element(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
+    JS_ToInt64(ctx, &ptr, func_data[0]);
+
+    return reinterpret_cast<JSBindings *>(static_cast<intptr_t>(ptr));
+}
+
+JSValue JSBindings::js_create_element(JSContext *ctx, JSValueConst, int, JSValueConst *argv, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
     const char *type = JS_ToCString(ctx, argv[1]);
     const char *props = JS_ToCString(ctx, argv[2]);
-    if (type && props) ui_tree->create_element(to_int(ctx, argv[0]), type, props);
+
+    if (type && props) self->create_element(to_int(ctx, argv[0]), type, props);
+
     JS_FreeCString(ctx, type);
     JS_FreeCString(ctx, props);
+
     return JS_UNDEFINED;
 }
 
-static JSValue js_create_text(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
+JSValue JSBindings::js_create_text(JSContext *ctx, JSValueConst, int, JSValueConst *argv, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
     const char *text = JS_ToCString(ctx, argv[1]);
-    if (text) ui_tree->create_text(to_int(ctx, argv[0]), text);
+
+    if (text) self->create_text(to_int(ctx, argv[0]), text);
+
     JS_FreeCString(ctx, text);
+
     return JS_UNDEFINED;
 }
 
-static JSValue js_append_child(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
-    ui_tree->append_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
+JSValue JSBindings::js_append_child(JSContext *ctx, JSValueConst, int, JSValueConst *argv, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
+    self->append_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
+
     return JS_UNDEFINED;
 }
 
-static JSValue js_insert_before(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
-    ui_tree->insert_before(to_int(ctx, argv[0]), to_int(ctx, argv[1]), to_int(ctx, argv[2]));
+JSValue JSBindings::js_insert_before(JSContext *ctx, JSValueConst, int, JSValueConst *argv, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
+    self->insert_before(to_int(ctx, argv[0]), to_int(ctx, argv[1]), to_int(ctx, argv[2]));
+
     return JS_UNDEFINED;
 }
 
-static JSValue js_remove_child(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
-    ui_tree->remove_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
+JSValue JSBindings::js_remove_child(JSContext *ctx, JSValueConst, int, JSValueConst *argv, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
+    self->remove_child(to_int(ctx, argv[0]), to_int(ctx, argv[1]));
+
     return JS_UNDEFINED;
 }
 
-static JSValue js_update_element(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
+JSValue JSBindings::js_update_element(JSContext *ctx, JSValueConst, int, JSValueConst *argv, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
     const char *props = JS_ToCString(ctx, argv[1]);
-    if (props) ui_tree->update_element(to_int(ctx, argv[0]), props);
+
+    if (props) self->update_element(to_int(ctx, argv[0]), props);
+
     JS_FreeCString(ctx, props);
+
     return JS_UNDEFINED;
 }
 
-static JSValue js_update_text(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
+JSValue JSBindings::js_update_text(JSContext *ctx, JSValueConst, int, JSValueConst *argv, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
     const char *text = JS_ToCString(ctx, argv[1]);
-    if (text) ui_tree->update_text(to_int(ctx, argv[0]), text);
+
+    if (text) self->update_text(to_int(ctx, argv[0]), text);
+
     JS_FreeCString(ctx, text);
+
     return JS_UNDEFINED;
 }
 
-static JSValue js_commit(JSContext *ctx, JSValueConst, int, JSValueConst *argv) {
+JSValue JSBindings::js_commit(JSContext *ctx, JSValueConst, int, JSValueConst *, int, JSValue *func_data) {
+    JSBindings *self = get_instance(ctx, func_data);
+
+    self->commit();
+
+    return JS_UNDEFINED;
+}
+
+bool JSBindings::create_element(int id, const char *type, const char *props) {
+    if (!ui_tree) return false;
+
+    ui_tree->create_element(id, type, props);
+    return true;
+}
+
+bool JSBindings::create_text(int id, const char *text) {
+    if (!ui_tree) return false;
+
+    ui_tree->create_text(id, text);
+    return true;
+}
+
+bool JSBindings::append_child(int parent, int child) {
+    if (!ui_tree) return false;
+
+    ui_tree->append_child(parent, child);
+    return true;
+}
+
+bool JSBindings::insert_before(int parent, int child, int before) {
+    if (!ui_tree) return false;
+
+    ui_tree->insert_before(parent, child, before);
+    return true;
+}
+
+bool JSBindings::remove_child(int parent, int child) {
+    if (!ui_tree) return false;
+
+    ui_tree->remove_child(parent, child);
+    return true;
+}
+
+bool JSBindings::update_element(int id, const char *props) {
+    if (!ui_tree) return false;
+
+    ui_tree->update_element(id, props);
+    return true;
+}
+
+bool JSBindings::update_text(int id, const char *text) {
+    if (!ui_tree) return false;
+
+    ui_tree->update_text(id, text);
+    return true;
+}
+
+bool JSBindings::commit() {
+    if (!ui_tree) return false;
+
     ui_tree->commit();
-    return JS_UNDEFINED;
+    return true;
 }
 
-void register_bindings(JSContext *ctx, UITree *tree) {
-    ui_tree = tree;
+void JSBindings::register_bindings(JSContext *ctx, UITree *p_tree) {
+    ui_tree = p_tree;
+
     JSValue global = JS_GetGlobalObject(ctx);
-    JS_SetPropertyStr(ctx, global, "create_element", JS_NewCFunction(ctx, js_create_element, "create_element", 3));
-    JS_SetPropertyStr(ctx, global, "create_text", JS_NewCFunction(ctx, js_create_text, "create_text", 2));
-    JS_SetPropertyStr(ctx, global, "append_child", JS_NewCFunction(ctx, js_append_child, "append_child", 2));
-    JS_SetPropertyStr(ctx, global, "insert_before", JS_NewCFunction(ctx, js_insert_before, "insert_before", 3));
-    JS_SetPropertyStr(ctx, global, "remove_child", JS_NewCFunction(ctx, js_remove_child, "remove_child", 2));
-    JS_SetPropertyStr(ctx, global, "update_element", JS_NewCFunction(ctx, js_update_element, "update_element", 2));
-    JS_SetPropertyStr(ctx, global, "update_text", JS_NewCFunction(ctx, js_update_text, "update_text", 2));
-    JS_SetPropertyStr(ctx, global, "commit", JS_NewCFunction(ctx, js_commit, "commit", 0));
+
+    JSValue data = JS_NewInt64(ctx, static_cast<int64_t>(reinterpret_cast<intptr_t>(this)));
+
+    JS_SetPropertyStr(ctx, global, "create_element", JS_NewCFunctionData(ctx, js_create_element, 3, 0, 1, &data));
+
+    JS_SetPropertyStr(ctx, global, "create_text", JS_NewCFunctionData(ctx, js_create_text, 2, 0, 1, &data));
+
+    JS_SetPropertyStr(ctx, global, "append_child", JS_NewCFunctionData(ctx, js_append_child, 2, 0, 1, &data));
+
+    JS_SetPropertyStr(ctx, global, "insert_before", JS_NewCFunctionData(ctx, js_insert_before, 3, 0, 1, &data));
+
+    JS_SetPropertyStr(ctx, global, "remove_child", JS_NewCFunctionData(ctx, js_remove_child, 2, 0, 1, &data));
+
+    JS_SetPropertyStr(ctx, global, "update_element", JS_NewCFunctionData(ctx, js_update_element, 2, 0, 1, &data));
+
+    JS_SetPropertyStr(ctx, global, "update_text", JS_NewCFunctionData(ctx, js_update_text, 2, 0, 1, &data));
+
+    JS_SetPropertyStr(ctx, global, "commit", JS_NewCFunctionData(ctx, js_commit, 0, 0, 1, &data));
+
+    JS_FreeValue(ctx, data);
     JS_FreeValue(ctx, global);
 }
 
-// ---------- C++ -> JS ----------
-
-void js_on_click(JSContext *ctx, int id) {
-    JSValue global = JS_GetGlobalObject(ctx);
-    JSValue pmdot = JS_GetPropertyStr(ctx, global, "PMDot");
-    JSValue func = JS_GetPropertyStr(ctx, pmdot, "onClick");
-    JSValue arg = JS_NewInt32(ctx, id);
-    JS_FreeValue(ctx, JS_Call(ctx, func, pmdot, 1, &arg));
-    JS_FreeValue(ctx, func);
-    JS_FreeValue(ctx, pmdot);
-    JS_FreeValue(ctx, global);
-}
-
-void js_call_function(JSContext *ctx, int id) {
-    JSValue global = JS_GetGlobalObject(ctx);
-    JSValue func = JS_GetPropertyStr(ctx, global, "callFunction");
-    JSValue arg = JS_NewInt32(ctx, id);
-    JS_FreeValue(ctx, JS_Call(ctx, func, global, 1, &arg));
-    JS_FreeValue(ctx, func);
-    JS_FreeValue(ctx, global);
+JSBindings::~JSBindings() {
+    ui_tree = nullptr;
 }

@@ -1,8 +1,11 @@
 #ifndef REACT_UI_H
 #define REACT_UI_H
+
 #include "scene/gui/control.h"
 #include "js_runtime.h"
 #include "ui_tree.h"
+#include "pmdot_base_bundle.h"
+
 #include <memory>
 
 class ReactUI : public Control {
@@ -10,7 +13,7 @@ class ReactUI : public Control {
 
 private:
     String scene_tsx_path;
-    String source;   // JS gerado pelo esbuild, em memória
+    String source;
 
     std::unique_ptr<PmdotBaseBundle> pmdot_base_bundle;
     std::unique_ptr<UITree> ui_tree;

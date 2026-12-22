@@ -2,6 +2,7 @@
 #define PMDOT_BASE_BUNDLE_H
 
 #include <cstddef>
+#include <cstring>
 
 class PmdotBaseBundle {
 public:

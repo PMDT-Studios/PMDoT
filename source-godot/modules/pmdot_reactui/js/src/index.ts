@@ -16,6 +16,14 @@ import { CustomShader } from "./components/CustomShader";
     onClick: Renderer.onClick,
 };
 
+const modules: Record<string, unknown> = {
+    pmdot: { View, Text, Image, Scroll, CustomShader },
+    react: React,
+    "react/jsx-runtime": jsxRuntime,
+};
+
+(globalThis as any).require = (name: string) => modules[name];
+
 (globalThis as any).callFunction = Renderer.callFunction;
 
 export { View, Text, Image, Scroll, CustomShader, Renderer };

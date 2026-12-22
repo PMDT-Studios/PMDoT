@@ -19,7 +19,11 @@ func BuildBundleInDisc(entryPoint *C.char, outFile *C.char) C.bool{
 	goOut := C.GoString(outFile)
 
 	result := api.Build(api.BuildOptions{
-		EntryPoints: []string{goEntry},
+		Format:api.FormatIIFE,
+		GlobalName:"__scene",
+		JSX:api.JSXAutomatic,
+		External:[]string{"pmdot", "react", "react/jsx-runtime"},
+		EntryPoints:[]string{goEntry},
 		Bundle: true,
 		MinifyWhitespace: true,
 		MinifyIdentifiers: true,
@@ -44,6 +48,10 @@ func BuildBundleToMemory(entryPoint *C.char) *C.char {
 	goEntry := C.GoString(entryPoint)
 
 	result := api.Build(api.BuildOptions{
+		Format:api.FormatIIFE,
+		GlobalName:"__scene",
+		JSX:api.JSXAutomatic,
+		External:[]string{"pmdot", "react", "react/jsx-runtime"},
 		EntryPoints:       []string{goEntry},
 		Bundle:            true,
 		MinifyWhitespace:  true,

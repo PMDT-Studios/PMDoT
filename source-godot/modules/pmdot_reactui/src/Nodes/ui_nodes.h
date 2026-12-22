@@ -4,29 +4,26 @@
 #include "core/math/color.h"
 #include "core/string/ustring.h"
 #include "core/variant/dictionary.h"
+#include "core/variant/variant.h"
 #include <vector>
-
 
 using namespace std;
 
-class UINode{
+class UINode {
 public:
-
 	int id = 0;
 	bool has_call_function = false;
 	UINode *parent = nullptr;
-	vector<UINode *> childrens;
+	vector<UINode *> children;
 
 	virtual void fill_props(const Dictionary &p) {
 		has_call_function = p.has("callFunction");
 	}
 
 	virtual ~UINode() = default;
-
 };
 
-
-class UIView : public UINode{
+class UIView : public UINode {
 public:
 	int width = -1;
 	int height = -1;
@@ -43,46 +40,42 @@ public:
 	void fill_props(const Dictionary &p) override;
 };
 
-
-class UIText : public UINode{
+class UIText : public UINode {
 public:
 	String text;
 	Color color = Color(0, 0, 0, 0);
-	int fontSize = 16;
-	String fontFamily = "";
-	String fontWeight = "normal";
-	String fontAlign = "left";
+	int font_size = 16;
+	String font_family = "";
+	String font_weight = "normal";
+	String text_align = "left";
 
 	void fill_props(const Dictionary &p) override;
 };
 
-
-class UIScroll : public UINode{
+class UIScroll : public UINode {
 public:
 	int width = -1;
 	int height = -1;
 	String direction = "vertical";
 	int scroll_x = 0;
 	int scroll_y = 0;
-	bool scrollBarVisible = false;
+	bool scrollbar_visible = false;
 
 	void fill_props(const Dictionary &p) override;
 };
 
-
-class UIImage : public UINode{
+class UIImage : public UINode {
 public:
 	String source = "";
 	int width = -1;
 	int height = -1;
 	String fit = "contain";
-	int opacity = 1;
+	float opacity = 1.0f;
 
 	void fill_props(const Dictionary &p) override;
 };
 
-
-class UICustomShader : public UINode{
+class UICustomShader : public UINode {
 public:
 	String shader = "";
 	Dictionary uniforms;

@@ -36,7 +36,7 @@ export function View({
     justify,
     children,
     disable,
-    onCLick,
+    onClick,
     callFunction
 }: ViewProps) {
     return (

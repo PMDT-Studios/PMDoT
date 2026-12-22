@@ -1,5 +1,9 @@
-#ifdef UI_TREE_H
+#ifndef UI_TREE_H
 #define UI_TREE_H
+
+#include "core/string/print_string.h"
+#include "core/variant/variant.h"
+#include "Nodes/ui_nodes.h"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -24,6 +28,7 @@ public:
     void remove_child(int parent, int child);
     void update_element(int id, const char *props);
     void update_text(int id, const char *text);
+    void print_tree_for_debug();
     void commit();
     void clear();
 };
